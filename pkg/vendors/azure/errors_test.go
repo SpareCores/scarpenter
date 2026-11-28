@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/stretchr/testify/require"
 
 	"github.com/SpareCores/scarpenter/pkg/vendors"
@@ -163,4 +164,10 @@ func TestIsNotFound(t *testing.T) {
 	require.True(t, isNotFound(vendors.Errorf(vendors.NotFound, "x")))
 	require.False(t, isNotFound(fake.Error(400, "InvalidParameter", "x")))
 	require.False(t, isNotFound(nil))
+}
+
+func TestSpotNotSupportedIsScopedToSpot(t *testing.T) {
+	err := classify(&azcore.ResponseError{ErrorCode: CodeSpotNotSupported, StatusCode: http.StatusBadRequest}, errContext{spot: true})
+	require.True(t, vendors.IsClass(err, vendors.Unsupported))
+	require.Equal(t, spotOnlyScope, vendors.ScopeOf(err))
 }

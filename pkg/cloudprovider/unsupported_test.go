@@ -37,6 +37,48 @@ func (d *unsupportedDriver) CreateInstance(context.Context, vendors.CreateReques
 	return nil, err
 }
 
+// spotShapeDriver refuses a spot launch of the whole family the way OCI refuses
+// a shape that cannot be preemptible.
+type spotShapeDriver struct{ *fakedriver.Driver }
+
+func (d *spotShapeDriver) CreateInstance(ctx context.Context, req vendors.CreateRequest) (*vendors.Instance, error) {
+	if req.CapacityType == vendors.CapacitySpot {
+		return nil, vendors.NewError(vendors.Unsupported, "InvalidParameter", nil).
+			AsScoped(vendors.Scope{CapacityType: true, AllZones: true, Family: "m7i"})
+	}
+	return d.Driver.CreateInstance(ctx, req)
+}
+
+// A shape-wide spot refusal blocks spot of the shape in every zone and for every
+// size, and leaves on-demand available everywhere.
+func TestCreateShapeWideSpotRefusalBlocksSpotOfTheFamilyOnly(t *testing.T) {
+	e := newEnv(t, envOptions{
+		attempts: 1,
+		wrap:     func(d *fakedriver.Driver) vendors.Driver { return &spotShapeDriver{Driver: d} },
+	})
+	types := []string{"aws.m7i.large", "aws.m7i.xlarge", "aws.c7g.large"}
+	before := e.offerings(types...)
+	_, _ = e.cp.Create(t.Context(), e.newClaim("claim-1", []string{"aws.m7i.large"}, with(req(karpv1.CapacityTypeLabelKey, corev1.NodeSelectorOpIn, "spot"))))
+	spotBlocked, zones := 0, map[string]bool{}
+	for _, o := range before {
+		family := strings.HasPrefix(o.typeName, "aws.m7i.")
+		got := e.un.IsUnavailable(unavailableOf(o))
+		switch {
+		case o.capacityType == vendors.CapacitySpot && family:
+			spotBlocked++
+			zones[o.zone] = true
+			if !got {
+				t.Errorf("spot %+v is still offered", o)
+			}
+		case got:
+			t.Errorf("%+v was marked unavailable", o)
+		}
+	}
+	if spotBlocked == 0 || len(zones) < 2 {
+		t.Errorf("%d spot offerings of the family in %d zones were checked, want blocks in several zones", spotBlocked, len(zones))
+	}
+}
+
 // noSpotDriver refuses a spot launch the way a vendor without spot does.
 type noSpotDriver struct{ *fakedriver.Driver }
 
@@ -47,8 +89,8 @@ func (d *noSpotDriver) CreateInstance(ctx context.Context, req vendors.CreateReq
 	return d.Driver.CreateInstance(ctx, req)
 }
 
-// A spot request refused as NoSpot marks the spot offering only: on-demand of
-// the same type and zone stays available.
+// A spot request refused as NoSpot marks the spot offerings of the type in every
+// zone: on-demand of the type stays available.
 func TestCreateNoSpotMarksOnlyTheSpotOffering(t *testing.T) {
 	e := newEnv(t, envOptions{
 		attempts: 1,
@@ -56,8 +98,11 @@ func TestCreateNoSpotMarksOnlyTheSpotOffering(t *testing.T) {
 	})
 	before := e.offerings("aws.m7i.large")
 	_, _ = e.cp.Create(t.Context(), e.newClaim("claim-1", []string{"aws.m7i.large"}, with(req(karpv1.CapacityTypeLabelKey, corev1.NodeSelectorOpIn, "spot"))))
-	marked := 0
+	marked, spotOfferings := 0, 0
 	for _, o := range before {
+		if o.capacityType == vendors.CapacitySpot {
+			spotOfferings++
+		}
 		if o.capacityType != vendors.CapacitySpot || !e.un.IsUnavailable(unavailableOf(o)) {
 			continue
 		}
@@ -68,12 +113,12 @@ func TestCreateNoSpotMarksOnlyTheSpotOffering(t *testing.T) {
 			t.Errorf("on-demand %+v was marked unavailable by a refused spot request", twin)
 		}
 	}
-	if marked != 1 {
-		t.Errorf("%d spot offerings marked unavailable, want 1", marked)
+	if marked != spotOfferings || marked == 0 {
+		t.Errorf("%d of %d spot offerings marked unavailable, want all", marked, spotOfferings)
 	}
 }
 
-// An Unsupported mark from the driver's own pre-launch check lasts minutes; the
+// An Unsupported mark from the driver's own pre-launch check lasts an hour; the
 // vendor's explicit answer lasts a day. Each mark is logged with its code.
 func TestCreateMarksPreLaunchUnsupportedForMinutes(t *testing.T) {
 	for _, preLaunch := range []bool{true, false} {
@@ -98,9 +143,9 @@ func TestCreateMarksPreLaunchUnsupportedForMinutes(t *testing.T) {
 			if len(marks) != 1 || !strings.Contains(marks[0], `"code"="ShapeNotInAvailabilityDomain"`) {
 				t.Errorf("mark lines %q, want one naming the code", marks)
 			}
-			e.clock.Step(11 * time.Minute)
+			e.clock.Step(61 * time.Minute)
 			if got := e.un.IsUnavailable(unavailableOf(target)); got == preLaunch {
-				t.Errorf("unavailable after 11 minutes = %v with preLaunch=%v", got, preLaunch)
+				t.Errorf("unavailable after 61 minutes = %v with preLaunch=%v", got, preLaunch)
 			}
 		})
 	}

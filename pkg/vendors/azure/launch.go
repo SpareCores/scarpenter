@@ -196,8 +196,8 @@ func (l LaunchSpec) validate() error {
 		return unsupported("%s does not support ephemeral OS disks", l.Size)
 	}
 	if l.Spot && !l.SKU.LowPriorityCapable {
-		return vendors.NewError(vendors.Unsupported, "AzureSpotIsNotSupportedForThisVMSize",
-			fmt.Errorf("%s cannot be launched as Spot", l.Size))
+		return vendors.NewError(vendors.Unsupported, CodeSpotNotSupported,
+			fmt.Errorf("%s cannot be launched as Spot", l.Size)).AsScoped(spotOnlyScope)
 	}
 	if l.Settings.AcceleratedNetwork == settingTrue && !l.SKU.AcceleratedNetwork {
 		return unsupported("%s does not support accelerated networking", l.Size)

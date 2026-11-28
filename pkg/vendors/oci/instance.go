@@ -8,6 +8,7 @@ package oci
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -193,11 +194,12 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	}
 	if req.CapacityType == vendors.CapacitySpot && isBareMetal(t.Shape) {
 		return nil, vendors.AsPreLaunch(vendors.NewError(vendors.Unsupported, CodeBareMetalNoSpot,
-			fmt.Errorf("%s is a bare metal shape; bare metal has no preemptible capacity", t.Shape)))
+			fmt.Errorf("%s is a bare metal shape; bare metal has no preemptible capacity", t.Shape)).AsScoped(noSpot(t)))
 	}
 	if req.CapacityType == vendors.CapacitySpot && t.Sized && !IsFlexibleName(t.Shape) {
 		return nil, vendors.AsPreLaunch(vendors.NewError(vendors.Unsupported, CodeInvalidInstanceType,
-			fmt.Errorf("%s is not a .Flex shape; preemptible capacity is for flexible VM shapes", t.Shape)))
+			fmt.Errorf("%s is not a .Flex shape; preemptible capacity is for flexible VM shapes", t.Shape)).
+			AsScoped(noSpot(t)))
 	}
 	if err := d.checkImageShape(ctx, req, t.Shape); err != nil {
 		return nil, err
@@ -218,6 +220,14 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	}
 	d.forgetAttempt(key)
 	return ToInstance(req.Region, res.Instance), nil
+}
+
+// noSpot is the scope of a refusal of the shape's preemptible capacity: the
+// shape in every zone and of every size, spot only (the same shape on demand
+// is fine). OCI's documentation lists shapes as preemptible-capable that the
+// API refuses, so the driver learns it from the refusal.
+func noSpot(t InstanceType) vendors.Scope {
+	return vendors.Scope{CapacityType: true, AllZones: true, Family: t.Shape}
 }
 
 // checkShapeArch refuses a launch whose shape's own architecture is not the request's. The image's
@@ -274,6 +284,12 @@ func (d *Driver) launchFailed(ctx context.Context, req vendors.CreateRequest, ke
 			fmt.Errorf("the retry token of the launch was used by another request: %w", err))
 	}
 	cerr := classify(err, kindLaunch)
+	if t, perr := ParseType(req.InstanceType); perr == nil && req.CapacityType == vendors.CapacitySpot {
+		if verr, ok := errors.AsType[*vendors.Error](cerr); ok && verr.Class == vendors.Unsupported &&
+			preemptibleShapeRe.MatchString(verr.Error()) {
+			cerr = verr.AsScoped(noSpot(t))
+		}
+	}
 	if !vendors.IsClass(cerr, vendors.Retryable) {
 		d.bumpAttempt(key)
 	}

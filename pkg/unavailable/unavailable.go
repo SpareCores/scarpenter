@@ -17,6 +17,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package unavailable
 
 import (
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -28,6 +29,10 @@ import (
 const (
 	DefaultInsufficientCapacityTTL = 3 * time.Minute
 	DefaultUnsupportedTTL          = 24 * time.Hour
+	// DefaultUnsupportedPreLaunchTTL: the driver's own check refused the offering
+	// from tables it keeps for about an hour (OCI's shape tables), so the mark is
+	// as long as the tables are.
+	DefaultUnsupportedPreLaunchTTL = time.Hour
 	DefaultQuotaExceededTTL        = 5 * time.Minute
 	DefaultZoneUnusableTTL         = 10 * time.Minute
 	// DefaultInvalidTTL: the vendor rejected the offering's launch parameters;
@@ -47,6 +52,7 @@ const (
 type TTLs struct {
 	InsufficientCapacity time.Duration
 	Unsupported          time.Duration
+	UnsupportedPreLaunch time.Duration
 	QuotaExceeded        time.Duration
 	ZoneUnusable         time.Duration
 	Invalid              time.Duration
@@ -60,6 +66,9 @@ func (t TTLs) withDefaults() TTLs {
 	}
 	if t.Unsupported <= 0 {
 		t.Unsupported = DefaultUnsupportedTTL
+	}
+	if t.UnsupportedPreLaunch <= 0 {
+		t.UnsupportedPreLaunch = DefaultUnsupportedPreLaunchTTL
 	}
 	if t.QuotaExceeded <= 0 {
 		t.QuotaExceeded = DefaultQuotaExceededTTL
@@ -107,6 +116,9 @@ type key struct {
 	region       string
 	zone         string
 	capacityType string
+	// family is set on an Unsupported entry of every type of a family (see
+	// vendors.Scope); instanceType is then empty.
+	family string
 	// bucket is the quota bucket of a QuotaExceeded entry of one bucket.
 	bucket string
 	// nodeClass is set on an InsufficientCapacity entry that only one NodeClass
@@ -208,18 +220,70 @@ func insufficientCapacityKey(o Offering) key {
 	return k
 }
 
+// UnsupportedMark says what an Unsupported entry covers. Empty Zone covers every
+// zone of the vendor and empty CapacityType both capacity types. Family, when
+// set, covers every type of the family and replaces InstanceType (see
+// vendors.Scope).
+type UnsupportedMark struct {
+	Vendor       string
+	InstanceType string
+	Family       string
+	Zone         string
+	CapacityType string
+	// PreLaunch is set when the driver's own check found it, before any vendor
+	// call: the entry lives for the pre-launch TTL, not a day.
+	PreLaunch bool
+}
+
+// MarkUnsupportedScoped records an Unsupported entry of the mark's scope.
+func (c *Cache) MarkUnsupportedScoped(m UnsupportedMark) {
+	ttl := c.ttls.Unsupported
+	if m.PreLaunch {
+		ttl = c.ttls.UnsupportedPreLaunch
+	}
+	c.mark(key{
+		class: classUnsupported, vendor: m.Vendor, instanceType: m.InstanceType, family: m.Family, zone: m.Zone,
+		capacityType: m.CapacityType,
+	}, ttl)
+}
+
 // MarkUnsupported records that the instance type is not offered in the zone (for
 // either capacity type).
 func (c *Cache) MarkUnsupported(vendor, instanceType, zone string) {
-	c.mark(key{class: classUnsupported, vendor: vendor, instanceType: instanceType, zone: zone}, c.ttls.Unsupported)
+	c.MarkUnsupportedScoped(UnsupportedMark{Vendor: vendor, InstanceType: instanceType, Zone: zone})
 }
 
 // MarkUnsupportedPreLaunch is MarkUnsupported for a failure of the driver's own
-// check before any vendor call: it is deterministic from tables the driver may
-// have read while a region was briefly unreadable, so the mark is as short as a
-// zone-unusable one.
+// check before any vendor call: it is deterministic from tables the driver
+// keeps for about an hour, so the mark lasts that long.
 func (c *Cache) MarkUnsupportedPreLaunch(vendor, instanceType, zone string) {
-	c.mark(key{class: classUnsupported, vendor: vendor, instanceType: instanceType, zone: zone}, c.ttls.ZoneUnusable)
+	c.MarkUnsupportedScoped(UnsupportedMark{Vendor: vendor, InstanceType: instanceType, Zone: zone, PreLaunch: true})
+}
+
+// unsupportedKeys are the Unsupported keys that cover the offering: the type
+// and every family prefix of its API reference, each in the zone or in every
+// zone, for the capacity type or for both.
+func unsupportedKeys(o Offering) []key {
+	var keys []key
+	add := func(k key) {
+		for _, zone := range []string{o.Zone, ""} {
+			for _, ct := range []string{o.CapacityType, ""} {
+				k.zone, k.capacityType = zone, ct
+				keys = append(keys, k)
+			}
+		}
+	}
+	add(key{class: classUnsupported, vendor: o.Vendor, instanceType: o.InstanceType})
+	ref := o.APIReference
+	for ref != "" {
+		add(key{class: classUnsupported, vendor: o.Vendor, family: ref})
+		i := strings.LastIndexByte(ref, '.')
+		if i < 0 {
+			break
+		}
+		ref = ref[:i]
+	}
+	return keys
 }
 
 // MarkQuotaExceeded records that the region has no quota left for the capacity
@@ -350,13 +414,13 @@ func (c *Cache) Why(o Offering) (class string, expiry time.Time, ok bool) {
 			class: classInvalid, vendor: o.Vendor, instanceType: o.InstanceType, zone: o.Zone,
 			capacityType: o.CapacityType,
 		},
-		{class: classUnsupported, vendor: o.Vendor, instanceType: o.InstanceType, zone: o.Zone},
 		{class: classQuotaExceeded, vendor: o.Vendor, region: o.Region, capacityType: o.CapacityType},
 		{class: classQuotaExceeded, vendor: o.Vendor, capacityType: o.CapacityType}, // account-wide
 		{class: classZoneUnusable, vendor: o.Vendor, zone: o.Zone},
 		{class: classDailyLimit, vendor: o.Vendor, region: o.Region},
 		{class: classUnreachable, vendor: o.Vendor, region: o.Region},
 	}
+	keys = append(keys, unsupportedKeys(o)...)
 	if o.NodeClass != "" {
 		keys = append(keys, insufficientCapacityKey(o), insufficientCapacityKey(zoneless), key{
 			class: classInvalid, vendor: o.Vendor, instanceType: o.InstanceType, zone: o.Zone,
