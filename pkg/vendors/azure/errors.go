@@ -59,7 +59,7 @@ var errorClasses = map[string]vendors.Class{
 	// The spot price is above the offering's max price: clears with the price.
 	"SpotPriceGreaterThanProvidedMaxPrice": vendors.InsufficientCapacity,
 	// The size is not offered, or cannot be spot.
-	"AzureSpotIsNotSupportedForThisVMSize": vendors.Unsupported,
+	CodeSpotNotSupported: vendors.Unsupported,
 	// A zone the subscription cannot use for the size. ARM reports it as
 	// SkuNotAvailable naming the zones ("... is currently not available in
 	// location 'X' zones '1'"; see classify); this code is kept in case the
@@ -101,6 +101,14 @@ var errorClasses = map[string]vendors.Class{
 var regionUnavailableCodes = []string{
 	"LocationNotAvailableForResourceType", "InvalidResourceLocation", "NotAvailableForSubscription",
 }
+
+// CodeSpotNotSupported is the code of the refusal of a Spot launch of a size that
+// cannot be Spot.
+const CodeSpotNotSupported = "AzureSpotIsNotSupportedForThisVMSize"
+
+// spotOnlyScope is the scope of that refusal: the size's Spot offerings in every
+// zone; on demand is fine.
+var spotOnlyScope = vendors.Scope{CapacityType: true, AllZones: true}
 
 // errContext is what the classification of one call knows about it.
 type errContext struct {
@@ -179,7 +187,11 @@ func classify(err error, ec errContext) error {
 			return vendors.NewError(vendors.Fatal, code, err)
 		}
 		if class, ok := errorClasses[code]; ok {
-			return vendors.NewError(class, code, err)
+			verr := vendors.NewError(class, code, err)
+			if code == CodeSpotNotSupported {
+				return verr.AsScoped(spotOnlyScope)
+			}
+			return verr
 		}
 		return vendors.NewError(classOfStatus(re.StatusCode), code, err)
 	}

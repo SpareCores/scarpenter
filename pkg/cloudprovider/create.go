@@ -394,19 +394,14 @@ func (c *CloudProvider) reserveQuota(ctx context.Context, st *launchState, cand 
 // onUnsupported records an Unsupported error. A vendor resource of the region
 // that is missing has the engine make the region's offerings unavailable, and
 // nothing of this type or zone is wrong: the other candidates of the region are
-// skipped, or only those of the zone when only the zone lacks it. A spot request
-// to a vendor without spot marks the spot offering only. Otherwise the type in
-// the zone is marked.
+// skipped, or only those of the zone when only the zone lacks it. Otherwise the
+// type in the zone is marked, as far as the error's scope says (markUnsupported).
 func (c *CloudProvider) onUnsupported(logger logr.Logger, st *launchState, cand *candidate, err error) {
 	switch vendors.CodeOf(err) {
 	case vendors.CodeResourceMissing, vendors.CodeResourceForbidden:
 		st.blocked[resourceKey(cand)] = true
 	case vendors.CodeResourceMissingInZone:
 		st.blocked[resourceKey(cand)+"/"+cand.zone] = true
-	case vendors.CodeNoSpot:
-		// The vendor has no spot: only the spot offering is wrong, on-demand of
-		// the same type and zone is fine.
-		c.opts.Unavailable.MarkInvalid(cand.vendor, cand.typeName, cand.zone, cand.capacityType)
 	default:
 		c.markUnsupported(logger, cand, err)
 	}
@@ -970,16 +965,27 @@ func (c *CloudProvider) notReadyVendor(nc *v1alpha1.SCNodeClass, nodeClaim *karp
 	return notReady, reason
 }
 
-// markUnsupported marks the offering's type and zone unsupported: for minutes
-// when the driver's own pre-launch check found it, for a day when the vendor said
-// so. Create skips an offering with a live mark, so the line is once per mark.
+// markUnsupported marks what the error's scope covers (vendors.Scope; by default
+// the type in the zone, for either capacity type): for an hour when the driver's
+// own pre-launch check found it, for a day when the vendor said so. Create skips
+// an offering with a live mark, so the line is once per mark.
 func (c *CloudProvider) markUnsupported(logger logr.Logger, cand *candidate, err error) {
-	preLaunch := vendors.IsPreLaunch(err)
-	if preLaunch {
-		c.opts.Unavailable.MarkUnsupportedPreLaunch(cand.vendor, cand.typeName, cand.zone)
-	} else {
-		c.opts.Unavailable.MarkUnsupported(cand.vendor, cand.typeName, cand.zone)
+	sc := vendors.ScopeOf(err)
+	m := unavailable.UnsupportedMark{
+		Vendor: cand.vendor, InstanceType: cand.typeName, RefPrefix: sc.RefPrefix, Zone: cand.zone,
+		PreLaunch: vendors.IsPreLaunch(err),
 	}
+	if sc.RefPrefix != "" {
+		m.InstanceType = ""
+	}
+	if sc.CapacityType {
+		m.CapacityType = cand.capacityType
+	}
+	if sc.AllZones {
+		m.Zone = ""
+	}
+	c.opts.Unavailable.MarkUnsupportedScoped(m)
 	logger.Info("marked the offering unsupported", "type", cand.typeName, "zone", cand.zone,
-		"code", vendors.CodeOf(err), "preLaunch", preLaunch)
+		"code", vendors.CodeOf(err), "preLaunch", m.PreLaunch, "capacityType", m.CapacityType,
+		"allZones", sc.AllZones, "refPrefix", sc.RefPrefix)
 }

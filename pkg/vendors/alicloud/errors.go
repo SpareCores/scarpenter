@@ -68,7 +68,7 @@ var errorClasses = map[string]vendors.Class{
 	"InvalidInstanceType.NotSupported":           vendors.Unsupported,
 	"InvalidInstanceType.ValueUnauthorized":      vendors.Unsupported,
 	"OperationDenied":                            vendors.InvalidOffering, // bare code: no documented reason
-	"InvalidAccount.NotSupportSpot":              vendors.Unsupported,
+	codeNotSupportSpot:                           vendors.Unsupported,
 	// Region-wide limits (none of the codes is known to be account-wide: the
 	// vCPU quotas and the instance limits are per region).
 	"QuotaExceed.ElasticQuota":               vendors.QuotaExceeded,
@@ -162,6 +162,10 @@ func deref[T any](p *T) T {
 
 func derefInt(p *int) int { return deref(p) }
 
+// codeNotSupportSpot is the code of a spot launch of an account that cannot buy
+// spot.
+const codeNotSupportSpot = "InvalidAccount.NotSupportSpot"
+
 // classify wraps an error of an ECS or VPC call into the driver's error
 // classes. Errors that are already classified pass through unchanged.
 // Everything not listed is Fatal. A throttling code that is not in the table
@@ -184,7 +188,12 @@ func classify(err error, ec errContext) error {
 			return vendors.NewError(vendors.RegionUnavailable, code, err)
 		}
 		if class, ok := errorClasses[code]; ok {
-			return vendors.NewError(class, code, err)
+			verr := vendors.NewError(class, code, err)
+			if code == codeNotSupportSpot {
+				// The account cannot buy spot: on-demand of the type is fine.
+				return verr.AsScoped(vendors.Scope{CapacityType: true, AllZones: true})
+			}
+			return verr
 		}
 		switch {
 		case strings.HasPrefix(code, "Throttling"), status == 429:

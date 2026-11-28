@@ -94,6 +94,9 @@ type Error struct {
 	// answer. Such a check is deterministic from tables the driver read, so the
 	// unavailable-offerings cache keeps its mark for minutes, not a day.
 	PreLaunch bool
+	// Scope narrows or widens what an Unsupported error covers (see Scope). The
+	// zero value is the default: the type in the zone, for either capacity type.
+	Scope Scope
 	// ClassScoped is set by a driver on an InvalidOffering error that comes from
 	// the NodeClass's configuration: the offering is then unavailable for that
 	// NodeClass only.
@@ -101,6 +104,23 @@ type Error struct {
 	// ResetAt is when the limit of a DailyLimit error resets, when the vendor
 	// documents it; zero means the next 00:00 UTC.
 	ResetAt time.Time
+}
+
+// Scope says what an Unsupported error covers, when that is not just the type in
+// the zone for either capacity type. The driver sets it from what it learns of
+// the rejection; the unavailable-offerings cache honours it.
+type Scope struct {
+	// CapacityType limits the rejection to the capacity type of the request: the
+	// other one is still offered (a spot request the vendor refuses for the type
+	// says nothing about on-demand).
+	CapacityType bool
+	// AllZones extends the rejection to every zone of the vendor.
+	AllZones bool
+	// RefPrefix extends the rejection to every type whose API reference is
+	// RefPrefix or starts with RefPrefix and a dot (OCI: the shape
+	// VM.Standard.A4.Flex covers VM.Standard.A4.Flex.4-16 and every other size).
+	// It is not Keeper's family label.
+	RefPrefix string
 }
 
 // Error implements error.
@@ -135,6 +155,23 @@ func (e *Error) AsAccountWide() *Error {
 	c := *e
 	c.AccountWide = true
 	return &c
+}
+
+// AsScoped returns a copy of the error with the scope (see Error.Scope). Only an
+// Unsupported error has one.
+func (e *Error) AsScoped(s Scope) *Error {
+	c := *e
+	c.Scope = s
+	return &c
+}
+
+// ScopeOf returns the scope of the first *Error in the chain when it is
+// Unsupported; the zero Scope otherwise.
+func ScopeOf(err error) Scope {
+	if e, ok := errors.AsType[*Error](err); ok && e.Class == Unsupported {
+		return e.Scope
+	}
+	return Scope{}
 }
 
 // AsClassScoped returns a copy of the error marked as caused by the NodeClass's
@@ -198,10 +235,12 @@ const CodeNoSpot = "NoSpot"
 // NoSpot is the error of a driver whose vendor has no spot capacity, for a
 // request with CapacityType spot. It is Unsupported (ADR-017: the node is never
 // launched on-demand under a spot NodeClaim) and PreLaunch (no vendor call was
-// made). Keeper has no spot prices for such a vendor, so the catalog does not
-// offer spot there and this is a backstop.
+// made). Its scope is the spot capacity type in every zone: on-demand is fine.
+// Keeper has no spot prices for such a vendor, so the catalog does not offer
+// spot there and this is a backstop.
 func NoSpot(vendor string) error {
-	return AsPreLaunch(NewError(Unsupported, CodeNoSpot, fmt.Errorf("%s has no spot instances", vendor)))
+	return AsPreLaunch(NewError(Unsupported, CodeNoSpot, fmt.Errorf("%s has no spot instances", vendor)).
+		AsScoped(Scope{CapacityType: true, AllZones: true}))
 }
 
 // IsPreLaunch reports whether the first *Error in the chain is marked PreLaunch.

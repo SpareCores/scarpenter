@@ -88,6 +88,11 @@ var (
 	unsupportedRe = regexp.MustCompile(`(?i)(shape .*(is )?not compatible with image|shape .*not available|` +
 		`shape .*not supported in the availability domain|not supported in the availability domain|` +
 		`extended memory|is not a valid shape|preemptible)`)
+	// preemptibleShapeRe: the shape, not the AD or the size, cannot be preemptible
+	// ("Invalid Preemptible instance shape: <shape> (is not supported for VM
+	// preemptible)"). UNVERIFIED beyond the one live message.
+	preemptibleRe      = regexp.MustCompile(`(?i)preemptible`)
+	preemptibleShapeRe = regexp.MustCompile(`(?i)invalid preemptible instance shape|not supported for .*preemptible`)
 	// subnetFullRe: the subnet has no free IP addresses.
 	subnetFullRe = regexp.MustCompile(`(?i)subnet.*(no (more )?(free |available )?ip|not enough (free )?ip|` +
 		`ip (addresses )?(are )?exhausted|out of ip)`)

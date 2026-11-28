@@ -200,3 +200,13 @@ func TestClassifyRegionRead(t *testing.T) {
 }
 
 func classifyRegion(err error) error { return classify(err, errContext{regionRead: true}) }
+
+func TestNotSupportSpotIsScopedToSpot(t *testing.T) {
+	got := vendors.ScopeOf(classify(sdkErr("InvalidAccount.NotSupportSpot", 400), errContext{}))
+	if want := (vendors.Scope{CapacityType: true, AllZones: true}); got != want {
+		t.Errorf("scope %+v, want %+v", got, want)
+	}
+	if got := vendors.ScopeOf(classify(sdkErr("InvalidInstanceType.NotSupported", 400), errContext{})); got != (vendors.Scope{}) {
+		t.Errorf("another Unsupported code has scope %+v", got)
+	}
+}

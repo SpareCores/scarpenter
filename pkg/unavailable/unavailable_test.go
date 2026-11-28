@@ -66,8 +66,10 @@ func TestKeysAndTTLs(t *testing.T) {
 			},
 		},
 		{
-			name:    "unsupported: (vendor, type, zone) for both capacity types, 24 hours",
-			mark:    func(c *unavailable.Cache) { c.MarkUnsupported("aws", "aws.m7i.large", "us-east-1a") },
+			name: "unsupported: (vendor, type, zone) for both capacity types, 24 hours",
+			mark: func(c *unavailable.Cache) {
+				c.MarkUnsupportedScoped(unavailable.UnsupportedMark{Vendor: "aws", InstanceType: "aws.m7i.large", Zone: "us-east-1a"})
+			},
 			ttl:     24 * time.Hour,
 			covered: []unavailable.Offering{base, with(base, func(o *unavailable.Offering) { o.CapacityType = "on-demand" })},
 			free: []unavailable.Offering{
@@ -218,17 +220,17 @@ func TestWhyNamesTheClassAndExpiryAndPreLaunchMarksAreShort(t *testing.T) {
 	if _, _, ok := c.Why(o); ok {
 		t.Fatal("an empty cache has a reason")
 	}
-	c.MarkUnsupported("v", "v.t", "z")
+	c.MarkUnsupportedScoped(unavailable.UnsupportedMark{Vendor: "v", InstanceType: "v.t", Zone: "z"})
 	class, expiry, ok := c.Why(o)
 	if !ok || class != "Unsupported" || !expiry.Equal(clk.Now().Add(unavailable.DefaultUnsupportedTTL)) {
 		t.Errorf("Why = %q, %v, %v", class, expiry, ok)
 	}
-	// The driver's own check keeps its mark for the zone-unusable TTL.
-	c.MarkUnsupportedPreLaunch("v", "v.t", "z")
-	if _, expiry, _ := c.Why(o); !expiry.Equal(clk.Now().Add(unavailable.DefaultZoneUnusableTTL)) {
+	// The driver's own check keeps its mark for the pre-launch TTL.
+	c.MarkUnsupportedScoped(unavailable.UnsupportedMark{Vendor: "v", InstanceType: "v.t", Zone: "z", PreLaunch: true})
+	if _, expiry, _ := c.Why(o); !expiry.Equal(clk.Now().Add(unavailable.DefaultUnsupportedPreLaunchTTL)) {
 		t.Errorf("a pre-launch mark expires at %v", expiry)
 	}
-	clk.Step(unavailable.DefaultZoneUnusableTTL)
+	clk.Step(unavailable.DefaultUnsupportedPreLaunchTTL)
 	if c.IsUnavailable(o) {
 		t.Error("a pre-launch mark outlives its TTL")
 	}
@@ -388,7 +390,7 @@ func TestWhyReturnsTheEntryThatExpiresLast(t *testing.T) {
 	forClass := with(base, func(o *unavailable.Offering) { o.NodeClass = "bench" })
 	c.MarkInsufficientCapacity("aws", "aws.m7i.large", "us-east-1a", "spot")
 	c.MarkInsufficientCapacityForClass(forClass, time.Hour)
-	c.MarkUnsupported("aws", "aws.m7i.large", "us-east-1a")
+	c.MarkUnsupportedScoped(unavailable.UnsupportedMark{Vendor: "aws", InstanceType: "aws.m7i.large", Zone: "us-east-1a"})
 
 	class, expiry, ok := c.Why(forClass)
 	if !ok || class != "Unsupported" || expiry != clk.Now().Add(24*time.Hour) {
@@ -416,5 +418,78 @@ func TestMarkInvalidForClassIsSeenByThatClassOnly(t *testing.T) {
 	o.NodeClass = ""
 	if c.IsUnavailable(o) {
 		t.Error("the shared view sees the class mark")
+	}
+}
+
+func TestUnsupportedScopes(t *testing.T) {
+	const spot, onDemand = "spot", "on-demand"
+	offering := func(ref, zone, capacityType string) unavailable.Offering {
+		return unavailable.Offering{
+			Vendor: "v", APIReference: ref, InstanceType: "v." + ref, Region: "r", Zone: zone, CapacityType: capacityType,
+		}
+	}
+	tests := []struct {
+		name        string
+		mark        unavailable.UnsupportedMark
+		unavailable []unavailable.Offering
+		available   []unavailable.Offering
+	}{
+		{
+			name: "generic: the type in the zone, both capacity types",
+			mark: unavailable.UnsupportedMark{Vendor: "v", InstanceType: "v.S.Flex.4-16", Zone: "z1"},
+			unavailable: []unavailable.Offering{
+				offering("S.Flex.4-16", "z1", spot), offering("S.Flex.4-16", "z1", onDemand),
+			},
+			available: []unavailable.Offering{
+				offering("S.Flex.4-16", "z2", spot), offering("S.Flex.8-32", "z1", spot),
+			},
+		},
+		{
+			name:        "one capacity type leaves the other offered in the zone",
+			mark:        unavailable.UnsupportedMark{Vendor: "v", InstanceType: "v.S.Flex.4-16", Zone: "z1", CapacityType: spot},
+			unavailable: []unavailable.Offering{offering("S.Flex.4-16", "z1", spot)},
+			available:   []unavailable.Offering{offering("S.Flex.4-16", "z1", onDemand), offering("S.Flex.4-16", "z2", spot)},
+		},
+		{
+			name: "a family in every zone for one capacity type",
+			mark: unavailable.UnsupportedMark{Vendor: "v", RefPrefix: "S.Flex", CapacityType: spot},
+			unavailable: []unavailable.Offering{
+				offering("S.Flex.4-16", "z1", spot), offering("S.Flex.8-32", "z2", spot),
+			},
+			available: []unavailable.Offering{
+				offering("S.Flex.4-16", "z1", onDemand), offering("S.Flexible.4-16", "z1", spot),
+				offering("S.Fixed.2", "z1", spot), offering("T.Flex.4-16", "z1", spot),
+			},
+		},
+		{
+			name: "a family in one zone for both capacity types",
+			mark: unavailable.UnsupportedMark{Vendor: "v", RefPrefix: "S.Flex", Zone: "z1"},
+			unavailable: []unavailable.Offering{
+				offering("S.Flex.4-16", "z1", spot), offering("S.Flex.8-32", "z1", onDemand),
+			},
+			available: []unavailable.Offering{offering("S.Flex.4-16", "z2", spot)},
+		},
+		{
+			name:        "a family that is the whole API reference",
+			mark:        unavailable.UnsupportedMark{Vendor: "v", RefPrefix: "BM.Fixed.128", Zone: "z1"},
+			unavailable: []unavailable.Offering{offering("BM.Fixed.128", "z1", onDemand)},
+			available:   []unavailable.Offering{offering("BM.Fixed.64", "z1", onDemand)},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := unavailable.New(nil, unavailable.TTLs{})
+			c.MarkUnsupportedScoped(tt.mark)
+			for _, o := range tt.unavailable {
+				if class, _, ok := c.Why(o); !ok || class != "Unsupported" {
+					t.Errorf("%+v: Why = %q, %v; want Unsupported", o, class, ok)
+				}
+			}
+			for _, o := range tt.available {
+				if c.IsUnavailable(o) {
+					t.Errorf("%+v is unavailable", o)
+				}
+			}
+		})
 	}
 }

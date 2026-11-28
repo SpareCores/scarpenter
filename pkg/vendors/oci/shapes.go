@@ -146,8 +146,9 @@ func (d *Driver) shapeByName(name string) (*shapeInfo, bool) {
 func (t InstanceType) Check(shapes map[string]*shapeInfo, ad string) error {
 	si, ok := shapes[t.Shape]
 	if !ok {
+		// The table is the shape's, so every size of the shape is absent from the AD.
 		return vendors.NewError(vendors.Unsupported, CodeShapeNotInAD,
-			fmt.Errorf("the shape %s is not offered in %s", t.Shape, ad))
+			fmt.Errorf("the shape %s is not offered in %s", t.Shape, ad)).AsScoped(vendors.Scope{RefPrefix: sizesOf(t)})
 	}
 	if !t.Sized {
 		if si.Flexible {
