@@ -254,7 +254,9 @@ and without launch options (the image's defaults apply), and only while Karpente
 a create is `Unsupported` (`BareMetalRegistrationTimeout`)); a spot request is `Unsupported` (`BareMetalNoSpot`). See
 [OCI bare metal](../explanation/oci-bare-metal.md). A list the controller cannot read does not stop the launch. When a
 launch is still rejected, find the `opc-request-id` of the error in the OCI audit log of the compartment
-for OCI's message.
+for OCI's message. The text of a classified OCI error is short: OCI's message, the error code and the HTTP
+status (`Out of host capacity. (InternalError, HTTP 500, opc-request-id: ...)`, the request id on launch calls only), not the
+SDK's long text.
 
 | Class | OCI |
 |---|---|

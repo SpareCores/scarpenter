@@ -68,14 +68,16 @@ func (st *launchState) recordAttempt(cand *candidate, class vendors.Class, err e
 // formatAttempts renders the attempts of a Create as an Event message: a header
 // line, then one line per failed candidate in the order tried:
 //
-//	launch-attempts v1 tried=<total> shown=<n>[ truncated][ launched=<region>|<zone>|<capacityType>|<instanceType>]
+//	launch-attempts v1 tried=<total> shown=<n>[ truncated][ launched=<candidate>][ stopped=<reason>]
 //	<region>|<zone>|<capacityType>|<instanceType>|<class>|<code>|<message>
 //
-// The winner of a launch that succeeded is in the header only, and counts in
-// tried. Failures after the first maxRecordedAttempts are not recorded, and lines
+// <candidate> is <region>|<zone>|<capacityType>|<instanceType>. The winner of a launch that succeeded is in the header only, and counts in
+// tried. A failed launch ends the header with " stopped=<reason>", the reason of
+// the "stopped by: " of the error message; it has spaces, so it is the rest of
+// the line. Failures after the first maxRecordedAttempts are not recorded, and lines
 // that do not fit maxEventBytes are dropped from the end; the header says so
 // with "truncated".
-func formatAttempts(failed []launchAttempt, winner *launchAttempt, total int) string {
+func formatAttempts(failed []launchAttempt, winner *launchAttempt, total int, stopped string) string {
 	lines := make([]string, len(failed))
 	for i, a := range failed {
 		lines[i] = strings.Join([]string{
@@ -91,6 +93,9 @@ func formatAttempts(failed []launchAttempt, winner *launchAttempt, total int) st
 			attemptField(winner.instanceType, 0),
 		}, "|")
 	}
+	if stopped != "" {
+		stopped = " stopped=" + stopped
+	}
 	wonCount := 0
 	if winner != nil {
 		wonCount = 1
@@ -100,7 +105,7 @@ func formatAttempts(failed []launchAttempt, winner *launchAttempt, total int) st
 		if shown+wonCount < total {
 			header += " truncated"
 		}
-		msg := strings.Join(append([]string{header + launched}, lines[:shown]...), "\n")
+		msg := strings.Join(append([]string{header + launched + stopped}, lines[:shown]...), "\n")
 		if len(msg) <= maxEventBytes || shown == 0 {
 			return msg
 		}
@@ -123,14 +128,14 @@ func (c *CloudProvider) publishAttempts(nodeClaim *karpv1.NodeClaim, st *launchS
 	if c.opts.Recorder == nil || st.attemptsTotal == 0 {
 		return
 	}
-	typ := corev1.EventTypeNormal
+	typ, stopped := corev1.EventTypeNormal, ""
 	if failed {
-		typ = corev1.EventTypeWarning
+		typ, stopped = corev1.EventTypeWarning, st.stopped
 	}
 	c.opts.Recorder.Publish(events.Event{
 		InvolvedObject: nodeClaim,
 		Type:           typ,
 		Reason:         EventLaunchAttempts,
-		Message:        formatAttempts(st.attemptLog, st.winner, st.attemptsTotal),
+		Message:        formatAttempts(st.attemptLog, st.winner, st.attemptsTotal, stopped),
 	})
 }

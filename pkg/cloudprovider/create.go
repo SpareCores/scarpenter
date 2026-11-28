@@ -511,14 +511,15 @@ func nextMidnightUTC(now time.Time) time.Time {
 	return midnight.AddDate(0, 0, 1)
 }
 
-// launchFailure is a launch error whose text is launchMessage of the last
-// attempt followed by the summary of all of them.
+// launchFailure is a launch error whose text is the summary of the attempts
+// followed by launchMessage of the last one: core cuts the message at 1024
+// characters, and a long vendor error must not cost the summary.
 type launchFailure struct {
 	err     error
 	summary string
 }
 
-func (f launchFailure) Error() string { return launchMessage(f.err) + "; " + f.summary }
+func (f launchFailure) Error() string { return f.summary + "; last error: " + launchMessage(f.err) }
 func (f launchFailure) Unwrap() error { return f.err }
 
 // launchMessage is the text of a launch failure on the NodeClaim's launch

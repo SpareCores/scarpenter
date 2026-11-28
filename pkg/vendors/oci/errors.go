@@ -132,18 +132,33 @@ func classify(err error, kind callKind) error {
 		return vendors.NewError(vendors.Retryable, codeCanceled, err)
 	}
 	if se, ok := serviceError(err); ok {
-		cause := err
-		if kind == kindLaunch {
-			// The message and the request id (what OCI support asks for) let a capacity
-			// classification be confirmed from the logs; the SDK's own text is long.
-			cause = fmt.Errorf("%w (OCI message: %q, opc-request-id: %s)", err, se.GetMessage(), se.GetOpcRequestID())
-		}
-		return classifyService(se.GetHTTPStatusCode(), se.GetCode(), se.GetMessage(), kind, cause)
+		return classifyService(se.GetHTTPStatusCode(), se.GetCode(), se.GetMessage(), kind, shortServiceError(se, err, kind))
 	}
 	if _, ok := errors.AsType[net.Error](err); ok {
 		return vendors.NewError(vendors.Retryable, codeTransport, err)
 	}
 	return vendors.NewError(vendors.Fatal, "", err)
+}
+
+// shortError is an SDK error with a short text; the SDK error stays in the chain.
+type shortError struct {
+	text string
+	err  error
+}
+
+func (e *shortError) Error() string { return e.text }
+func (e *shortError) Unwrap() error { return e.err }
+
+// shortServiceError is the cause of a classified service error: OCI's message with
+// the code and the HTTP status, not the SDK's text (it adds the request, a
+// troubleshooting link and more, and cuts the error message of a NodeClaim off).
+// A launch error also has the opc-request-id, which OCI support asks for.
+func shortServiceError(se common.ServiceError, err error, kind callKind) error {
+	text := fmt.Sprintf("%s (%s, HTTP %d", se.GetMessage(), se.GetCode(), se.GetHTTPStatusCode())
+	if kind == kindLaunch {
+		text += ", opc-request-id: " + se.GetOpcRequestID()
+	}
+	return &shortError{text: text + ")", err: err}
 }
 
 // classifyService is the table. status is the HTTP status, code OCI's error code.

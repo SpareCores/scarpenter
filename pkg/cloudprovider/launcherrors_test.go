@@ -204,7 +204,7 @@ func TestLaunchFailuresCarryTheClassInTheDocumentedFormat(t *testing.T) {
 	for _, tc := range []struct {
 		class, prefix string
 		// insufficient is set for the classes that end in core's
-		// InsufficientCapacityError, whose text is "insufficient capacity, <message>".
+		// InsufficientCapacityError, whose text is "insufficient capacity, <summary>; last error: <message>".
 		insufficient bool
 	}{
 		{"QuotaExceeded", "QuotaExceeded (InjectedQuotaExceeded): ", true},
@@ -222,8 +222,8 @@ func TestLaunchFailuresCarryTheClassInTheDocumentedFormat(t *testing.T) {
 			}
 			if tc.insufficient {
 				if !karpcloudprovider.IsInsufficientCapacityError(err) ||
-					!strings.HasPrefix(err.Error(), "insufficient capacity, "+tc.prefix) {
-					t.Errorf("error = %q, want insufficient capacity, %s...", err, tc.prefix)
+					!strings.Contains(err.Error(), "; last error: "+tc.prefix) {
+					t.Errorf("error = %q, want the summary, then last error: %s...", err, tc.prefix)
 				}
 				return
 			}

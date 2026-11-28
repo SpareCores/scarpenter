@@ -1355,6 +1355,28 @@ func TestLaunchSummaryWhenNoCandidateIsLeft(t *testing.T) {
 	}
 }
 
+// longErrorDriver fails every launch with a vendor error longer than core's limit
+// for event and condition messages.
+type longErrorDriver struct{ *fakedriver.Driver }
+
+func (longErrorDriver) CreateInstance(context.Context, vendors.CreateRequest) (*vendors.Instance, error) {
+	return nil, vendors.Errorf(vendors.InsufficientCapacity, "%s", strings.Repeat("long vendor text ", 100))
+}
+
+func TestLaunchSummaryComesBeforeALongVendorError(t *testing.T) {
+	e := newEnv(t, envOptions{
+		attempts: 2, wrap: func(d *fakedriver.Driver) vendors.Driver { return longErrorDriver{d} },
+	})
+	_, err := e.cp.Create(t.Context(), e.newClaim("claim-1", []string{"aws.m7i.large", "aws.c7i.large"}))
+	msg := err.Error()
+	const stopped = "stopped by: maxAttempts"
+	i := strings.Index(msg, stopped)
+	if len(msg) <= 1024 || i < 0 || i+len(stopped) > 1024 || !strings.Contains(msg, "tried 2 offerings") ||
+		!strings.Contains(msg, "; last error: InsufficientCapacity (") {
+		t.Errorf("error = %q, want the summary first", msg)
+	}
+}
+
 func TestRegionWideCapacityErrorMarksTheRegionAndSkipsItsOtherZones(t *testing.T) {
 	e := newEnv(t, envOptions{attempts: 100})
 	target := e.offerings("aws.m7i.large")[0]
@@ -1453,7 +1475,7 @@ func TestCreateFailurePublishesAWarningWithEveryAttempt(t *testing.T) {
 	if len(evs) != 1 || evs[0].Type != corev1.EventTypeWarning {
 		t.Fatalf("events = %+v", evs)
 	}
-	if lines := strings.Split(evs[0].Message, "\n"); len(lines) != 4 || lines[0] != "launch-attempts v1 tried=3 shown=3" ||
+	if lines := strings.Split(evs[0].Message, "\n"); len(lines) != 4 || lines[0] != "launch-attempts v1 tried=3 shown=3 stopped=maxAttempts" ||
 		!strings.Contains(lines[3], "|InsufficientCapacity|") {
 		t.Errorf("message = %q", evs[0].Message)
 	}
