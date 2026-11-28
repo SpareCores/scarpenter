@@ -71,11 +71,12 @@ func (st *launchState) recordAttempt(cand *candidate, class vendors.Class, err e
 //	launch-attempts v1 tried=<total> shown=<n>[ truncated][ launched=<candidate>][ stopped=<reason>]
 //	<region>|<zone>|<capacityType>|<instanceType>|<class>|<code>|<message>
 //
-// <candidate> is <region>|<zone>|<capacityType>|<instanceType>. The winner of a launch that succeeded is in the header only, and counts in
-// tried. A failed launch ends the header with " stopped=<reason>", the reason of
-// the "stopped by: " of the error message; it has spaces, so it is the rest of
-// the line. Failures after the first maxRecordedAttempts are not recorded, and lines
-// that do not fit maxEventBytes are dropped from the end; the header says so
+// <candidate> is <region>|<zone>|<capacityType>|<instanceType>. The winner of a
+// launch that succeeded is in the header only, and counts in tried. A failed
+// launch ends the header with " stopped=<reason>", the reason of the "stopped by: "
+// of the error message; it has spaces, so it is the rest of the line. Failures
+// after the first maxRecordedAttempts are not recorded, and lines that do not fit
+// maxEventBytes are dropped from the end; the header says so
 // with "truncated".
 func formatAttempts(failed []launchAttempt, winner *launchAttempt, total int, stopped string) string {
 	lines := make([]string, len(failed))
