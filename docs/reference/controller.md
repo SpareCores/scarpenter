@@ -713,9 +713,10 @@ capacity for the type: it is marked unavailable in every zone of the region for
 the capacity type, and the other zones of the region are not tried.
 
 When the attempts end without a launch, the `InsufficientCapacity` message is
-the last error followed by a summary:
-`tried 3 offerings in 2 regions / 3 zones; classes: InsufficientCapacity:2,QuotaExceeded:1; stopped by: maxAttempts`.
-`stopped by` is `maxAttempts`, `maxDuration` or `no candidates left`.
+a summary followed by the last error:
+`tried 3 offerings in 2 regions / 3 zones; classes: InsufficientCapacity:2,QuotaExceeded:1; stopped by: maxAttempts; last error: InsufficientCapacity (InternalError): Out of host capacity.`.
+`stopped by` is `maxAttempts`, `maxDuration`, `launchBudget` or `no candidates left`. The summary comes first
+because Karpenter core cuts Event and condition messages at 1024 characters, and a vendor error can be longer.
 
 ## Quota
 
@@ -909,6 +910,11 @@ that won is not a line: it is the `launched=` field of the header, which a launc
 always present. The listed candidates are those that count as attempts of the launch: every vendor call,
 and the failures before it (a vendor that is not enabled, a user-data rendering, a launch preparation); a
 candidate skipped for quota, unavailability or a missing image is not listed.
+
+A launch whose attempts ran out has `stopped=<reason>` last in the header, with the reason of `stopped by:` in
+the `InsufficientCapacity` message (`maxAttempts`, `maxDuration`, `launchBudget` or `no candidates left`); it is
+the rest of the line, because `no candidates left` has spaces. A launch that succeeded, and one that ended at
+once with a `Fatal` or `Retryable` error, has no `stopped=`.
 
 `tried` is the number of attempts, the winner included. Only the first 50 failures are recorded, and the
 message is at most 8 KiB: lines that do not fit are dropped from the end. `shown` is the number of

@@ -137,8 +137,22 @@ func TestClassifyLaunchKeepsOCIDetails(t *testing.T) {
 	if _, ok := serviceError(err); !ok {
 		t.Error("the service error is no longer in the chain")
 	}
+	if want := "Out of host capacity. (HTTP 500, opc-request-id: fake-request-id)"; err.Error() !=
+		"InsufficientCapacity (InternalError): "+want {
+		t.Errorf("error = %q, want the short message %q", err, want)
+	}
+	if strings.Contains(err.Error(), "Error returned by") {
+		t.Error("the error has the SDK's text")
+	}
 	if strings.Contains(classify(fake.Error(500, "InternalError", "oops"), kindRead).Error(), "opc-request-id") {
 		t.Error("a read error carries the launch detail")
+	}
+}
+
+func TestClassifyEmptyMessageHasAPlaceholder(t *testing.T) {
+	err := classify(fake.Error(500, "InternalError", ""), kindRead)
+	if want := "Retryable (InternalError): no message (HTTP 500)"; err.Error() != want {
+		t.Errorf("error = %q, want %q", err, want)
 	}
 }
 

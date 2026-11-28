@@ -26,6 +26,7 @@ import (
 	testingclock "k8s.io/utils/clock/testing"
 	karpv1 "sigs.k8s.io/karpenter/pkg/apis/v1"
 	karpcloudprovider "sigs.k8s.io/karpenter/pkg/cloudprovider"
+	"sigs.k8s.io/karpenter/pkg/controllers/nodeclaim/lifecycle"
 	"sigs.k8s.io/karpenter/pkg/events"
 
 	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
@@ -1355,6 +1356,46 @@ func TestLaunchSummaryWhenNoCandidateIsLeft(t *testing.T) {
 	}
 }
 
+// longErrorDriver fails every launch with a vendor error longer than core's limit
+// for event and condition messages.
+type longErrorDriver struct{ *fakedriver.Driver }
+
+func (longErrorDriver) CreateInstance(context.Context, vendors.CreateRequest) (*vendors.Instance, error) {
+	return nil, vendors.Errorf(vendors.InsufficientCapacity, "%s", strings.Repeat("long vendor text ", 100))
+}
+
+func TestLaunchSummaryComesBeforeALongVendorError(t *testing.T) {
+	e := newEnv(t, envOptions{
+		attempts: 2, wrap: func(d *fakedriver.Driver) vendors.Driver { return longErrorDriver{d} },
+	})
+	claim := e.newClaim("claim-1", []string{"aws.m7i.large", "aws.c7i.large"})
+	_, err := e.cp.Create(t.Context(), claim)
+	if !karpcloudprovider.IsInsufficientCapacityError(err) || len(err.Error()) <= 1024 {
+		t.Fatalf("error = %v, want a long InsufficientCapacityError", err)
+	}
+	// What core publishes cuts the text at 1024 characters.
+	for name, msg := range map[string]string{
+		"nodeclaim event": lifecycle.InsufficientCapacityErrorEvent(claim, err).Message,
+		"pod event":       lifecycle.InsufficientCapacityErrorPodEvent(&corev1.Pod{}, claim, err).Message,
+	} {
+		if !strings.Contains(msg, "stopped by: maxAttempts") {
+			t.Errorf("%s = %q, want the stop reason", name, msg)
+		}
+	}
+}
+
+func TestLaunchAttemptsHeaderHasNoStopReasonForAFatalError(t *testing.T) {
+	e := newEnv(t, envOptions{attempts: 3})
+	e.setConfig("errors", "- {error: Fatal}")
+	if _, err := e.cp.Create(t.Context(), e.newClaim("claim-1", []string{"aws.m7i.large", "aws.c7i.large"})); err == nil {
+		t.Fatal("want an error")
+	}
+	evs := e.events.byReason(cloudprovider.EventLaunchAttempts)
+	if len(evs) != 1 || evs[0].Type != corev1.EventTypeWarning || strings.Contains(evs[0].Message, "stopped=") {
+		t.Errorf("events = %+v, want a warning without stopped=", evs)
+	}
+}
+
 func TestRegionWideCapacityErrorMarksTheRegionAndSkipsItsOtherZones(t *testing.T) {
 	e := newEnv(t, envOptions{attempts: 100})
 	target := e.offerings("aws.m7i.large")[0]
@@ -1453,7 +1494,7 @@ func TestCreateFailurePublishesAWarningWithEveryAttempt(t *testing.T) {
 	if len(evs) != 1 || evs[0].Type != corev1.EventTypeWarning {
 		t.Fatalf("events = %+v", evs)
 	}
-	if lines := strings.Split(evs[0].Message, "\n"); len(lines) != 4 || lines[0] != "launch-attempts v1 tried=3 shown=3" ||
+	if lines := strings.Split(evs[0].Message, "\n"); len(lines) != 4 || lines[0] != "launch-attempts v1 tried=3 shown=3 stopped=maxAttempts" ||
 		!strings.Contains(lines[3], "|InsufficientCapacity|") {
 		t.Errorf("message = %q", evs[0].Message)
 	}

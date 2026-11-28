@@ -338,9 +338,11 @@ logged at Info with its region count; the rest of the progress is at V(1).
 The text of a launch failure, on the NodeClaim's `Launched` condition and in the Events, is always
 `<Class> (<Code>): <vendor message>`, where Code is `Unknown` when the vendor gave none, and Class is one of `InsufficientCapacity`, `ZoneUnusable`, `QuotaExceeded`,
 `DailyLimit`, `Retryable`, `Unsupported`, `InvalidOffering` and `Fatal`; an error of another class (`NotFound`, `RegionUnavailable`) or without one reads `Fatal`. When every
-attempt of a `Create` failed, core's `InsufficientCapacityError` carries the last failure's text, so its event reads
-`NodeClaim <name> event: insufficient capacity, <Class> (<Code>): <vendor message>`. Automation reads the class from
-this text; the same class and the expiry are in [the offered listing](labels-and-offerings.md#the-offered-listing).
+attempt of a `Create` failed, core's `InsufficientCapacityError` carries a summary of the attempts followed by the
+last failure's text, so its event reads
+`NodeClaim <name> event: insufficient capacity, tried <N> offerings in <R> regions / <Z> zones; classes: <Class>:<n>,...; stopped by: <reason>; last error: <Class> (<Code>): <vendor message>`.
+The summary comes first because core cuts the message at 1024 characters. Automation reads the class of the last
+failure after `last error: ` (the `classes:` list has the count of every class); the same class and the expiry are in [the offered listing](labels-and-offerings.md#the-offered-listing).
 
 ## Quotas
 

@@ -253,8 +253,10 @@ add: add every shape SCarpenter may launch, including `VM.Optimized3.Flex` (see
 and without launch options (the image's defaults apply), and only while Karpenter's registration timeout is at least 25 minutes (while it is shorter, the catalog drops the shape (`NotLaunchable`) and
 a create is `Unsupported` (`BareMetalRegistrationTimeout`)); a spot request is `Unsupported` (`BareMetalNoSpot`). See
 [OCI bare metal](../explanation/oci-bare-metal.md). A list the controller cannot read does not stop the launch. When a
-launch is still rejected, find the `opc-request-id` of the error in the OCI audit log of the compartment
-for OCI's message.
+launch is still rejected, the error has OCI's message; for more, find its `opc-request-id` in the OCI audit log of
+the compartment. The text of a classified OCI error is short: OCI's message and the HTTP status after the class
+and code (`InsufficientCapacity (InternalError): Out of host capacity. (HTTP 500, opc-request-id: ...)`, the request id on
+launch calls only), not the SDK's long text.
 
 | Class | OCI |
 |---|---|

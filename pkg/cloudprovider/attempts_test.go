@@ -24,7 +24,7 @@ func testAttempt(i int, class string) launchAttempt {
 }
 
 func TestFormatAttemptsFailure(t *testing.T) {
-	got := formatAttempts([]launchAttempt{testAttempt(1, "InsufficientCapacity"), testAttempt(2, "QuotaExceeded")}, nil, 2)
+	got := formatAttempts([]launchAttempt{testAttempt(1, "InsufficientCapacity"), testAttempt(2, "QuotaExceeded")}, nil, 2, "")
 	want := "launch-attempts v1 tried=2 shown=2\n" +
 		"us-east-1|us-east-1b|spot|aws.m7i.1xlarge|InsufficientCapacity|InsufficientInstanceCapacity|We currently do not have sufficient capa\n" +
 		"us-east-1|us-east-1c|spot|aws.m7i.2xlarge|QuotaExceeded|InsufficientInstanceCapacity|We currently do not have sufficient capa"
@@ -33,9 +33,17 @@ func TestFormatAttemptsFailure(t *testing.T) {
 	}
 }
 
+func TestFormatAttemptsFailureHeaderEndsWithTheStopReason(t *testing.T) {
+	got := formatAttempts([]launchAttempt{testAttempt(1, "InsufficientCapacity")}, nil, 1, stopNoCandidates)
+	header, _, _ := strings.Cut(got, "\n")
+	if want := "launch-attempts v1 tried=1 shown=1 stopped=no candidates left"; header != want {
+		t.Errorf("header %q, want %q", header, want)
+	}
+}
+
 func TestFormatAttemptsSuccessHasTheWinnerInTheHeader(t *testing.T) {
 	win := testAttempt(2, classLaunched)
-	got := formatAttempts([]launchAttempt{testAttempt(1, "InsufficientCapacity")}, &win, 2)
+	got := formatAttempts([]launchAttempt{testAttempt(1, "InsufficientCapacity")}, &win, 2, "")
 	header, _, _ := strings.Cut(got, "\n")
 	if want := "launch-attempts v1 tried=2 shown=2 launched=us-east-1|us-east-1c|spot|aws.m7i.2xlarge"; header != want ||
 		strings.Count(got, "\n") != 1 {
@@ -46,7 +54,7 @@ func TestFormatAttemptsSuccessHasTheWinnerInTheHeader(t *testing.T) {
 func TestFormatAttemptsCleansFields(t *testing.T) {
 	a := testAttempt(1, "Fatal")
 	a.message = "bad | thing\nsecond  line"
-	got := formatAttempts([]launchAttempt{a}, nil, 1)
+	got := formatAttempts([]launchAttempt{a}, nil, 1, "")
 	if !strings.HasSuffix(got, "|bad / thing second line") || strings.Count(got, "\n") != 1 {
 		t.Errorf("got %q", got)
 	}
@@ -55,7 +63,7 @@ func TestFormatAttemptsCleansFields(t *testing.T) {
 func TestFormatAttemptsCutsMultibyteTextByRunes(t *testing.T) {
 	a := testAttempt(1, "Fatal")
 	a.message = strings.Repeat("é", 100)
-	got := formatAttempts([]launchAttempt{a}, nil, 1)
+	got := formatAttempts([]launchAttempt{a}, nil, 1, "")
 	_, line, _ := strings.Cut(got, "\n")
 	msg := line[strings.LastIndex(line, "|")+1:]
 	if !utf8.ValidString(got) || msg != strings.Repeat("é", maxAttemptsMessage) {
@@ -72,7 +80,7 @@ func TestFormatAttemptsDropsLinesPastTheSizeCapButKeepsTheWinner(t *testing.T) {
 		failed = append(failed, a)
 	}
 	win := testAttempt(77, classLaunched)
-	got := formatAttempts(failed, &win, 80)
+	got := formatAttempts(failed, &win, 80, "")
 	if len(got) > maxEventBytes {
 		t.Errorf("%d bytes, want at most %d", len(got), maxEventBytes)
 	}
@@ -88,7 +96,7 @@ func TestFormatAttemptsDropsLinesPastTheSizeCapButKeepsTheWinner(t *testing.T) {
 }
 
 func TestFormatAttemptsNotTruncatedWhenTheyFit(t *testing.T) {
-	if got := formatAttempts([]launchAttempt{testAttempt(1, "Fatal")}, nil, 1); strings.Contains(got, "truncated") {
+	if got := formatAttempts([]launchAttempt{testAttempt(1, "Fatal")}, nil, 1, ""); strings.Contains(got, "truncated") {
 		t.Errorf("got %q", got)
 	}
 }
