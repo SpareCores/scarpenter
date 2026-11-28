@@ -911,9 +911,10 @@ always present. The listed candidates are those that count as attempts of the la
 and the failures before it (a vendor that is not enabled, a user-data rendering, a launch preparation); a
 candidate skipped for quota, unavailability or a missing image is not listed.
 
-A launch that failed has `stopped=<reason>` last in the header, with the reason of `stopped by:` in the error
-message (`maxAttempts`, `maxDuration`, `launchBudget` or `no candidates left`); it is the rest of the line, because
-`no candidates left` has spaces. A launch that succeeded has no `stopped=`.
+A launch whose attempts ran out has `stopped=<reason>` last in the header, with the reason of `stopped by:` in
+the `InsufficientCapacity` message (`maxAttempts`, `maxDuration`, `launchBudget` or `no candidates left`); it is
+the rest of the line, because `no candidates left` has spaces. A launch that succeeded, and one that ended at
+once with a `Fatal` or `Retryable` error, has no `stopped=`.
 
 `tried` is the number of attempts, the winner included. Only the first 50 failures are recorded, and the
 message is at most 8 KiB: lines that do not fit are dropped from the end. `shown` is the number of

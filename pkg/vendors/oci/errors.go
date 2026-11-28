@@ -7,6 +7,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package oci
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -150,13 +151,15 @@ func (e *shortError) Error() string { return e.text }
 func (e *shortError) Unwrap() error { return e.err }
 
 // shortServiceError is the cause of a classified service error: OCI's message with
-// the code and the HTTP status, not the SDK's text (it adds the request, a
-// troubleshooting link and more, and cuts the error message of a NodeClaim off).
-// A launch error also has the opc-request-id, which OCI support asks for.
+// the HTTP status (the class and the code are in the prefix of the vendor error),
+// not the SDK's text (it adds the request, a troubleshooting link and more, and
+// cuts the error message of a NodeClaim off). A launch error also has the
+// opc-request-id, which OCI support asks for.
 func shortServiceError(se common.ServiceError, err error, kind callKind) error {
-	text := fmt.Sprintf("%s (%s, HTTP %d", se.GetMessage(), se.GetCode(), se.GetHTTPStatusCode())
-	if kind == kindLaunch {
-		text += ", opc-request-id: " + se.GetOpcRequestID()
+	msg := cmp.Or(se.GetMessage(), "no message")
+	text := fmt.Sprintf("%s (HTTP %d", msg, se.GetHTTPStatusCode())
+	if id := se.GetOpcRequestID(); kind == kindLaunch && id != "" {
+		text += ", opc-request-id: " + id
 	}
 	return &shortError{text: text + ")", err: err}
 }

@@ -101,7 +101,7 @@ func (c *CloudProvider) Create(ctx context.Context, nodeClaim *karpv1.NodeClaim)
 		regions: map[string]bool{}, zones: map[string]bool{}, classes: map[vendors.Class]int{}, stopped: stopNoCandidates,
 	}
 	created, err := c.create(ctx, st)
-	c.publishAttempts(nodeClaim, st, err != nil)
+	c.publishAttempts(nodeClaim, st, err)
 	result := resultSuccess
 	if err != nil {
 		result = resultFailed

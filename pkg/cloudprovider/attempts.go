@@ -124,14 +124,19 @@ func attemptField(s string, limit int) string {
 }
 
 // publishAttempts publishes the LaunchAttempts event of the Create on the
-// NodeClaim. It is not deduplicated: every Create call has its own.
-func (c *CloudProvider) publishAttempts(nodeClaim *karpv1.NodeClaim, st *launchState, failed bool) {
+// NodeClaim, err being the error of the Create. It is not deduplicated: every Create call has its own.
+func (c *CloudProvider) publishAttempts(nodeClaim *karpv1.NodeClaim, st *launchState, err error) {
 	if c.opts.Recorder == nil || st.attemptsTotal == 0 {
 		return
 	}
 	typ, stopped := corev1.EventTypeNormal, ""
-	if failed {
-		typ, stopped = corev1.EventTypeWarning, st.stopped
+	if err != nil {
+		typ = corev1.EventTypeWarning
+		// Only the attempts that ran out have a stop reason; a Fatal or Retryable
+		// failure ended the Create at once.
+		if _, ok := errors.AsType[launchFailure](err); ok {
+			stopped = st.stopped
+		}
 	}
 	c.opts.Recorder.Publish(events.Event{
 		InvolvedObject: nodeClaim,
