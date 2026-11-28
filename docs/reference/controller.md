@@ -610,8 +610,9 @@ to the returned instance.
   type), skips those without quota headroom without calling the vendor, and
   tries the others until one launches or `--max-launch-attempts` vendor calls
   failed. Error classes: `InsufficientCapacity` marks the offering unavailable
-  and continues; `Unsupported` marks the type in the zone (as far as the error's scope says: one capacity type, every zone, a whole family; see the [driver contract](driver-contract.md)), `ZoneUnusable` the
-  zone; `QuotaExceeded` triggers a quota refresh of the region and marks the quota bucket the vendor
+  and continues; `Unsupported` marks the type in the zone (as far as the error's scope says: one
+  capacity type, every zone, every size of a shape; see the
+  [driver contract](driver-contract.md)), `ZoneUnusable` the zone; `QuotaExceeded` triggers a quota refresh of the region and marks the quota bucket the vendor
   counts against (the region and capacity type for a vendor without a bucket
   mapping) unavailable for the TTL, also when the tracker showed headroom; a NodeClaim of the vendor and region confirmed gone
   clears the mark (an account-wide quota error, `Error.AccountWide`, marks the capacity type

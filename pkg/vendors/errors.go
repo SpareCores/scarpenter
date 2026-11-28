@@ -116,10 +116,11 @@ type Scope struct {
 	CapacityType bool
 	// AllZones extends the rejection to every zone of the vendor.
 	AllZones bool
-	// Family extends the rejection to every type of the family: the types whose
-	// API reference is Family or starts with Family and a dot (OCI: the shape
+	// RefPrefix extends the rejection to every type whose API reference is
+	// RefPrefix or starts with RefPrefix and a dot (OCI: the shape
 	// VM.Standard.A4.Flex covers VM.Standard.A4.Flex.4-16 and every other size).
-	Family string
+	// It is not Keeper's family label.
+	RefPrefix string
 }
 
 // Error implements error.

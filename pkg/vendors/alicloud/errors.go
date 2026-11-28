@@ -162,14 +162,14 @@ func deref[T any](p *T) T {
 
 func derefInt(p *int) int { return deref(p) }
 
-// classify wraps an error of an ECS or VPC call into the driver's error
-// classes. Errors that are already classified pass through unchanged.
-// Everything not listed is Fatal. A throttling code that is not in the table
-// (Throttling.*) and any HTTP 429 or 5xx is Retryable.
 // codeNotSupportSpot is the code of a spot launch of an account that cannot buy
 // spot.
 const codeNotSupportSpot = "InvalidAccount.NotSupportSpot"
 
+// classify wraps an error of an ECS or VPC call into the driver's error
+// classes. Errors that are already classified pass through unchanged.
+// Everything not listed is Fatal. A throttling code that is not in the table
+// (Throttling.*) and any HTTP 429 or 5xx is Retryable.
 func classify(err error, ec errContext) error {
 	if err == nil {
 		return nil

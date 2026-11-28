@@ -217,3 +217,19 @@ func TestLimitNameOf(t *testing.T) {
 		}
 	}
 }
+
+// A shape absent from an AD marks every size of a flexible shape, but a fixed
+// shape only its own type: VM.Standard.E2.1 must not cover VM.Standard.E2.1.Micro.
+func TestShapeNotInADScope(t *testing.T) {
+	for name, tc := range map[string]struct {
+		typ  InstanceType
+		want vendors.Scope
+	}{
+		"fixed":    {InstanceType{Shape: "VM.Standard.E2.1"}, vendors.Scope{}},
+		"flexible": {InstanceType{Shape: "VM.Standard.E5.Flex", Sized: true}, vendors.Scope{RefPrefix: "VM.Standard.E5.Flex"}},
+	} {
+		if got := vendors.ScopeOf(tc.typ.Check(map[string]*shapeInfo{}, "AD-1")); got != tc.want {
+			t.Errorf("%s: scope %+v, want %+v", name, got, tc.want)
+		}
+	}
+}

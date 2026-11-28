@@ -148,7 +148,7 @@ func (t InstanceType) Check(shapes map[string]*shapeInfo, ad string) error {
 	if !ok {
 		// The table is the shape's, so every size of the shape is absent from the AD.
 		return vendors.NewError(vendors.Unsupported, CodeShapeNotInAD,
-			fmt.Errorf("the shape %s is not offered in %s", t.Shape, ad)).AsScoped(vendors.Scope{Family: t.Shape})
+			fmt.Errorf("the shape %s is not offered in %s", t.Shape, ad)).AsScoped(vendors.Scope{RefPrefix: sizesOf(t)})
 	}
 	if !t.Sized {
 		if si.Flexible {

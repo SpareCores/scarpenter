@@ -275,9 +275,8 @@ launch calls only), not the SDK's long text.
 **Scope of an `Unsupported` mark.** The unavailable-offerings cache keys it by type and zone, for both capacity types, unless the error says more ([driver contract](driver-contract.md)):
 
 - A launch refused with "Invalid Preemptible instance shape ... is not supported for VM preemptible" is a property of the shape: the mark covers spot of the shape in every zone and of every size (`VM.Standard.A4.Flex.*`), and on-demand stays offered. OCI's documentation lists some of these shapes as preemptible-capable, so the driver learns it from the refusal and keeps no list. The mark lasts 24 h.
-- The driver's own refusals of spot for a bare metal shape or a sized fixed shape have the same scope, but last 1 h (pre-launch).
-- `ShapeNotInAvailabilityDomain` (the AD's shape table, cached for 1 h, does not list the shape) marks the shape, of every size, in that AD for both capacity types, for 1 h: the next size of the shape is skipped in that AD without another attempt. Zones without the shape stay in the offered listing until the mark exists, because the shape tables are read at launch; the driver has no per-AD list of the sized flexible types the catalog offers.
-
+- The driver's own refusals of spot for a bare metal shape or a sized fixed shape have the same scope, but last 1 h (pre-launch). A spot refusal whose message mentions preemptible but does not say the shape cannot be preemptible marks spot of that type in its zone only.
+- `ShapeNotInAvailabilityDomain` (the AD's shape table, cached for 1 h, does not list the shape) marks the shape, of every size, in that AD for both capacity types, for 1 h (a fixed shape has no sizes, so only its own type is marked): the next size of the shape is skipped in that AD without another attempt. Zones without the shape stay in the offered listing until the mark exists, because the shape tables are read at launch; the driver has no per-AD list of the sized flexible types the catalog offers.
 
 Every SDK call runs under a 45 second deadline; reads and deletes are retried by the adapter (not by the
 SDK, whose retry loop cannot run under a deadline without a data race), a launch never.

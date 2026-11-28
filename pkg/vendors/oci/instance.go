@@ -222,12 +222,41 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	return ToInstance(req.Region, res.Instance), nil
 }
 
+// scopeSpotRefusal narrows an Unsupported answer to a spot launch whose message
+// mentions preemptible to the spot capacity type in its zone, and widens it to
+// the shape in every zone and size when the message says the shape cannot be
+// preemptible. Any other answer keeps its class's default scope.
+func scopeSpotRefusal(req vendors.CreateRequest, apiErr, cerr error) error {
+	verr, ok := errors.AsType[*vendors.Error](cerr)
+	se, isSvc := serviceError(apiErr)
+	if !ok || !isSvc || verr.Class != vendors.Unsupported || req.CapacityType != vendors.CapacitySpot ||
+		!preemptibleRe.MatchString(se.GetMessage()) {
+		return cerr
+	}
+	t, err := ParseType(req.InstanceType)
+	if err != nil || !preemptibleShapeRe.MatchString(se.GetMessage()) {
+		return verr.AsScoped(vendors.Scope{CapacityType: true})
+	}
+	return verr.AsScoped(noSpot(t))
+}
+
 // noSpot is the scope of a refusal of the shape's preemptible capacity: the
 // shape in every zone and of every size, spot only (the same shape on demand
 // is fine). OCI's documentation lists shapes as preemptible-capable that the
 // API refuses, so the driver learns it from the refusal.
 func noSpot(t InstanceType) vendors.Scope {
-	return vendors.Scope{CapacityType: true, AllZones: true, Family: t.Shape}
+	return vendors.Scope{CapacityType: true, AllZones: true, RefPrefix: sizesOf(t)}
+}
+
+// sizesOf is the API reference prefix that covers every size of the type's
+// shape: the shape of a flexible or sized type. A fixed shape has no sizes, so
+// its own type key is enough ("" here), and VM.Standard.E2.1 must not cover
+// VM.Standard.E2.1.Micro.
+func sizesOf(t InstanceType) string {
+	if t.Sized || IsFlexibleName(t.Shape) {
+		return t.Shape
+	}
+	return ""
 }
 
 // checkShapeArch refuses a launch whose shape's own architecture is not the request's. The image's
@@ -284,12 +313,7 @@ func (d *Driver) launchFailed(ctx context.Context, req vendors.CreateRequest, ke
 			fmt.Errorf("the retry token of the launch was used by another request: %w", err))
 	}
 	cerr := classify(err, kindLaunch)
-	if t, perr := ParseType(req.InstanceType); perr == nil && req.CapacityType == vendors.CapacitySpot {
-		if verr, ok := errors.AsType[*vendors.Error](cerr); ok && verr.Class == vendors.Unsupported &&
-			preemptibleShapeRe.MatchString(verr.Error()) {
-			cerr = verr.AsScoped(noSpot(t))
-		}
-	}
+	cerr = scopeSpotRefusal(req, err, cerr)
 	if !vendors.IsClass(cerr, vendors.Retryable) {
 		d.bumpAttempt(key)
 	}

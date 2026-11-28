@@ -972,10 +972,10 @@ func (c *CloudProvider) notReadyVendor(nc *v1alpha1.SCNodeClass, nodeClaim *karp
 func (c *CloudProvider) markUnsupported(logger logr.Logger, cand *candidate, err error) {
 	sc := vendors.ScopeOf(err)
 	m := unavailable.UnsupportedMark{
-		Vendor: cand.vendor, InstanceType: cand.typeName, Family: sc.Family, Zone: cand.zone,
+		Vendor: cand.vendor, InstanceType: cand.typeName, RefPrefix: sc.RefPrefix, Zone: cand.zone,
 		PreLaunch: vendors.IsPreLaunch(err),
 	}
-	if sc.Family != "" {
+	if sc.RefPrefix != "" {
 		m.InstanceType = ""
 	}
 	if sc.CapacityType {
@@ -987,5 +987,5 @@ func (c *CloudProvider) markUnsupported(logger logr.Logger, cand *candidate, err
 	c.opts.Unavailable.MarkUnsupportedScoped(m)
 	logger.Info("marked the offering unsupported", "type", cand.typeName, "zone", cand.zone,
 		"code", vendors.CodeOf(err), "preLaunch", m.PreLaunch, "capacityType", m.CapacityType,
-		"allZones", sc.AllZones, "family", sc.Family)
+		"allZones", sc.AllZones, "refPrefix", sc.RefPrefix)
 }

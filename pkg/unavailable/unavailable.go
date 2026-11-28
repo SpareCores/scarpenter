@@ -52,7 +52,6 @@ const (
 type TTLs struct {
 	InsufficientCapacity time.Duration
 	Unsupported          time.Duration
-	UnsupportedPreLaunch time.Duration
 	QuotaExceeded        time.Duration
 	ZoneUnusable         time.Duration
 	Invalid              time.Duration
@@ -66,9 +65,6 @@ func (t TTLs) withDefaults() TTLs {
 	}
 	if t.Unsupported <= 0 {
 		t.Unsupported = DefaultUnsupportedTTL
-	}
-	if t.UnsupportedPreLaunch <= 0 {
-		t.UnsupportedPreLaunch = DefaultUnsupportedPreLaunchTTL
 	}
 	if t.QuotaExceeded <= 0 {
 		t.QuotaExceeded = DefaultQuotaExceededTTL
@@ -116,9 +112,9 @@ type key struct {
 	region       string
 	zone         string
 	capacityType string
-	// family is set on an Unsupported entry of every type of a family (see
+	// refPrefix is set on an Unsupported entry of every type with the API reference prefix (see
 	// vendors.Scope); instanceType is then empty.
-	family string
+	refPrefix string
 	// bucket is the quota bucket of a QuotaExceeded entry of one bucket.
 	bucket string
 	// nodeClass is set on an InsufficientCapacity entry that only one NodeClass
@@ -221,13 +217,13 @@ func insufficientCapacityKey(o Offering) key {
 }
 
 // UnsupportedMark says what an Unsupported entry covers. Empty Zone covers every
-// zone of the vendor and empty CapacityType both capacity types. Family, when
-// set, covers every type of the family and replaces InstanceType (see
+// zone of the vendor and empty CapacityType both capacity types. RefPrefix, when
+// set, covers every type of the prefix and replaces InstanceType (see
 // vendors.Scope).
 type UnsupportedMark struct {
 	Vendor       string
 	InstanceType string
-	Family       string
+	RefPrefix    string
 	Zone         string
 	CapacityType string
 	// PreLaunch is set when the driver's own check found it, before any vendor
@@ -239,29 +235,16 @@ type UnsupportedMark struct {
 func (c *Cache) MarkUnsupportedScoped(m UnsupportedMark) {
 	ttl := c.ttls.Unsupported
 	if m.PreLaunch {
-		ttl = c.ttls.UnsupportedPreLaunch
+		ttl = min(DefaultUnsupportedPreLaunchTTL, c.ttls.Unsupported) // never outlives the Unsupported TTL
 	}
 	c.mark(key{
-		class: classUnsupported, vendor: m.Vendor, instanceType: m.InstanceType, family: m.Family, zone: m.Zone,
+		class: classUnsupported, vendor: m.Vendor, instanceType: m.InstanceType, refPrefix: m.RefPrefix, zone: m.Zone,
 		capacityType: m.CapacityType,
 	}, ttl)
 }
 
-// MarkUnsupported records that the instance type is not offered in the zone (for
-// either capacity type).
-func (c *Cache) MarkUnsupported(vendor, instanceType, zone string) {
-	c.MarkUnsupportedScoped(UnsupportedMark{Vendor: vendor, InstanceType: instanceType, Zone: zone})
-}
-
-// MarkUnsupportedPreLaunch is MarkUnsupported for a failure of the driver's own
-// check before any vendor call: it is deterministic from tables the driver
-// keeps for about an hour, so the mark lasts that long.
-func (c *Cache) MarkUnsupportedPreLaunch(vendor, instanceType, zone string) {
-	c.MarkUnsupportedScoped(UnsupportedMark{Vendor: vendor, InstanceType: instanceType, Zone: zone, PreLaunch: true})
-}
-
 // unsupportedKeys are the Unsupported keys that cover the offering: the type
-// and every family prefix of its API reference, each in the zone or in every
+// and every dot-boundary prefix of its API reference, each in the zone or in every
 // zone, for the capacity type or for both.
 func unsupportedKeys(o Offering) []key {
 	var keys []key
@@ -276,7 +259,7 @@ func unsupportedKeys(o Offering) []key {
 	add(key{class: classUnsupported, vendor: o.Vendor, instanceType: o.InstanceType})
 	ref := o.APIReference
 	for ref != "" {
-		add(key{class: classUnsupported, vendor: o.Vendor, family: ref})
+		add(key{class: classUnsupported, vendor: o.Vendor, refPrefix: ref})
 		i := strings.LastIndexByte(ref, '.')
 		if i < 0 {
 			break

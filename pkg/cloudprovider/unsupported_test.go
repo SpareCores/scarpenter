@@ -44,7 +44,7 @@ type spotShapeDriver struct{ *fakedriver.Driver }
 func (d *spotShapeDriver) CreateInstance(ctx context.Context, req vendors.CreateRequest) (*vendors.Instance, error) {
 	if req.CapacityType == vendors.CapacitySpot {
 		return nil, vendors.NewError(vendors.Unsupported, "InvalidParameter", nil).
-			AsScoped(vendors.Scope{CapacityType: true, AllZones: true, Family: "m7i"})
+			AsScoped(vendors.Scope{CapacityType: true, AllZones: true, RefPrefix: "m7i"})
 	}
 	return d.Driver.CreateInstance(ctx, req)
 }
@@ -76,6 +76,68 @@ func TestCreateShapeWideSpotRefusalBlocksSpotOfTheFamilyOnly(t *testing.T) {
 	}
 	if spotBlocked == 0 || len(zones) < 2 {
 		t.Errorf("%d spot offerings of the family in %d zones were checked, want blocks in several zones", spotBlocked, len(zones))
+	}
+}
+
+// absentShapeDriver refuses every launch as the shape missing from the zone, a
+// pre-launch refusal that covers every size of the shape in that zone, and
+// records the zones it was asked.
+type absentShapeDriver struct {
+	*fakedriver.Driver
+	asked []string
+}
+
+func (d *absentShapeDriver) CreateInstance(_ context.Context, req vendors.CreateRequest) (*vendors.Instance, error) {
+	d.asked = append(d.asked, req.InstanceType+"@"+req.Zone)
+	return nil, vendors.AsPreLaunch(vendors.NewError(vendors.Unsupported, "ShapeNotInAvailabilityDomain", nil).
+		AsScoped(vendors.Scope{RefPrefix: "m7i"}))
+}
+
+// A shape-scoped pre-launch refusal in one zone makes the next size of the shape
+// skip that zone without a launch attempt, for the hour of the mark.
+func TestCreateShapeAbsentFromZoneSkipsOtherSizes(t *testing.T) {
+	var drv *absentShapeDriver
+	e := newEnv(t, envOptions{
+		attempts: 1,
+		wrap: func(d *fakedriver.Driver) vendors.Driver {
+			drv = &absentShapeDriver{Driver: d}
+			return drv
+		},
+	})
+	second := e.offerings("aws.m7i.xlarge")
+	_, _ = e.cp.Create(t.Context(), e.newClaim("claim-1", []string{"aws.m7i.large"}))
+	if len(drv.asked) != 1 {
+		t.Fatalf("asked %v, want one attempt", drv.asked)
+	}
+	zone := drv.asked[0][strings.Index(drv.asked[0], "@")+1:]
+	e.clock.Step(59 * time.Minute)
+	var inZone int
+	for _, o := range second {
+		if o.zone != zone {
+			if e.un.IsUnavailable(unavailableOf(o)) {
+				t.Errorf("%+v in another zone is unavailable", o)
+			}
+			continue
+		}
+		inZone++
+		if !e.un.IsUnavailable(unavailableOf(o)) {
+			t.Errorf("%+v is still offered at 59 minutes", o)
+		}
+	}
+	if inZone == 0 {
+		t.Fatal("no offering of the second size in the attempted zone")
+	}
+	_, _ = e.cp.Create(t.Context(), e.newClaim("claim-2", []string{"aws.m7i.xlarge"}))
+	for _, a := range drv.asked[1:] {
+		if strings.HasSuffix(a, "@"+zone) {
+			t.Errorf("the second size was attempted in the marked zone: %v", drv.asked)
+		}
+	}
+	e.clock.Step(2 * time.Minute)
+	for _, o := range second {
+		if o.zone == zone && e.un.IsUnavailable(unavailableOf(o)) {
+			t.Errorf("%+v is still unavailable after the hour", o)
+		}
 	}
 }
 
@@ -120,7 +182,7 @@ func TestCreateNoSpotMarksOnlyTheSpotOffering(t *testing.T) {
 
 // An Unsupported mark from the driver's own pre-launch check lasts an hour; the
 // vendor's explicit answer lasts a day. Each mark is logged with its code.
-func TestCreateMarksPreLaunchUnsupportedForMinutes(t *testing.T) {
+func TestCreateMarksPreLaunchUnsupportedForAnHour(t *testing.T) {
 	for _, preLaunch := range []bool{true, false} {
 		t.Run(map[bool]string{true: "pre-launch", false: "vendor"}[preLaunch], func(t *testing.T) {
 			e := newEnv(t, envOptions{

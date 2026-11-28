@@ -267,7 +267,7 @@ func TestShapeOnlyInSomeADs(t *testing.T) {
 		t.Error("the driver's own shape check is not marked PreLaunch")
 	}
 	// Every size of the shape is absent from the AD, but not from the others.
-	if got := vendors.ScopeOf(err); got != (vendors.Scope{Family: "VM.Standard.E5.Flex"}) {
+	if got := vendors.ScopeOf(err); got != (vendors.Scope{RefPrefix: "VM.Standard.E5.Flex"}) {
 		t.Errorf("scope %+v, want the shape in the zone", got)
 	}
 	if e.c.Calls("LaunchInstance") != 0 {
@@ -716,20 +716,45 @@ func TestPreemptibleRefusalIsScopedToTheShape(t *testing.T) {
 	if !vendors.IsClass(err, vendors.Unsupported) {
 		t.Fatalf("CreateInstance = %v; want Unsupported", err)
 	}
-	want := vendors.Scope{CapacityType: true, AllZones: true, Family: "VM.Standard.E5.Flex"}
+	want := vendors.Scope{CapacityType: true, AllZones: true, RefPrefix: "VM.Standard.E5.Flex"}
 	if got := vendors.ScopeOf(err); got != want {
 		t.Errorf("scope %+v, want %+v", got, want)
 	}
 }
 
-// A spot-only refusal of the driver's own check does not cover on demand.
+// A spot-only refusal of the driver's own check does not cover on demand, and a
+// fixed shape has no sizes to cover.
 func TestBareMetalNoSpotScopeIsSpotOnly(t *testing.T) {
 	e := bareMetalEnv(t, driver.MinBareMetalRegistrationTimeout)
 	req := request(bmType)
 	req.CapacityType = vendors.CapacitySpot
 	_, err := e.d.CreateInstance(t.Context(), req)
-	want := vendors.Scope{CapacityType: true, AllZones: true, Family: bmType}
+	want := vendors.Scope{CapacityType: true, AllZones: true}
 	if got := vendors.ScopeOf(err); got != want {
 		t.Errorf("scope %+v, want %+v", got, want)
+	}
+}
+
+// A spot refusal that mentions preemptible without saying the shape cannot be
+// preemptible stays spot-only in its zone; the same text on an on-demand request
+// is not scoped.
+func TestPreemptibleOtherWordingStaysInTheZone(t *testing.T) {
+	const text = "Shape VM.Standard.E5.Flex is not available as preemptible in this availability domain"
+	for _, ct := range []string{vendors.CapacitySpot, vendors.CapacityOnDemand} {
+		e := newEnv(t)
+		e.c.Inject("LaunchInstance", fake.Error(http.StatusBadRequest, "InvalidParameter", text), 1)
+		req := request(testType)
+		req.CapacityType = ct
+		_, err := e.d.CreateInstance(t.Context(), req)
+		if !vendors.IsClass(err, vendors.Unsupported) {
+			t.Fatalf("%s: CreateInstance = %v; want Unsupported", ct, err)
+		}
+		want := vendors.Scope{}
+		if ct == vendors.CapacitySpot {
+			want = vendors.Scope{CapacityType: true}
+		}
+		if got := vendors.ScopeOf(err); got != want {
+			t.Errorf("%s: scope %+v, want %+v", ct, got, want)
+		}
 	}
 }
