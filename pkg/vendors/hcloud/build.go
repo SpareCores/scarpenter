@@ -75,8 +75,16 @@ type builds struct {
 }
 
 type buildFailure struct {
-	err error
-	at  time.Time
+	err      error
+	at       time.Time
+	location string // where the build server ran; empty when none could start
+}
+
+// failedError is the answer for a snapshot whose build failed.
+func failedError(k buildKey, f buildFailure) error {
+	return vendors.NewError(vendors.NotFound, vendors.CodeImageBuildFailed, fmt.Errorf(
+		"building the Flatcar snapshot %s failed, retried at %s: %w",
+		k, f.at.Add(imageBuildRetry).UTC().Format(time.RFC3339), f.err))
 }
 
 // canBuild says whether the driver may build snapshots.
@@ -95,9 +103,7 @@ func (d *Driver) ensureImage(ctx context.Context, k buildKey, regions []string) 
 	defer b.mu.Unlock()
 	now := d.clock.Now()
 	if f, ok := b.failed[k]; ok && now.Sub(f.at) < imageBuildRetry {
-		return vendors.NewError(vendors.NotFound, vendors.CodeImageBuildFailed, fmt.Errorf(
-			"building the Flatcar snapshot %s failed, retried at %s: %w",
-			k, f.at.Add(imageBuildRetry).UTC().Format(time.RFC3339), f.err))
+		return failedError(k, f)
 	}
 	if b.running != nil {
 		if *b.running == k {
@@ -111,9 +117,14 @@ func (d *Driver) ensureImage(ctx context.Context, k buildKey, regions []string) 
 		}
 		b.swept = true
 	}
-	location, err := d.buildLocation(ctx, k.arch, regions)
+	location, ok, err := d.buildLocation(ctx, k.arch, regions, b.failed[k].location)
 	if err != nil {
 		return err
+	}
+	if !ok {
+		f := buildFailure{err: fmt.Errorf("no %s server type is launchable in any location", mustArch(k.arch)), at: now}
+		b.failed[k] = f
+		return failedError(k, f)
 	}
 	busy, err := d.buildingElsewhere(ctx, k, location)
 	if err != nil {
@@ -135,28 +146,33 @@ func building(k buildKey, format string, args ...any) error {
 // buildLocation is where the build server of an architecture runs: the first of
 // the regions where one of its server types can be launched, else the first
 // location of the project where one can (Hetzner sells arm types only in some
-// locations, and a snapshot works in all of them). With none, the first region,
-// where the build then fails with the clear error of uploadOptions.
-func (d *Driver) buildLocation(ctx context.Context, arch string, regions []string) (string, error) {
+// locations, and a snapshot works in all of them). The location where the last
+// build failed is skipped when another one qualifies. False: none qualifies.
+func (d *Driver) buildLocation(ctx context.Context, arch string, regions []string, failedAt string) (string, bool, error) {
 	ha, _ := ImageArch(arch)
 	all, err := d.p.Regions(ctx)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	candidates := slices.Clone(regions)
 	for _, r := range all {
 		candidates = append(candidates, r.Name)
 	}
+	retry := false
 	for _, loc := range candidates {
 		st, err := d.p.smallestType(ctx, ha, loc)
 		if err != nil {
-			return "", err
+			return "", false, err
 		}
-		if st != nil {
-			return loc, nil
+		switch {
+		case st == nil:
+		case loc == failedAt:
+			retry = true
+		default:
+			return loc, true, nil
 		}
 	}
-	return regions[0], nil
+	return failedAt, retry, nil
 }
 
 // buildingElsewhere says why the snapshot need not be built here: a snapshot
@@ -218,7 +234,7 @@ func (d *Driver) runBuild(k buildKey, location string) {
 	b.running = nil
 	if err != nil {
 		log.Error(err, "building the Flatcar snapshot failed", "retryAfter", imageBuildRetry)
-		b.failed[k] = buildFailure{err: err, at: d.clock.Now()}
+		b.failed[k] = buildFailure{err: err, at: d.clock.Now(), location: location}
 		sctx, scancel := context.WithTimeout(context.Background(), sweepTimeout)
 		defer scancel()
 		if err := d.sweepBuilds(sctx); err != nil {
@@ -239,7 +255,7 @@ func (d *Driver) uploadOptions(ctx context.Context, k buildKey, location string)
 	}
 	if st == nil {
 		return hcloudimages.UploadOptions{}, fmt.Errorf(
-			"no %s server type is launchable in %s or any other location for the build server", ha, location)
+			"no %s server type is launchable in %s for the build server", ha, location)
 	}
 	labels := k.labels()
 	labels[LabelImageDisk] = strconv.Itoa(st.Disk)
@@ -309,4 +325,10 @@ func (d *Driver) sweepBuilds(ctx context.Context) error {
 		return vendors.NewError(vendors.Retryable, "", fmt.Errorf("deleting leftover image builds: %w", errors.Join(errs...)))
 	}
 	return nil
+}
+
+// mustArch is the Hetzner name of an architecture (arm for arm64).
+func mustArch(arch string) hc.Architecture {
+	ha, _ := ImageArch(arch)
+	return ha
 }
