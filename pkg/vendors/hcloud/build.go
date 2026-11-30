@@ -161,20 +161,29 @@ func (d *Driver) buildLocation(
 		candidates = append(candidates, r.Name)
 	}
 	retry := false
-	for _, loc := range candidates {
-		st, err := d.p.smallestType(ctx, ha, loc)
-		if err != nil {
-			return "", false, err
+	// A type in stock wins; a location that only sells the type (the API's
+	// available is an indicator, not a guarantee) is the second choice.
+	for _, find := range []func(context.Context, hc.Architecture, string) (*hc.ServerType, error){
+		d.p.smallestType, d.p.smallestSupportedType,
+	} {
+		for _, loc := range candidates {
+			st, err := find(ctx, ha, loc)
+			if err != nil {
+				return "", false, err
+			}
+			switch {
+			case st == nil:
+			case loc == failedAt:
+				retry = true
+			default:
+				return loc, true, nil
+			}
 		}
-		switch {
-		case st == nil:
-		case loc == failedAt:
-			retry = true
-		default:
-			return loc, true, nil
+		if retry {
+			return failedAt, true, nil
 		}
 	}
-	return failedAt, retry, nil
+	return failedAt, false, nil
 }
 
 // buildingElsewhere says why the snapshot need not be built here: a snapshot
@@ -182,7 +191,7 @@ func (d *Driver) buildLocation(
 // the build server of another controller. Empty: build it.
 func (d *Driver) buildingElsewhere(ctx context.Context, k buildKey, location string) (string, error) {
 	ha, _ := ImageArch(k.arch)
-	st, err := d.p.smallestType(ctx, ha, location)
+	st, err := d.p.buildType(ctx, ha, location)
 	if err != nil {
 		return "", err
 	}
@@ -201,6 +210,9 @@ func (d *Driver) buildingElsewhere(ctx context.Context, k buildKey, location str
 		return "", classify(err)
 	}
 	if len(imgs) > 0 {
+		// The lookup missed a snapshot that exists (a cached miss): drop it so the
+		// next report resolves the snapshot.
+		d.forgetImage(k)
 		return fmt.Sprintf("the snapshot %d is %s", imgs[0].ID, imgs[0].Status), nil
 	}
 	servers, err := d.api.Servers(ctx, hc.ServerListOpts{
@@ -251,7 +263,7 @@ func (d *Driver) runBuild(k buildKey, location string) {
 
 func (d *Driver) uploadOptions(ctx context.Context, k buildKey, location string) (hcloudimages.UploadOptions, error) {
 	ha, _ := ImageArch(k.arch)
-	st, err := d.p.smallestType(ctx, ha, location)
+	st, err := d.p.buildType(ctx, ha, location)
 	if err != nil {
 		return hcloudimages.UploadOptions{}, err
 	}

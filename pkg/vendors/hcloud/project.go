@@ -242,7 +242,7 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 	}
 	// A snapshot bigger than the smallest type's disk does not boot on every type:
 	// it counts as missing, so the driver builds one that does.
-	small, err := p.smallestType(ctx, ha, region)
+	small, err := p.buildType(ctx, ha, region)
 	if err != nil {
 		return nil, err
 	}
@@ -264,13 +264,37 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 // smallestType is the type of the architecture launchable in the location with
 // the smallest disk (the name breaks a tie); nil when there is none.
 func (p *Project) smallestType(ctx context.Context, ha hc.Architecture, location string) (*hc.ServerType, error) {
+	return p.smallestOf(ctx, ha, location, Launchable)
+}
+
+// smallestSupportedType is smallestType for a type that is sold in the location
+// but may be out of stock there.
+func (p *Project) smallestSupportedType(
+	ctx context.Context, ha hc.Architecture, location string,
+) (*hc.ServerType, error) {
+	return p.smallestOf(ctx, ha, location, Supported)
+}
+
+// buildType is the type of the build server in the location: a type in stock,
+// else one that is only sold there.
+func (p *Project) buildType(ctx context.Context, ha hc.Architecture, location string) (*hc.ServerType, error) {
+	st, err := p.smallestType(ctx, ha, location)
+	if st != nil || err != nil {
+		return st, err
+	}
+	return p.smallestSupportedType(ctx, ha, location)
+}
+
+func (p *Project) smallestOf(
+	ctx context.Context, ha hc.Architecture, location string, ok func(*hc.ServerType, string, time.Time) bool,
+) (*hc.ServerType, error) {
 	types, err := p.ServerTypes(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var best *hc.ServerType
 	for _, t := range types {
-		if t.Architecture != ha || !Launchable(t, location, p.clock.Now()) {
+		if t.Architecture != ha || !ok(t, location, p.clock.Now()) {
 			continue
 		}
 		if best == nil || t.Disk < best.Disk || t.Disk == best.Disk && t.Name < best.Name {

@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- GCE: `vendors.gcp.imageProjects` with only one architecture set (for example `{arm64: my-images}`) no longer fails validation of the whole vendor; an empty or absent architecture falls back to `imageProject`, then the default.
+- hcloud: the snapshot build server is placed in a location that sells a server type of the architecture even when the API reports it out of stock there (in-stock locations are still preferred), so arm64 builds no longer fail with "no arm server type is launchable in any location". A snapshot that exists but was hidden by a cached lookup miss is picked up at the next check instead of staying `ImageBuilding`.
 - Offerings of an architecture that has no image and cannot get one (GCE arm64 without an image source, hcloud with building off, AWS with image copies off, no `imageOwner` and no images selector) are now unavailable with the reason `NoImage`, instead of being offered and failing at launch. GCE now reports an explicit arm64 `NoImage` entry in the image status; `ImagesReady` ignores it.
 
 ## 0.7.23 - 2026-11-30

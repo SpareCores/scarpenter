@@ -407,7 +407,7 @@ func TestBuildLocationFallsBackToAnyLocation(t *testing.T) {
 func TestNoArmAnywhereIsAClearError(t *testing.T) {
 	e := newBuildEnv(t)
 	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
-		e.f.SetAvailable("cax11", loc, false)
+		e.f.SetDeprecation("cax11", loc, e.clk.Now().Add(-time.Hour), e.clk.Now().Add(-time.Minute))
 	}
 	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash"}
 	e.report(t)
@@ -485,4 +485,53 @@ func TestClassesShareTheRunningArmBuild(t *testing.T) {
 		t.Errorf("%d uploads, want 1", n)
 	}
 	e.up.release <- nil
+}
+
+// TestOutOfStockArmIsStillBuiltInASupportedLocation: the API's available is a
+// stock indicator, so when every location that sells the arm type reports it
+// out of stock the build still starts in the first of them (a failure there
+// rotates to the next one).
+func TestOutOfStockArmIsStillBuiltInASupportedLocation(t *testing.T) {
+	e := newBuildEnv(t)
+	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+		e.f.SetAvailable("cax11", loc, false)
+	}
+	got := buildLocations(t, e, "ash")
+	if got[hc.ArchitectureARM] != "fsn1" {
+		t.Errorf("arm build location %q, want fsn1 (sold, out of stock)", got[hc.ArchitectureARM])
+	}
+}
+
+// TestInStockLocationWinsOverOutOfStock: a location with the arm type in stock
+// is preferred over an earlier one that only sells it.
+func TestInStockLocationWinsOverOutOfStock(t *testing.T) {
+	e := newBuildEnv(t)
+	e.f.SetAvailable("cax11", "fsn1", false)
+	got := buildLocations(t, e, "fsn1", "nbg1")
+	if got[hc.ArchitectureARM] != "nbg1" {
+		t.Errorf("arm build location %q, want nbg1", got[hc.ArchitectureARM])
+	}
+}
+
+// TestFoundSnapshotIsNotReportedStuck: a snapshot that exists but that a cached
+// lookup miss hid is reported as building once, then resolved by the next
+// report, not described as building forever.
+func TestFoundSnapshotIsNotReportedStuck(t *testing.T) {
+	e := newBuildEnv(t)
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"fsn1"}
+	req := vendors.ImageRequest{Region: "fsn1", Arch: "amd64", Channel: "stable", Version: "4800.0.0"}
+	if _, err := e.d.ResolveImage(context.Background(), req); err == nil {
+		t.Fatal("no snapshot yet")
+	}
+	e.f.AddImage(hc.ArchitectureX86, map[string]string{
+		hcloud.LabelOS: "flatcar", hcloud.LabelFlatcarChannel: "stable", hcloud.LabelFlatcarVersion: "4800.0.0",
+		hcloud.LabelImageDisk: "40",
+	})
+	first := e.report(t)["amd64"]
+	if first.Ready || !strings.Contains(first.Message, "is available") {
+		t.Fatalf("first report: %+v", first)
+	}
+	if second := e.report(t)["amd64"]; !second.Ready {
+		t.Errorf("second report: %+v", second)
+	}
 }

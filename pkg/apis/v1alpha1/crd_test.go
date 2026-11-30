@@ -170,6 +170,8 @@ func TestValidSpecsAreAccepted(t *testing.T) {
 		"resource use tags":                     `vendors: {aws: {resources: {subnets: {use: {tags: {env: prod, owner: "*"}}}}}}`,
 		"resource use everything":               `vendors: {aws: {resources: {subnets: {use: {ids: {"*": [subnet-1], us-east-1: [subnet-2]}, name: "a-*", tags: {env: prod}, match: {zone: [use1-az1], network: [vpc-1], cidr: 10.0.0.0/24, within: 10.0.0.0/16, state: [available], createdAfter: "2026-01-01T00:00:00Z", description: "x*"}, filters: [{name: state, values: [available]}], select: newest, orderBy: "label:version"}}}}}`,
 		"gcp subnets pool":                      `vendors: {gcp: {resources: {subnets: {create: {pool: 172.20.0.0/16, lifecycle: {policy: retain}}}}}}`,
+		"gcp image projects arm64 only":         `vendors: {gcp: {imageProjects: {arm64: flatcar-images}}}`,
+		"gcp image projects amd64 only":         `vendors: {gcp: {imageProjects: {amd64: flatcar-images}}}`,
 		"gcp image projects per architecture":   `vendors: {gcp: {imageProject: img-one, imageProjects: {arm64: my-images, amd64: img-two}}}`,
 		"gcp subnets pool smallest":             `vendors: {gcp: {resources: {subnets: {create: {pool: 192.168.16.0/20}}}}}`,
 		"resource use select all":               `vendors: {aws: {resources: {securityGroups: {use: {tags: {env: prod}, select: all}}}}}`,
