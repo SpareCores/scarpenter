@@ -7,6 +7,9 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package nodeclass_test
 
 import (
+	"errors"
+	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -193,4 +196,100 @@ func TestAPendingCopyIsNeverTheReasonOfAFalseImagesReady(t *testing.T) {
 			t.Errorf("ImagesReady = %+v, want True", c)
 		}
 	})
+}
+
+// An architecture whose entry says NoImage never makes ImagesReady False, even in
+// a region the NodeClass names, and is no gap for the other architecture; the gate
+// is told, so that the types of that architecture are unavailable.
+func TestNoImageEntryIsNoGap(t *testing.T) {
+	noArm := v1alpha1.ImageStatus{Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage, Message: "no source"}
+	amd := v1alpha1.ImageStatus{Region: "r1", Arch: "amd64", Ref: "ami-1", Ready: true}
+	told := map[string][]string{"r1": {"arm64"}}
+	named := func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.AWS.Regions = []string{"r1"} }
+	unnamed := func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.AWS.Regions = nil }
+
+	for name, tc := range map[string]struct {
+		images  []v1alpha1.ImageStatus
+		mutate  func(*v1alpha1.SCNodeClass)
+		status  metav1.ConditionStatus
+		reason  string
+		message string // a part of it
+		gaps    map[string]catalog.Code
+		told    map[string][]string
+	}{
+		"ready amd64 beside it": {
+			[]v1alpha1.ImageStatus{amd, noArm}, named, metav1.ConditionTrue, nodeclass.ReasonReady,
+			"no image can exist for r1/arm64; their offerings are unavailable", nil, told,
+		},
+		"every entry is NoImage": {
+			[]v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Reason: vendors.CodeNoImage}, noArm}, named,
+			metav1.ConditionFalse, nodeclass.ReasonImagesNotReady, "no image can exist for r1/amd64, r1/arm64", nil,
+			map[string][]string{"r1": {"amd64", "arm64"}},
+		},
+		"many regions are summarised per architecture": {
+			[]v1alpha1.ImageStatus{
+				amd,
+				{Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage}, {Region: "r2", Arch: "arm64", Reason: vendors.CodeNoImage},
+				{Region: "r3", Arch: "arm64", Reason: vendors.CodeNoImage}, {Region: "r4", Arch: "arm64", Reason: vendors.CodeNoImage},
+			}, unnamed, metav1.ConditionTrue, nodeclass.ReasonReady,
+			"no arm64 image can exist in 4 regions; their offerings are unavailable", nil,
+			map[string][]string{"r1": {"arm64"}, "r2": {"arm64"}, "r3": {"arm64"}, "r4": {"arm64"}},
+		},
+		"amd64 failing without a reason": {
+			[]v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Message: "no image"}, noArm}, named,
+			metav1.ConditionFalse, nodeclass.ReasonImagesNotReady, "r1/amd64", map[string]catalog.Code{"r1": catalog.ImageGap}, told,
+		},
+		"region gap unchanged": {
+			[]v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Message: "no image"}, noArm}, unnamed,
+			metav1.ConditionFalse, nodeclass.ReasonImagesNotReady, "", map[string]catalog.Code{"r1": catalog.ImageGap}, told,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, gate := newGatedEnv(t)
+			e.drv.images = tc.images
+			e.create(e.newNodeClass(tc.mutate))
+			c := vcond(e.reconcile(e.name), "aws", v1alpha1.VendorConditionImagesReady)
+			if c == nil || c.Status != tc.status || c.Reason != tc.reason || !strings.Contains(c.Message, tc.message) {
+				t.Errorf("ImagesReady = %+v, want %s %s containing %q", c, tc.status, tc.reason, tc.message)
+			}
+			if g := gate.gapsOf(e.name); !maps.Equal(g, tc.gaps) && (len(g) != 0 || len(tc.gaps) != 0) {
+				t.Errorf("gaps = %v, want %v", g, tc.gaps)
+			}
+			if got := gate.noImage[e.name+"/aws"]; !reflect.DeepEqual(got, tc.told) {
+				t.Errorf("the gate was told %v, want %v", got, tc.told)
+			}
+		})
+	}
+}
+
+// imageGaps: a region whose every entry is NoImage is no ImageGap.
+func TestImageGapsIgnoreNoImage(t *testing.T) {
+	e, gate := newGatedEnv(t)
+	e.drv.images = []v1alpha1.ImageStatus{
+		{Region: "r1", Arch: "amd64", Reason: vendors.CodeNoImage}, {Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage},
+	}
+	e.create(e.newNodeClass(func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.AWS.Regions = nil }))
+	e.reconcile(e.name)
+	if g := gate.gapsOf(e.name); len(g) != 0 {
+		t.Errorf("gaps = %v, want none: the code is NoImage, not ImageGap", g)
+	}
+}
+
+// A failed lookup keeps the last verdict, and a restarted controller still tells
+// the gate which architectures have no image.
+func TestNoImageSurvivesAFailedLookupAndARestart(t *testing.T) {
+	e, _ := newGatedEnv(t)
+	e.drv.images = []v1alpha1.ImageStatus{
+		{Region: "r1", Arch: "amd64", Ref: "ami-1", Ready: true},
+		{Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage},
+	}
+	e.create(e.newNodeClass(func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.AWS.Regions = []string{"r1"} }))
+	e.reconcile(e.name)
+	restarted := &gateRecorder{}
+	e.ctrl = e.controllerWith(func(o *nodeclass.Options) { o.ImageGate = restarted })
+	e.drv.imagesErr = errors.New("describing images: throttled")
+	e.reconcile(e.name)
+	if got := restarted.noImage[e.name+"/aws"]; !reflect.DeepEqual(got, map[string][]string{"r1": {"arm64"}}) {
+		t.Errorf("the restarted gate was told %v", got)
+	}
 }

@@ -45,7 +45,7 @@ const DefaultImageProject = "kinvolk-public"
 // SpareCoresImageProject is the project in which Spare Cores publishes the arm64
 // images (plan 16, section 1; built by the images repository, plan 22). It is
 // empty until that project exists: while it is, an arm64 image resolves only
-// from imageProject or an images selector, and arm64 is not ready otherwise.
+// from imageProject or an images selector, and arm64 is reported NoImage otherwise.
 const SpareCoresImageProject = ""
 
 // IPv4PriceEnv overrides the price of an external IPv4 address (USD per hour).

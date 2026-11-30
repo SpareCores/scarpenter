@@ -170,10 +170,10 @@ func TestMissingUseMakesTheRegionUnavailable(t *testing.T) {
 	if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != vendors.CodeResourceMissing {
 		t.Fatalf("a missing use resource: %v, want Unsupported/ResourceMissing", err)
 	}
-	if !down(e.engine.UnavailableFor("c", "aws", "m7i.large", region2, "z", "on-demand")) {
+	if !down(e.engine.UnavailableFor("c", "aws", "m7i.large", "", region2, "z", "on-demand")) {
 		t.Error("the offerings of the region with the missing resource must be unavailable")
 	}
-	if down(e.engine.UnavailableFor("c", "aws", "m7i.large", region1, "z", "on-demand")) {
+	if down(e.engine.UnavailableFor("c", "aws", "m7i.large", "", region1, "z", "on-demand")) {
 		t.Error("another region is unaffected")
 	}
 	if e.un.Sequence() == before {
@@ -605,7 +605,7 @@ func TestCheckReportsUseForbidAndPreCreate(t *testing.T) {
 	if st := rep.Regions[region2]; st.Ready || !strings.Contains(st.Reason, "subnets") {
 		t.Errorf("%s: %+v; the missing use resource must make it not ready", region2, st)
 	}
-	if !down(e.engine.UnavailableFor("c", "aws", "x", region1, "z", "spot")) || !down(e.engine.UnavailableFor("c", "aws", "x", region2, "z", "spot")) {
+	if !down(e.engine.UnavailableFor("c", "aws", "x", "", region1, "z", "spot")) || !down(e.engine.UnavailableFor("c", "aws", "x", "", region2, "z", "spot")) {
 		t.Error("the engine must gate the offerings of both regions")
 	}
 	kinds := map[string]bool{}
@@ -635,7 +635,7 @@ func TestCheckReportsUseForbidAndPreCreate(t *testing.T) {
 	if bad, why := rep.NotReady(); len(bad) != 0 {
 		t.Errorf("still not ready: %v %v", bad, why)
 	}
-	if down(e.engine.UnavailableFor("c", "aws", "x", region2, "z", "spot")) {
+	if down(e.engine.UnavailableFor("c", "aws", "x", "", region2, "z", "spot")) {
 		t.Error("the region is still gated after its resource appeared")
 	}
 }
@@ -796,10 +796,10 @@ func TestZonePatternsResolvePerZone(t *testing.T) {
 	if vendors.CodeOf(err) != vendors.CodeResourceMissingInZone {
 		t.Fatalf("zone zb: %v, want ResourceMissingInZone", err)
 	}
-	if down(e.engine.UnavailableFor("c", "aws", "x", region1, "za", "on-demand")) {
+	if down(e.engine.UnavailableFor("c", "aws", "x", "", region1, "za", "on-demand")) {
 		t.Error("a zone without its subnet made the whole region unavailable")
 	}
-	if !down(e.engine.UnavailableFor("c", "aws", "x", region1, "zb", "on-demand")) {
+	if !down(e.engine.UnavailableFor("c", "aws", "x", "", region1, "zb", "on-demand")) {
 		t.Error("the zone without its subnet is still offered")
 	}
 	// The status check expands the pattern for every zone: one match is enough.
@@ -807,8 +807,8 @@ func TestZonePatternsResolvePerZone(t *testing.T) {
 	if st := rep.Regions[region1]; !st.Ready || st.Zones["zb"] == "" || len(st.Zones) != 1 {
 		t.Errorf("the region has a subnet in one zone: want ready with only zb unavailable, got %+v", st)
 	}
-	if down(e.engine.UnavailableFor("c", "aws", "x", region1, "za", "on-demand")) ||
-		!down(e.engine.UnavailableFor("c", "aws", "x", region1, "zb", "on-demand")) {
+	if down(e.engine.UnavailableFor("c", "aws", "x", "", region1, "za", "on-demand")) ||
+		!down(e.engine.UnavailableFor("c", "aws", "x", "", region1, "zb", "on-demand")) {
 		t.Error("the status check must gate zb only")
 	}
 	// No zone matches: the region is unavailable and the reason names the zones.
@@ -833,7 +833,7 @@ func TestAMissingProfileReferenceDoesNotGateTheRegion(t *testing.T) {
 	if vendors.CodeOf(err) != vendors.CodeResourceMissing {
 		t.Fatalf("%v", err)
 	}
-	if down(e.engine.UnavailableFor("c", "aws", "x", region1, "z", "on-demand")) {
+	if down(e.engine.UnavailableFor("c", "aws", "x", "", region1, "z", "on-demand")) {
 		t.Error("a group a profile names made the region unavailable for every pod")
 	}
 }
@@ -942,19 +942,19 @@ func TestResourcesOfTheLastDeletedNodeClassAreCleanedUp(t *testing.T) {
 
 func TestImageGapsGateTheOfferingsOfARegion(t *testing.T) {
 	e := newEnv(t, envOpts{})
-	gap := func() bool { return down(e.engine.UnavailableFor("c", "aws", "", region1, "z", "on-demand")) }
+	gap := func() bool { return down(e.engine.UnavailableFor("c", "aws", "", "", region1, "z", "on-demand")) }
 	if gap() {
 		t.Fatal("unavailable before any verdict")
 	}
 	e.engine.SetImageGaps("c", "aws", map[string]catalog.Code{region1: catalog.ImageGap})
-	if !gap() || down(e.engine.UnavailableFor("c", "aws", "", region2, "z", "on-demand")) || down(e.engine.UnavailableFor("other", "aws", "", region1, "z", "on-demand")) {
+	if !gap() || down(e.engine.UnavailableFor("c", "aws", "", "", region2, "z", "on-demand")) || down(e.engine.UnavailableFor("other", "aws", "", "", region1, "z", "on-demand")) {
 		t.Error("the gap gates its class, vendor and region only")
 	}
-	if why, _ := e.engine.UnavailableFor("c", "aws", "", region1, "z", "on-demand"); why != (catalog.Reason{Code: catalog.ImageGap, Detail: region1}) {
+	if why, _ := e.engine.UnavailableFor("c", "aws", "", "", region1, "z", "on-demand"); why != (catalog.Reason{Code: catalog.ImageGap, Detail: region1}) {
 		t.Errorf("reason = %+v, want ImageGap naming the region", why)
 	}
 	e.engine.SetImageGaps("c", "aws", map[string]catalog.Code{region1: catalog.ImageCopyPending})
-	if why, _ := e.engine.UnavailableFor("c", "aws", "", region1, "z", "on-demand"); why != (catalog.Reason{Code: catalog.ImageCopyPending, Detail: region1}) {
+	if why, _ := e.engine.UnavailableFor("c", "aws", "", "", region1, "z", "on-demand"); why != (catalog.Reason{Code: catalog.ImageCopyPending, Detail: region1}) {
 		t.Errorf("reason = %+v, want ImageCopyPending naming the region", why)
 	}
 	e.engine.SetImageGaps("c", "aws", nil)
@@ -983,8 +983,54 @@ func TestRegionAndZoneGatesNameTheirReason(t *testing.T) {
 		{region2, "za", catalog.Reason{Code: catalog.ZoneMissingResource, Detail: "za"}},
 		{region2, "zb", catalog.Reason{}},
 	} {
-		if got, _ := e.engine.UnavailableFor("c", "aws", "", tc.region, tc.zone, "on-demand"); got != tc.want {
+		if got, _ := e.engine.UnavailableFor("c", "aws", "", "", tc.region, tc.zone, "on-demand"); got != tc.want {
 			t.Errorf("%s/%s: reason %+v, want %+v", tc.region, tc.zone, got, tc.want)
 		}
+	}
+}
+
+func TestNoImageGatesOneArchitectureOfARegion(t *testing.T) {
+	e := newEnv(t, envOpts{})
+	why := func(arch, region string) catalog.Reason {
+		r, _ := e.engine.UnavailableFor("c", "aws", "", arch, region, "z", "on-demand")
+		return r
+	}
+	seq := e.un.Sequence()
+	e.engine.SetNoImage("c", "aws", map[string][]string{region1: {"arm64"}})
+	if e.un.Sequence() == seq {
+		t.Error("the catalog's cache key did not change")
+	}
+	seq = e.un.Sequence()
+	e.engine.SetNoImage("c", "aws", map[string][]string{region1: {"arm64"}})
+	if e.un.Sequence() != seq {
+		t.Error("an unchanged set bumped the sequence")
+	}
+	if got := why("arm64", region1); got != (catalog.Reason{Code: catalog.NoImage, Detail: "arm64"}) {
+		t.Errorf("arm64 in region1: %+v, want NoImage", got)
+	}
+	for _, tc := range []struct{ arch, region string }{{"amd64", region1}, {"arm64", region2}, {"amd64", region2}} {
+		if got := why(tc.arch, tc.region); got != (catalog.Reason{}) {
+			t.Errorf("%s in %s: %+v, want available", tc.arch, tc.region, got)
+		}
+	}
+	if _, down := e.engine.UnavailableFor("other", "aws", "", "arm64", region1, "z", "on-demand"); down {
+		t.Error("another class is gated")
+	}
+	if _, down := e.engine.UnavailableFor("c", "gcp", "", "arm64", region1, "z", "on-demand"); down {
+		t.Error("another vendor is gated")
+	}
+	// The image appears: the next report no longer lists it.
+	seq = e.un.Sequence()
+	e.engine.SetNoImage("c", "aws", nil)
+	if got := why("arm64", region1); got != (catalog.Reason{}) {
+		t.Errorf("arm64 once the image exists: %+v, want available", got)
+	}
+	if e.un.Sequence() == seq {
+		t.Error("clearing did not change the catalog's cache key")
+	}
+	e.engine.SetNoImage("c", "aws", map[string][]string{region1: {"arm64"}})
+	e.engine.ForgetClass("c")
+	if got := why("arm64", region1); got != (catalog.Reason{}) {
+		t.Errorf("a forgotten class still gates: %+v", got)
 	}
 }

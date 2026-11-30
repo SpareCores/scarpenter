@@ -215,12 +215,15 @@ func TestReportImages(t *testing.T) {
 	nc.Spec.Vendors.GCP = &gcpapi.Settings{Regions: []string{testRegion}}
 	got, err := e.d.ReportImages(t.Context(), nc)
 	// No arm64 source (no imageProject, no selector, no Spare Cores project):
-	// amd64 only, so that the NodeClass can be ready.
-	if err != nil || len(got) != 1 {
+	// amd64 is ready, arm64 is NoImage.
+	if err != nil || len(got) != 2 {
 		t.Fatalf("report = %+v, %v", got, err)
 	}
 	if got[0].Arch != "amd64" || !got[0].Ready || got[0].Ref == "" {
 		t.Errorf("amd64: %+v", got[0])
+	}
+	if got[1].Arch != "arm64" || got[1].Ready || got[1].Reason != vendors.CodeNoImage {
+		t.Errorf("arm64 without a source: %+v", got[1])
 	}
 	// An image project is a source for arm64: reported, not ready without the image.
 	nc.Spec.Vendors.GCP.ImageProject = "img-project"
@@ -228,7 +231,7 @@ func TestReportImages(t *testing.T) {
 	if err != nil || len(got) != 2 {
 		t.Fatalf("report with an image project = %+v, %v", got, err)
 	}
-	if got[1].Arch != "arm64" || got[1].Ready || got[1].Message == "" {
+	if got[1].Arch != "arm64" || got[1].Ready || got[1].Message == "" || got[1].Reason == vendors.CodeNoImage {
 		t.Errorf("arm64 (no image, not ready): %+v", got[1])
 	}
 	nc.Spec.Vendors.GCP.ImageProject = ""
@@ -263,5 +266,43 @@ func TestImageNames(t *testing.T) {
 		if got := gcp.ImageURL("p", tc.id); got != tc.ref {
 			t.Errorf("ImageURL = %s", got)
 		}
+	}
+}
+
+// A selector that lists IDs per region cannot be built for region "": arm64 is
+// still resolved per region, never reported NoImage.
+func TestReportImagesKeepsArm64WhenTheSelectorNeedsARegion(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	nc := &v1alpha1.SCNodeClass{}
+	nc.Name = "class"
+	nc.Spec.Flatcar.Version = "4757.2.3"
+	nc.Spec.Vendors.GCP = &gcpapi.Settings{Regions: []string{testRegion}}
+	nc.Spec.Vendors.GCP.Resources = &gcpapi.Resources{Images: &common.Resource{Use: &common.ResourceUse{
+		IDs: map[string]common.IDList{testRegion: {"projects/kinvolk-public/global/images/flatcar-stable-4757-2-3"}}}}}
+	got, err := e.d.ReportImages(t.Context(), nc)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("report = %+v, %v", got, err)
+	}
+	if got[1].Arch != "arm64" || got[1].Reason == vendors.CodeNoImage {
+		t.Errorf("arm64 with a selector: %+v", got[1])
+	}
+}
+
+// imageProjects.arm64 is a source: arm64 is reported by its lookup (not ready when
+// the project has no image), never as NoImage.
+func TestImageProjectsARM64IsNotNoImage(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	nc := &v1alpha1.SCNodeClass{}
+	nc.Name = "class"
+	nc.Spec.Flatcar.Version = "4757.2.3"
+	nc.Spec.Vendors.GCP = &gcpapi.Settings{
+		Regions: []string{testRegion}, ImageProjects: &gcpapi.ImageProjects{ARM64: "empty-project"},
+	}
+	got, err := e.d.ReportImages(t.Context(), nc)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("report = %+v, %v", got, err)
+	}
+	if got[1].Arch != "arm64" || got[1].Ready || got[1].Reason == vendors.CodeNoImage || got[1].Message == "" {
+		t.Errorf("arm64 from an empty imageProjects.arm64: %+v", got[1])
 	}
 }

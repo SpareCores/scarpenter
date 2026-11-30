@@ -256,7 +256,7 @@ func (g codeGate) Unavailable(_, _, _, zone, _ string) (catalog.Reason, bool) {
 	return g.reason, zone == g.zone
 }
 
-func (g codeGate) UnavailableFor(_, _, _, _, zone, _ string) (catalog.Reason, bool) {
+func (g codeGate) UnavailableFor(_, _, _, _, _, zone, _ string) (catalog.Reason, bool) {
 	return g.reason, zone == g.zone
 }
 
@@ -285,6 +285,12 @@ func TestAvailabilityReasons(t *testing.T) {
 				return catalog.Options{ClassGate: codeGate{"zone-1", catalog.Reason{Code: catalog.ImageGap, Detail: "region-1"}}}
 			},
 			want: catalog.Reason{Code: catalog.ImageGap, Detail: "region-1"},
+		},
+		"NoImage": {
+			opts: func(*unavailable.Cache) catalog.Options {
+				return catalog.Options{ClassGate: codeGate{"zone-1", catalog.Reason{Code: catalog.NoImage, Detail: "arm64"}}}
+			},
+			want: catalog.Reason{Code: catalog.NoImage, Detail: "arm64"},
 		},
 		"RegionNotReady": {
 			opts: func(*unavailable.Cache) catalog.Options {
@@ -426,7 +432,7 @@ func (g *randomGate) Unavailable(vendor, ref, region, zone, ct string) (catalog.
 	return g.decide(strings.Join([]string{vendor, ref, region, zone, ct}, "/"), catalog.QuotaGate)
 }
 
-func (g *randomGate) UnavailableFor(class, vendor, ref, region, zone, ct string) (catalog.Reason, bool) {
+func (g *randomGate) UnavailableFor(class, vendor, ref, _, region, zone, ct string) (catalog.Reason, bool) {
 	return g.decide(strings.Join([]string{class, vendor, ref, region, zone, ct}, "/"), catalog.ImageGap)
 }
 
@@ -606,5 +612,34 @@ func TestNothingIsLoggedBeforeTheFactsLoad(t *testing.T) {
 	l.query(t, catalog.Filter{})
 	if lines := l.take(); len(lines) != 0 {
 		t.Fatalf("lines for a healthy catalog after the load: %q", lines)
+	}
+}
+
+// archGate makes the offerings of one architecture unavailable.
+type archGate struct{ arch string }
+
+func (g archGate) UnavailableFor(_, _, _, arch, _, _, _ string) (catalog.Reason, bool) {
+	return catalog.Reason{Code: catalog.NoImage, Detail: arch}, arch == g.arch
+}
+
+// The catalog asks the class gate with the type's own architecture: only the arm64
+// type (v.big) is unavailable, the amd64 type (v.small) is not.
+func TestClassGateGetsTheArchitectureOfTheType(t *testing.T) {
+	clk := clocktesting.NewFakeClock(time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC))
+	un := unavailable.New(clk, unavailable.TTLs{})
+	c := catalog.New(catalog.Options{
+		Source: &fakeSource{data: synthetic()}, Facts: syntheticFacts(), Clock: clk, Unavailable: un, ClassGate: archGate{"arm64"},
+	})
+	c.SetClasses([]catalog.Class{catalog.NewClass("c", catalog.Scope{"v": nil})})
+	if err := c.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	wantReasons(t, reasons(t, c), map[string]catalog.Reason{
+		"v.big/zone-1/on-demand": {Code: catalog.NoImage, Detail: "arm64"},
+	})
+	for k, r := range reasons(t, c) {
+		if strings.HasPrefix(k, "v.small") {
+			t.Errorf("the amd64 type is unavailable: %s %+v", k, r)
+		}
 	}
 }

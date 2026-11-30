@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- Offerings of an architecture that has no image and cannot get one (GCE arm64 without an image source, hcloud with building off, AWS with image copies off, no `imageOwner` and no images selector) are now unavailable with the reason `NoImage`, instead of being offered and failing at launch. GCE now reports an explicit arm64 `NoImage` entry in the image status; `ImagesReady` ignores it.
+
 ## 0.7.23 - 2026-11-30
 
 - GCE: add `vendors.gcp.imageProjects`, an image project per architecture (`amd64`, `arm64`). An entry wins over `imageProject` for its architecture; an architecture without one keeps `imageProject`, else the default.

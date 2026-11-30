@@ -182,8 +182,8 @@ func TestResourceStatus(t *testing.T) {
 		!strings.Contains(v.message, "subnets") || strings.Contains(v.message, "us-east-1") {
 		t.Errorf("condition %q: %q", v.reason, v.message)
 	}
-	if !down(engine.UnavailableFor(className, "aws", "m7i.large", "us-east-2", "z", "on-demand")) ||
-		down(engine.UnavailableFor(className, "aws", "m7i.large", "us-east-1", "z", "on-demand")) {
+	if !down(engine.UnavailableFor(className, "aws", "m7i.large", "", "us-east-2", "z", "on-demand")) ||
+		down(engine.UnavailableFor(className, "aws", "m7i.large", "", "us-east-1", "z", "on-demand")) {
 		t.Error("the engine must gate us-east-2 only")
 	}
 	kinds := map[string]bool{}
@@ -214,7 +214,7 @@ func TestResourceStatus(t *testing.T) {
 	if v.reason != resourcestatus.ReasonReady || v.message != "" || len(v.resources) != 3 {
 		t.Errorf("ready state: %+v", v)
 	}
-	if down(engine.UnavailableFor(className, "aws", "m7i.large", "us-east-2", "z", "on-demand")) {
+	if down(engine.UnavailableFor(className, "aws", "m7i.large", "", "us-east-2", "z", "on-demand")) {
 		t.Error("the region is still gated")
 	}
 

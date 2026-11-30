@@ -129,6 +129,9 @@ type RegionState struct {
 
 type regionKey struct{ class, vendor, region string }
 
+// archKey is a region of a class and vendor, for one architecture.
+type archKey struct{ class, vendor, region, arch string }
+
 type cachedRefs struct {
 	refs  []vendors.ResourceRef
 	err   error // a selection error: nothing matched, or too much
@@ -163,6 +166,9 @@ type Engine struct {
 	// imageGaps are the regions without a boot image per class and vendor (the
 	// NodeClass controller's verdict), with the reason code.
 	imageGaps map[regionKey]catalog.Code
+	// noImage are the architectures that have no boot image in a region and
+	// cannot get one (vendors.CodeNoImage).
+	noImage map[archKey]bool
 	// firstSeen is when this process first saw a managed resource: a restart
 	// restarts the idle clock instead of trusting a driver that cannot say
 	// when the resource was last used.
@@ -198,7 +204,8 @@ func New(opts Options) *Engine {
 		opts: opts, metrics: newMetrics(opts.Registerer),
 		locks: map[string]*sync.Mutex{}, ensured: map[string]cachedRefs{}, resolved: map[string]cachedRefs{},
 		touched: map[string]time.Time{}, seen: map[string]bool{}, observed: map[string]observation{},
-		failures: map[string]*failure{}, regions: map[regionKey]RegionState{}, imageGaps: map[regionKey]catalog.Code{},
+		failures: map[string]*failure{}, regions: map[regionKey]RegionState{},
+		imageGaps: map[regionKey]catalog.Code{}, noImage: map[archKey]bool{},
 		firstSeen: map[string]time.Time{}, managedKeys: map[string]sets.Set[string]{},
 		watch: map[string]sets.Set[string]{},
 	}
@@ -676,9 +683,12 @@ func (e *Engine) RegionState(class, vendor, region string) (RegionState, bool) {
 
 // UnavailableFor implements catalog.ClassGate: the offerings of a region whose
 // required resources are missing or forbidden are unavailable.
-func (e *Engine) UnavailableFor(class, vendor, _, region, zone, _ string) (catalog.Reason, bool) {
+func (e *Engine) UnavailableFor(class, vendor, _, arch, region, zone, _ string) (catalog.Reason, bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if e.noImage[archKey{class, vendor, region, arch}] {
+		return catalog.Reason{Code: catalog.NoImage, Detail: arch}, true
+	}
 	if code, gap := e.imageGaps[regionKey{class, vendor, region}]; gap {
 		return catalog.Reason{Code: code, Detail: region}, true
 	}
@@ -723,6 +733,37 @@ func (e *Engine) SetImageGaps(class, vendor string, gaps map[string]catalog.Code
 	}
 }
 
+// SetNoImage records the architectures per region of the class and vendor that
+// have no boot image and cannot get one (the NodeClass controller reads that from
+// the image status); the offerings of types of that architecture there are
+// unavailable with catalog.NoImage. A nil or empty map clears them.
+func (e *Engine) SetNoImage(class, vendor string, noImage map[string][]string) {
+	want := map[archKey]bool{}
+	for region, arches := range noImage {
+		for _, arch := range arches {
+			want[archKey{class, vendor, region, arch}] = true
+		}
+	}
+	e.mu.Lock()
+	changed := false
+	for k := range e.noImage {
+		if k.class == class && k.vendor == vendor && !want[k] {
+			delete(e.noImage, k)
+			changed = true
+		}
+	}
+	for k := range want {
+		if !e.noImage[k] {
+			e.noImage[k] = true
+			changed = true
+		}
+	}
+	e.mu.Unlock()
+	if changed && e.opts.Unavailable != nil {
+		e.opts.Unavailable.Bump()
+	}
+}
+
 // ForgetClass drops what the engine knows about a deleted NodeClass.
 func (e *Engine) ForgetClass(class string) {
 	e.mu.Lock()
@@ -730,6 +771,12 @@ func (e *Engine) ForgetClass(class string) {
 	for k := range e.imageGaps {
 		if k.class == class {
 			delete(e.imageGaps, k)
+			changed = true
+		}
+	}
+	for k := range e.noImage {
+		if k.class == class {
+			delete(e.noImage, k)
 			changed = true
 		}
 	}

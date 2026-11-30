@@ -1096,8 +1096,7 @@ Rejected:
 - **A boolean per gate with a separate "explain" function**: two code paths that drift.
 - **Driver messages as the detail**: they carry account data and change between SDK versions.
 
-Consequences: the gates' interfaces changed (`catalog.Reason`); `ImageGap` is region-level, not per architecture, and the
-reference says so. Plan 28; the status block, the listing and the metrics are its later steps.
+Consequences: the gates' interfaces changed (`catalog.Reason`); `ImageGap` is region-level; `NoImage` is the per-architecture gate for an architecture a driver says has no image. Plan 28; the status block, the listing and the metrics are its later steps.
 
 ## ADR-030: The hcloud driver builds its Flatcar snapshot (accepted, 2026-11-21)
 

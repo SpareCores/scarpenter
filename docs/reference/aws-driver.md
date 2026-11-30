@@ -153,9 +153,12 @@ Setting it up: [Set up AWS](../how-to-guides/set-up-aws.md).
   `ImagesReady=False` only when a region the NodeClass **names** has no image, or
   when no region has one; otherwise `ImagesReady` is `True` with reason
   `ImagesPartial` naming the gaps, and the offerings of a region in which no image
-  is ready are unavailable (per region, not per architecture: a region with an amd64
-  but no arm64 image is not gated, an arm64 launch there is skipped when it fails),
-  and a transient `DescribeImages` error is not an answer: the last good image is
+  is ready are unavailable (`ImageGap`, per region). An architecture with no AMI is
+  reported with the reason `NoImage` when nothing can provide it (no `imageOwner`, no images
+  selector, and image copies off): the offerings of its types are unavailable (`NoImage`, per
+  architecture) and `ImagesReady` is not affected. Any other missing AMI (not found with a
+  selector or an owner, or while a copy is pending, failed or on demand) does not gate an
+  architecture, and a transient `DescribeImages` error is not an answer: the last good image is
   served, or the report fails and nothing is gated (so a default NodeClass is not permanently `False`
   because stable is not published in a default-enabled region).
 

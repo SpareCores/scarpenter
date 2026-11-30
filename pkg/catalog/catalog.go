@@ -92,7 +92,7 @@ type Gate interface {
 
 // ClassGate is a Gate for answers that differ between NodeClasses.
 type ClassGate interface {
-	UnavailableFor(class, vendor, apiReference, region, zone, capacityType string) (Reason, bool)
+	UnavailableFor(class, vendor, apiReference, arch, region, zone, capacityType string) (Reason, bool)
 }
 
 // Catalog holds the last good snapshot of the Keeper data for the union of the
@@ -881,7 +881,7 @@ func (c *Catalog) unavailableReason(bt *builtType, vendor, class string, o offer
 		}
 	}
 	if c.opts.ClassGate != nil {
-		if why, ok := c.opts.ClassGate.UnavailableFor(class, vendor, bt.server.APIReference, o.region, o.zone,
+		if why, ok := c.opts.ClassGate.UnavailableFor(class, vendor, bt.server.APIReference, bt.server.Arch, o.region, o.zone,
 			o.capacityType); ok {
 			return why, true
 		}

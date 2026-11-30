@@ -629,8 +629,9 @@ func TestResolveImageWithCopiesOffIsUnchanged(t *testing.T) {
 	if vendors.CodeOf(err) != "ImageNotFound" || !vendors.IsClass(err, vendors.NotFound) {
 		t.Errorf("ResolveImage without copies = %v; want ImageNotFound", err)
 	}
-	if got := reportReasons(t, e, copyDest); got[copyDest] != "" {
-		t.Errorf("report without copies = %v; want no copy reason", got)
+	// Nothing can make the image: the report says so.
+	if got := reportReasons(t, e, copyDest); got[copyDest] != vendors.CodeNoImage {
+		t.Errorf("report without copies = %v; want NoImage", got)
 	}
 	for _, op := range []string{"CopyImage", "DescribeImageAttribute", "DeregisterImage"} {
 		if n := e.acct.Calls(op); n != 0 {

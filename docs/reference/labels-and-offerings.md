@@ -343,7 +343,7 @@ An offering is unavailable (`Available=false`) while the
 [unavailable-offerings cache](#unavailable-offerings) has an entry for it, while
 the quota tracker knows the quota and it has no headroom for one more instance,
 while the class's vendor resources are not ready in the region
-(`ImageGap`, `ImageCopyPending`, `RegionNotReady`, `ZoneMissingResource`), and, for a NodePool that
+(`ImageGap`, `ImageCopyPending`, `NoImage`, `RegionNotReady`, `ZoneMissingResource`), and, for a NodePool that
 pins a selection profile whose objective is not `Price`, when the type has no
 score under it (`Unrankable`). Each of these is a
 [reason](#why-a-type-or-an-offering-is-not-offered).
@@ -384,8 +384,9 @@ was given.
 | `NoOffering` | type | every offering of the type was removed above | the dominant earlier code |
 | `UnavailableCache` | offering | a live entry of the unavailable-offerings cache | its class (`InsufficientCapacity`, `Interrupted`, `Unsupported`, `QuotaExceeded`, `DailyLimit`, `ZoneUnusable`, `InvalidOffering`, `RegionUnreachable`) and its expiry |
 | `QuotaGate` | offering | the quota is known and has no headroom | the limiting bucket, the headroom and the need |
-| `ImageGap` | offering | the class has no ready boot image in the region; **region-level, not per architecture**: a region is marked only when no architecture's image is ready, so a type of an architecture without an image can still be offered there | the region |
+| `ImageGap` | offering | the class has no ready boot image in the region; **region-level**: a region is marked only when no architecture's image is ready; an architecture whose image is missing in a region that has another one is handled by `NoImage` (when the driver says none can exist) or not at all | the region |
 | `ImageCopyPending` | offering | a copy of the boot image into the region is queued or in flight ([image copies](image-copies.md)); the same region-level rule as `ImageGap`; the offerings come back when the copy is available | the region |
+| `NoImage` | offering | the driver reports, in the class's image status, that no image of the type's architecture can exist in the region (the entry's reason is `NoImage`): GCE arm64 without `imageProjects.arm64`, an `imageProject`, an images selector or a Spare Cores image project; hcloud when no snapshot of the convention exists, the class has no images selector and building is off; AWS when no AMI exists, the class has no `imageOwner` or images selector, and image copies are off. **Per architecture**: the other architecture of the region is not affected. An entry that is building, copying, pending, failed (to be retried), or not found while a selector, an owner, a build or a copy could still provide the image, does not gate; the offerings come back on the reconcile after the image appears. The entry never makes `ImagesReady` False | the architecture |
 | `RegionNotReady` | offering | the class's vendor resources are not ready in the region | the region |
 | `ZoneMissingResource` | offering | a required resource is missing in the zone | the zone |
 | `Unrankable` | offering | the NodePool pins a selection profile and the type has no score | the profile |
@@ -443,7 +444,7 @@ NodePool filter, no pinned selection profile, so the class-level codes only).
 | `types` | instance types offered |
 | `offerings`, `availableOfferings` | (region, zone, capacity type) offerings of the offered types, and how many are available now |
 | `dropped` | per reason code, how many types are not offered at all (`NoPrice`, `RegionNotAllowed`, the `GPU*` codes, type-level `NotLaunchable` and `StorageIncompatible`, `NoOffering`) |
-| `unavailable` | per reason code, how many offerings of the offered types are not available, listed unavailable (`UnavailableCache`, `QuotaGate`, `ImageGap`, `ImageCopyPending`, `RegionNotReady`, `ZoneMissingResource`) or left out (`ZoneNotAvailable`, `IncompletePrice`, `NotLaunchable`) |
+| `unavailable` | per reason code, how many offerings of the offered types are not available, listed unavailable (`UnavailableCache`, `QuotaGate`, `ImageGap`, `ImageCopyPending`, `NoImage`, `RegionNotReady`, `ZoneMissingResource`) or left out (`ZoneNotAvailable`, `IncompletePrice`, `NotLaunchable`) |
 | `dropped[].types`, `unavailable[].types` | up to five instance type names with the code, in name order |
 | `observedAt` | when the summary last changed, to the minute |
 

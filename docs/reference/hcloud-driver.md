@@ -151,7 +151,9 @@ When the label lookup finds no snapshot for an architecture, the driver builds i
 | Network | the controller needs outbound TCP 22 to the temporary server; the server needs HTTPS to Flatcar's release server |
 
 The image is checked by HTTPS only, as with `hcloud-upload-image`. To make the snapshots yourself instead:
-[the how-to](../how-to-guides/set-up-hcloud.md#1-the-flatcar-image) and `--hcloud-build-images=false`.
+[the how-to](../how-to-guides/set-up-hcloud.md#1-the-flatcar-image) and `--hcloud-build-images=false`. With building off, an architecture of a NodeClass without `resources.images.use` that
+has no snapshot is reported with the reason `NoImage`: the offerings of its types are unavailable (reason `NoImage`)
+until the snapshot exists, and the entry does not make `ImagesReady` false.
 
 ## Launch
 

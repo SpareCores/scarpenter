@@ -504,10 +504,11 @@ const reportParallel = 8
 // (every region of the project without a list). Images are global, so one lookup
 // serves every region unless the selector names region keys; resolutions are
 // cached for an hour. A region or architecture without an image is reported not
-// ready with the reason; it does not fail the report. arm64 is reported only when
-// the NodeClass has a source for it (imageProjects, imageProject or an images selector) or Spare
-// Cores publishes one: Flatcar publishes no GCE arm64 image, and a gap that no
-// NodeClass can close would make every NodeClass that names a region not ready.
+// ready with the reason; it does not fail the report. arm64 is NoImage unless
+// the NodeClass has a source for it (imageProjects.arm64, imageProject or an images
+// selector) or Spare Cores publishes one: Flatcar publishes no GCE arm64 image, so
+// the entry never makes ImagesReady false, and the offerings of arm64 types are
+// unavailable.
 func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]v1alpha1.ImageStatus, error) {
 	var regions []string
 	if b := nc.Spec.Vendors.GCP; b != nil {
@@ -533,13 +534,21 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 		sem       = make(chan struct{}, reportParallel)
 		transient error
 	)
-	arches := []string{archAMD64}
+	arches := []string{archAMD64, archARM64}
 	_, given, err := selector.ImageUse(nc, d, "", archARM64)
-	if err != nil || given || nc.Spec.Vendors.ImageOwner(Vendor, archARM64) != "" || SpareCoresImageProject != "" {
-		arches = append(arches, archARM64)
-	}
+	noARM := err == nil && !given && nc.Spec.Vendors.ImageOwner(Vendor, archARM64) == "" && SpareCoresImageProject == ""
 	for _, region := range regions {
 		for _, arch := range arches {
+			if noARM && arch == archARM64 {
+				// Flatcar publishes no GCE arm64 image and the NodeClass has no source.
+				mu.Lock()
+				out = append(out, v1alpha1.ImageStatus{
+					Region: region, Arch: arch, Reason: vendors.CodeNoImage,
+					Message: "no arm64 image source: set imageProjects.arm64, imageProject or an images selector",
+				})
+				mu.Unlock()
+				continue
+			}
 			wg.Add(1)
 			sem <- struct{}{}
 			go func() {

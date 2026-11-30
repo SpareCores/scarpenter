@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -171,6 +172,7 @@ type Options struct {
 	Tailnet   TailnetOptions
 	ImageGate interface {
 		SetImageGaps(class, vendor string, gaps map[string]catalog.Code)
+		SetNoImage(class, vendor string, noImage map[string][]string)
 	}
 	// ImageCopies are the copy managers of the vendors with copies on (plan 29).
 	// On each signal of a manager the controller hands it the pinned releases
@@ -669,8 +671,12 @@ func (c *Controller) vendor(
 			}
 		}
 	}
-	if c.opts.ImageGate != nil && !kept {
-		c.opts.ImageGate.SetImageGaps(desired.Name, vendor, imageGaps(images))
+	if c.opts.ImageGate != nil {
+		if !kept {
+			c.opts.ImageGate.SetImageGaps(desired.Name, vendor, imageGaps(images))
+		}
+		// Also from the kept images: after a restart the last verdict still gates.
+		c.opts.ImageGate.SetNoImage(desired.Name, vendor, noImageArches(images))
 	}
 	vs.Images = images
 	c.imageBuildEvents(desired, vendor, images)
@@ -908,13 +914,17 @@ func (c *Controller) images(
 	}
 	// An image the copy manager will make (on demand) or is making is not a gap:
 	// it never makes ImagesReady False, not even in a region the NodeClass names.
-	var notReady, onDemand, copying []string
+	var notReady, onDemand, copying, noImage []string
 	readyIn := map[string]bool{}
 	for _, img := range images {
 		name := fmt.Sprintf("%s/%s", img.Region, img.Arch)
 		switch {
 		case img.Ready:
 			readyIn[img.Region] = true
+		case img.Reason == vendors.CodeNoImage:
+			// No image can exist for the architecture: the offerings of its types are
+			// unavailable (SetNoImage), it is no gap of the region.
+			noImage = append(noImage, name)
 		case img.Reason == vendors.CodeImageCopyOnDemand:
 			onDemand = append(onDemand, name)
 		case img.Reason == vendors.CodeImageCopying:
@@ -924,18 +934,26 @@ func (c *Controller) images(
 		}
 	}
 	slices.Sort(notReady)
+	slices.Sort(noImage)
+	noImageNote := noImageMessage(noImage)
 	if len(notReady) == 0 {
 		reason, msg = copyReason(onDemand, copying)
+		msg = trim(strings.Trim(msg+"; "+noImageNote, "; "))
+		if reason == ReasonReady && len(readyIn) == 0 && len(noImage) > 0 {
+			// No image is usable anywhere (every entry is NoImage): a wrong pin must not
+			// look healthy. NoImage only stays non-blocking beside a usable image.
+			return images, false, ReasonImagesNotReady, msg
+		}
 		return images, true, reason, msg
 	}
 	// An image that is not the pinned release (it says another version, or none)
 	// is a fault of what the NodeClass named, not a gap of the vendor: the images
 	// are not ready, with the image's own reason, and the region's offerings are
 	// unavailable. Never booted (ADR-017).
-	for _, img := range images {
-		if !img.Ready && vendors.IsImageVersionCode(img.Reason) {
-			return images, false, img.Reason, trim(img.Message)
-		}
+	if i := slices.IndexFunc(images, func(img v1alpha1.ImageStatus) bool {
+		return !img.Ready && vendors.IsImageVersionCode(img.Reason)
+	}); i >= 0 {
+		return images, false, images[i].Reason, trim(images[i].Message)
 	}
 	// A region the NodeClass names must have its images; without a region list
 	// (every region of the vendor) a gap only costs the offerings of that region,
@@ -946,23 +964,40 @@ func (c *Controller) images(
 	// An image that waits for a copy never blocks, and a region that will have one
 	// counts as having an image when asking whether any region does.
 	noImageAnywhere := len(readyIn) == 0 && len(onDemand) == 0 && len(copying) == 0
+	if reason, msg, blocked := blockingGap(images, named, noImageAnywhere, notReady); blocked {
+		return images, false, reason, msg
+	}
+	partial := "no usable image for " + strings.Join(notReady, ", ") +
+		"; the offerings of those regions are unavailable" + copyNote(onDemand, copying)
+	if noImageNote != "" {
+		partial += "; " + noImageNote
+	}
+	return images, true, ReasonImagesPartial, trim(partial)
+}
+
+// blockingGap says whether an image that is not ready makes ImagesReady False: one
+// in a region the NodeClass names, or any when no region has an image. An image
+// that waits for a copy, or that cannot exist (NoImage), never blocks.
+func blockingGap(
+	images []v1alpha1.ImageStatus, named []string, noImageAnywhere bool, notReady []string,
+) (reason, msg string, blocked bool) {
 	blocks := func(img v1alpha1.ImageStatus) bool {
-		if img.Ready || img.Reason == vendors.CodeImageCopyOnDemand || img.Reason == vendors.CodeImageCopying {
+		if img.Ready || img.Reason == vendors.CodeNoImage || img.Reason == vendors.CodeImageCopyOnDemand ||
+			img.Reason == vendors.CodeImageCopying {
 			return false
 		}
 		return slices.Contains(named, img.Region) || noImageAnywhere
 	}
-	if slices.ContainsFunc(images, blocks) {
-		gap := "no usable image for " + strings.Join(notReady, ", ")
-		for _, img := range images {
-			if blocks(img) && img.Reason != "" && conditionReason.MatchString(img.Reason) {
-				return images, false, img.Reason, trim(strings.TrimPrefix(img.Message+"; "+gap, "; "))
-			}
-		}
-		return images, false, ReasonImagesNotReady, trim(gap)
+	if !slices.ContainsFunc(images, blocks) {
+		return "", "", false
 	}
-	return images, true, ReasonImagesPartial, trim("no usable image for " + strings.Join(notReady, ", ") +
-		"; the offerings of those regions are unavailable" + copyNote(onDemand, copying))
+	gap := "no usable image for " + strings.Join(notReady, ", ")
+	for _, img := range images {
+		if blocks(img) && img.Reason != "" && conditionReason.MatchString(img.Reason) {
+			return img.Reason, trim(strings.TrimPrefix(img.Message+"; "+gap, "; ")), true
+		}
+	}
+	return ReasonImagesNotReady, trim(gap), true
 }
 
 // copyReason is the reason and message of ImagesReady=True when no image is
@@ -1032,7 +1067,7 @@ func imageGaps(images []v1alpha1.ImageStatus) map[string]catalog.Code {
 	for _, img := range images {
 		ready[img.Region] = ready[img.Region] || img.Ready
 		switch {
-		case img.Ready || img.Reason == vendors.CodeImageCopyOnDemand:
+		case img.Ready || img.Reason == vendors.CodeNoImage || img.Reason == vendors.CodeImageCopyOnDemand:
 		case img.Reason == vendors.CodeImageCopying:
 			pending[img.Region] = true
 		default:
@@ -1050,6 +1085,40 @@ func imageGaps(images []v1alpha1.ImageStatus) map[string]catalog.Code {
 		}
 	}
 	return gaps
+}
+
+// noImageMessage says which region/arch entries have no image that can exist:
+// listed when there are at most three, else counted per architecture.
+func noImageMessage(names []string) string {
+	const unavailable = "; their offerings are unavailable"
+	switch {
+	case len(names) == 0:
+		return ""
+	case len(names) <= 3:
+		return "no image can exist for " + strings.Join(names, ", ") + unavailable
+	}
+	perArch := map[string]int{}
+	for _, name := range names {
+		_, arch, _ := strings.Cut(name, "/")
+		perArch[arch]++
+	}
+	var parts []string
+	for _, arch := range slices.Sorted(maps.Keys(perArch)) {
+		parts = append(parts, fmt.Sprintf("no %s image can exist in %d regions", arch, perArch[arch]))
+	}
+	return strings.Join(parts, ", ") + unavailable
+}
+
+// noImageArches returns, per region, the architectures whose entry says no image
+// can exist (vendors.CodeNoImage): their offerings are unavailable.
+func noImageArches(images []v1alpha1.ImageStatus) map[string][]string {
+	out := map[string][]string{}
+	for _, img := range images {
+		if !img.Ready && img.Reason == vendors.CodeNoImage {
+			out[img.Region] = append(out[img.Region], img.Arch)
+		}
+	}
+	return out
 }
 
 // project is the part of the status this controller owns, for the comparison
