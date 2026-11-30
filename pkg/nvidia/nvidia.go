@@ -77,8 +77,9 @@ type model struct {
 	nvswitchGPUs int
 	// needsNVLSM: the NVSwitch system is NVLink5 (HGX B200 and B300), where
 	// Fabric Manager alone is not enough: NVIDIA's start script also runs the
-	// NVLink subnet manager (nvlsm), which needs ib_umad and ibstat, and
-	// Flatcar has neither. Such a model stays dropped (ReasonNVSwitch).
+	// NVLink subnet manager (nvlsm), which needs the userspace ibstat
+	// (infiniband-diags) and libibumad, and Flatcar ships neither (it ships
+	// the ib_umad kernel module). Such a model stays dropped (ReasonNVSwitch).
 	needsNVLSM bool
 }
 
@@ -316,19 +317,17 @@ const (
 	ReasonManufacturer Reason = "GPUManufacturer"
 	// ReasonModelUnknown: the model is not in the table.
 	ReasonModelUnknown Reason = "GPUModelUnknown"
-	// ReasonFractional: a fraction of a GPU (vGPU, MIG-like slices). AWS g6f
-	// and gr6f need the GRID guest driver, licensed for use on EC2 only and not
-	// built by Flatcar.
+	// ReasonFractional: a fraction of a GPU (vGPU, MIG-like slices).
 	ReasonFractional Reason = "GPUFractional"
-	// ReasonArch: not amd64. Flatcar publishes no arm64 nvidia-drivers sysext
-	// (AWS g5g).
+	// ReasonArch: not amd64.
 	ReasonArch Reason = "GPUArch"
 	// ReasonNoDriverBranch: the NodeClass's Flatcar release builds no branch
 	// for the model's architecture.
 	ReasonNoDriverBranch Reason = "GPUNoDriverBranch"
 	// ReasonNVSwitch: an NVSwitch system without a Fabric Manager pin.
 	ReasonNVSwitch Reason = "GPUNVSwitch"
-	// ReasonVirtual: the vendor says the GPU is virtual and needs a GRID driver.
+	// ReasonVirtual: the vendor says the GPU is virtual and needs a GRID driver,
+	// which is licensed for use on the vendor's cloud and not built by Flatcar.
 	ReasonVirtual Reason = "GPUVirtual"
 )
 

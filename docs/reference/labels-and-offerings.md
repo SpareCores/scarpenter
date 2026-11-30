@@ -157,8 +157,8 @@ first that fails is the drop reason:
 |---|---|
 | `GPUManufacturer` | the manufacturer is not NVIDIA (AMD GPUs, or no manufacturer) |
 | `GPUModelUnknown` | the model is not in the table (a test over the committed snapshots fails on a new NVIDIA model) |
-| `GPUFractional` | the GPU count is not a whole number: a slice of a GPU (AWS `g6f`, `gr6f`: the vGPU guest driver is licensed for use on EC2 only and Flatcar does not build it) |
-| `GPUArch` | the CPU is not amd64 (AWS `g5g`: Flatcar publishes no arm64 NVIDIA driver sysext) |
+| `GPUFractional` | the GPU count is not a whole number: a slice of a GPU |
+| `GPUArch` | the CPU is not amd64 |
 | `GPUNoDriverBranch` | the release builds no driver branch for the model's architecture |
 | `GPUNVSwitch` | the type has the model's NVSwitch GPU count (8 or more A100, H100, H200, B200, B300) and either the release has no pinned [Fabric Manager](node-bootstrap.md#nvidia-gpu-nodes) archive for its driver, or the model needs more than Fabric Manager (B200 and B300, the NVLink5 systems, which also need NVIDIA's NVLink subnet manager, `nvlsm`) |
 | `GPUVirtual` | the driver says the GPU is virtual (a vGPU that needs a GRID driver; the optional [`GPUVirtualizer`](driver-contract.md) capability) |
