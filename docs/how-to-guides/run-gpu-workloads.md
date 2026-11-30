@@ -68,6 +68,17 @@ selector that only GPU types match). A GPU node costs more than a CPU type of th
 a very large one. If you do not want that, keep the GPU types out of the general pools with the requirement
 `scarpenter.sparecores.com/accelerator-count DoesNotExist` and give GPU Pods their own pool, which lists the taint.
 
+### GPU types that are not offered
+
+Two AWS GPU families are dropped from the catalog, and a Pod cannot select them.
+
+- `g5g` (T4G on Graviton2, arm64) has the reason `GPUArch`. SCarpenter installs only Flatcar's prebuilt NVIDIA driver sysexts, and
+  Flatcar publishes none for arm64: the arm64 release directories hold no `nvidia-drivers-*` sysext, and the sysext-bakery
+  `nvidia-runtime` sysext is only the container toolkit, with no kernel driver. A driver would have to be built and hosted per Flatcar kernel.
+- `g6f` and `gr6f` (a fraction of an L4, NVIDIA vGPU) have the reason `GPUFractional`. They need the NVIDIA GRID guest driver, which AWS
+  provides only to its customers, for use on EC2, under the NVIDIA GRID Cloud End User License Agreement. Flatcar does not build it, and
+  building and hosting a GRID kernel module for each Flatcar kernel is not something that license grants.
+
 ## Taints
 
 A node with a taint that the device plugin does not tolerate never gets its Pod,

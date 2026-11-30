@@ -316,9 +316,12 @@ const (
 	ReasonManufacturer Reason = "GPUManufacturer"
 	// ReasonModelUnknown: the model is not in the table.
 	ReasonModelUnknown Reason = "GPUModelUnknown"
-	// ReasonFractional: a fraction of a GPU (vGPU, MIG-like slices).
+	// ReasonFractional: a fraction of a GPU (vGPU, MIG-like slices). AWS g6f
+	// and gr6f need the GRID guest driver, licensed for use on EC2 only and not
+	// built by Flatcar.
 	ReasonFractional Reason = "GPUFractional"
-	// ReasonArch: not amd64.
+	// ReasonArch: not amd64. Flatcar publishes no arm64 nvidia-drivers sysext
+	// (AWS g5g).
 	ReasonArch Reason = "GPUArch"
 	// ReasonNoDriverBranch: the NodeClass's Flatcar release builds no branch
 	// for the model's architecture.
