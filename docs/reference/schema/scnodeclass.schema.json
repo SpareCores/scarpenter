@@ -7900,6 +7900,14 @@
                   "pattern": "^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$",
                   "type": "string"
                 },
+                "imageProjects": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "imageProjects is the image project per architecture (keys amd64 and\narm64). An entry wins over imageProject for its architecture; an\narchitecture without one keeps imageProject, else the default above.",
+                  "maxProperties": 2,
+                  "type": "object"
+                },
                 "metadata": {
                   "additionalProperties": {
                     "type": "string"

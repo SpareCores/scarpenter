@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- GCE: add `vendors.gcp.imageProjects`, an image project per architecture (`amd64`, `arm64`). An entry wins over `imageProject` for its architecture; an architecture without one keeps `imageProject`, else the default.
+
 ## 0.7.22 - 2026-11-30
 
 - Docs: explain why AWS g5g (GPU architecture) and g6f/gr6f (fractional GPUs) are not offered ([#146](https://github.com/SpareCores/scarpenter/pull/146)).

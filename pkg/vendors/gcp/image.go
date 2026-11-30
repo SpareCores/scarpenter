@@ -245,7 +245,7 @@ func (d *Driver) defaultImage(ctx context.Context, api ComputeAPI, req vendors.I
 	if project == "" {
 		return nil, "", vendors.NewError(vendors.NotFound, codeImageNotFound, fmt.Errorf(
 			"there is no %s Flatcar image for GCE: Flatcar publishes none and the Spare Cores image project is not "+
-				"configured; set vendors.gcp.imageProject or resources.images.use", req.Arch))
+				"configured; set vendors.gcp.imageProjects, vendors.gcp.imageProject or resources.images.use", req.Arch))
 	}
 	name := imageName(req.Channel, req.Version, req.Arch)
 	im, err := api.GetImage(ctx, &computepb.GetImageRequest{Project: project, Image: name})
@@ -505,14 +505,13 @@ const reportParallel = 8
 // serves every region unless the selector names region keys; resolutions are
 // cached for an hour. A region or architecture without an image is reported not
 // ready with the reason; it does not fail the report. arm64 is reported only when
-// the NodeClass has a source for it (imageProject or an images selector) or Spare
+// the NodeClass has a source for it (imageProjects, imageProject or an images selector) or Spare
 // Cores publishes one: Flatcar publishes no GCE arm64 image, and a gap that no
 // NodeClass can close would make every NodeClass that names a region not ready.
 func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]v1alpha1.ImageStatus, error) {
 	var regions []string
-	var owner string
 	if b := nc.Spec.Vendors.GCP; b != nil {
-		regions, owner = b.Regions, b.ImageProject
+		regions = b.Regions
 	}
 	if len(regions) == 0 {
 		all, err := d.Regions(ctx)
@@ -536,7 +535,7 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 	)
 	arches := []string{archAMD64}
 	_, given, err := selector.ImageUse(nc, d, "", archARM64)
-	if err != nil || given || owner != "" || SpareCoresImageProject != "" {
+	if err != nil || given || nc.Spec.Vendors.ImageOwner(Vendor, archARM64) != "" || SpareCoresImageProject != "" {
 		arches = append(arches, archARM64)
 	}
 	for _, region := range regions {
@@ -550,7 +549,8 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 				var img *vendors.Image
 				if err == nil {
 					img, err = d.ResolveImage(ctx, vendors.ImageRequest{
-						Region: region, Arch: arch, Channel: channel, Version: nc.Spec.Flatcar.Version, Owner: owner, Use: use,
+						Region: region, Arch: arch, Channel: channel, Version: nc.Spec.Flatcar.Version,
+						Owner: nc.Spec.Vendors.ImageOwner(Vendor, arch), Use: use,
 					})
 				}
 				mu.Lock()

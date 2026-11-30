@@ -3216,6 +3216,7 @@ gcp configures GCP (Compute Engine) nodes.
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `imageProject` | string |  | imageProject is the project that owns the Flatcar images. Empty means the public Flatcar project (amd64) and the Spare Cores project (arm64). Pattern `^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`. |
+| `imageProjects` | map of string values |  | imageProjects is the image project per architecture (keys amd64 and arm64). An entry wins over imageProject for its architecture; an architecture without one keeps imageProject, else the default above. |
 | `metadata` | map of string values |  | metadata is extra instance metadata. user-data, ssh-keys, enable-oslogin and block-project-ssh-keys are reserved. |
 | `nestedVirtualization` | boolean |  | nestedVirtualization turns on nested virtualization (advancedMachineFeatures.enableNestedVirtualization) on the nodes, so that they expose /dev/kvm and the vmx flags. Off by default. Not every machine series supports it: when Compute Engine refuses the feature for a machine type, the node is launched once more without it. |
 | `networking` | [object](#specvendorsgcpnetworking) |  | networking overrides the generic spec.networking for GCP. |

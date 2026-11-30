@@ -34,6 +34,13 @@ type Settings struct {
 	// +optional
 	ImageProject string `json:"imageProject,omitempty"`
 
+	// imageProjects is the image project per architecture (keys amd64 and
+	// arm64). An entry wins over imageProject for its architecture; an
+	// architecture without one keeps imageProject, else the default above.
+	// +kubebuilder:validation:MaxProperties=2
+	// +optional
+	ImageProjects map[string]string `json:"imageProjects,omitempty"`
+
 	// storage overrides the built-in storage defaults (pd-balanced, 64 GiB root
 	// disk; Hyperdisk for the series that boot only from it; no extra disks).
 	// +optional
@@ -333,11 +340,15 @@ func (s *Settings) GetRegions() []string {
 // SetRegions replaces the region allow-list.
 func (s *Settings) SetRegions(regions []string) { s.Regions = regions }
 
-// GetImageOwner returns the project that owns the Flatcar images ("" means the
+// GetImageOwner returns the project that owns the Flatcar images of the
+// architecture: its imageProjects entry, else imageProject ("" means the
 // defaults: the public Flatcar project, and the Spare Cores project for arm64).
-func (s *Settings) GetImageOwner() string {
+func (s *Settings) GetImageOwner(arch string) string {
 	if s == nil {
 		return ""
+	}
+	if p := s.ImageProjects[arch]; p != "" {
+		return p
 	}
 	return s.ImageProject
 }

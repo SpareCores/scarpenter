@@ -157,7 +157,7 @@ pinned channel and version, which must equal the image's labels or name
 ([ADR-017](../explanation/DECISIONS.md#adr-017-never-degrade-an-option-silently-accepted-2026-11-05),
 [ADR-021](../explanation/DECISIONS.md#adr-021-flatcar-images-the-image-ladder-accepted-2026-11-10)).
 `select` applies to what is left. An image with the wrong version is not ready; it is never
-booted. `owner` for images defaults to the block's owner field (`imageOwner`, `imageProject`),
+booted. `owner` for images defaults to the block's owner field (`imageOwner`, `imageProject`, `imageProjects`),
 never to "every image the account can see": that would let a stranger's image of the same name win. A
 selector that names `ids` is exact and needs no owner (the version check still applies).
 
