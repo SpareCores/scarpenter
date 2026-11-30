@@ -20,7 +20,9 @@ var _ vendors.GPUVirtualizer = (*Driver)(nil)
 var fractionalFamily = regexp.MustCompile(`^gr?[0-9]+f$`)
 
 // Virtual implements vendors.GPUVirtualizer: the fractional families run on a
-// GRID (vGPU) driver, which SCarpenter does not boot (plan 12, D10).
+// GRID (vGPU) driver, which SCarpenter does not boot (plan 12, D10). AWS
+// offers it to its customers only, for use on EC2, under NVIDIA's GRID Cloud
+// End User License Agreement.
 func (d *Driver) Virtual(apiReference string) bool {
 	family, _, _ := strings.Cut(apiReference, ".")
 	return fractionalFamily.MatchString(family)

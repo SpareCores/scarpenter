@@ -265,7 +265,7 @@ release (its modules are signed with the release's kernel key). The part holds:
   copies an archive into the mirror tree and prints its pin. Smaller slices of the same hardware (four
   GPUs and fewer) and 8-GPU V100 systems (NVLink without NVSwitch) get none of this. B200 and B300 (NVLink5)
   are not offered: NVIDIA's start script also runs the NVLink subnet manager (`nvlsm`) there, which needs
-  the `ib_umad` module and `ibstat`, and Flatcar has neither.
+  the userspace `ibstat` (infiniband-diags) and `libibumad`, and Flatcar ships neither (it does ship the `ib_umad` kernel module).
 
 The part is about 2 KiB of the user-data, and Fabric Manager adds about 0.6 KiB (the worst case of a GPU
 node is 14053 of the 15360 bytes of the budget). Its largest variant (the mirror, 16 GPUs, Fabric Manager)

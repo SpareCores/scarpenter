@@ -77,8 +77,9 @@ type model struct {
 	nvswitchGPUs int
 	// needsNVLSM: the NVSwitch system is NVLink5 (HGX B200 and B300), where
 	// Fabric Manager alone is not enough: NVIDIA's start script also runs the
-	// NVLink subnet manager (nvlsm), which needs ib_umad and ibstat, and
-	// Flatcar has neither. Such a model stays dropped (ReasonNVSwitch).
+	// NVLink subnet manager (nvlsm), which needs the userspace ibstat
+	// (infiniband-diags) and libibumad, and Flatcar ships neither (it ships
+	// the ib_umad kernel module). Such a model stays dropped (ReasonNVSwitch).
 	needsNVLSM bool
 }
 
@@ -325,7 +326,8 @@ const (
 	ReasonNoDriverBranch Reason = "GPUNoDriverBranch"
 	// ReasonNVSwitch: an NVSwitch system without a Fabric Manager pin.
 	ReasonNVSwitch Reason = "GPUNVSwitch"
-	// ReasonVirtual: the vendor says the GPU is virtual and needs a GRID driver.
+	// ReasonVirtual: the vendor says the GPU is virtual and needs a GRID driver,
+	// which is licensed for use on the vendor's cloud and not built by Flatcar.
 	ReasonVirtual Reason = "GPUVirtual"
 )
 

@@ -68,6 +68,11 @@ selector that only GPU types match). A GPU node costs more than a CPU type of th
 a very large one. If you do not want that, keep the GPU types out of the general pools with the requirement
 `scarpenter.sparecores.com/accelerator-count DoesNotExist` and give GPU Pods their own pool, which lists the taint.
 
+### AWS GPU families that are dropped
+
+The `g5g` (arm64) and `g6f` and `gr6f` (fractional L4) families are never offered; the reasons are in the
+[AWS driver reference](../reference/aws-driver.md#gpu-instance-types).
+
 ## Taints
 
 A node with a taint that the device plugin does not tolerate never gets its Pod,
