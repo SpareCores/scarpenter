@@ -182,6 +182,13 @@ const (
 	runtimeSHA256  = "7863300dc49b353b75ff0bbc835b8651d791832316890e040aa4002a36bdffc3"
 )
 
+// driver580 and fabricManager580 are the 580 driver and its Fabric Manager
+// archive pin, the same on every release below that builds 580.
+const (
+	driver580        = "580.178.04"
+	fabricManager580 = "c599d3418672fee3eb4cb0fa98009f946196b5a601e25bb3874005c53b2d348c"
+)
+
 // releases are the Flatcar releases SCarpenter knows driver sysexts of, the
 // pinned stable release first. A release is added with its first NodeClass. The
 // versions come from the release's ebuilds and the update server's listing; the
@@ -242,7 +249,7 @@ var releases = []Release{
 		Version: "4865.0.0",
 		Branches: []Branch{
 			{
-				Number: 580, Version: "580.178.04",
+				Number: 580, Version: driver580,
 				Open: Build{
 					PayloadSHA256: "12c07de63768578cb685dd1f4e0bc89108779f73ebc06206cd931483b5d6edde",
 					RawSHA256:     "88d5c259b7bb006d382d40bfdf24ecc1c0d3293dbf1cd29bcc028c766b634cd9",
@@ -255,7 +262,7 @@ var releases = []Release{
 		},
 		RuntimeVersion: runtimeVersion, RuntimeSHA256: runtimeSHA256,
 		FabricManager: map[string]string{
-			"580.178.04": "c599d3418672fee3eb4cb0fa98009f946196b5a601e25bb3874005c53b2d348c",
+			driver580: fabricManager580,
 		},
 	},
 	{
@@ -264,7 +271,7 @@ var releases = []Release{
 		Version: "4865.1.0",
 		Branches: []Branch{
 			{
-				Number: 580, Version: "580.178.04",
+				Number: 580, Version: driver580,
 				Open: Build{
 					PayloadSHA256: "0a25efec4a1d86f6c78efcded85c2d4a426b5f2b3f9cda7b1e36cdf1c5509653",
 					RawSHA256:     "f15086cfeb940c47d1165eab8794d20c951a2bfbb604cc9480c582f2c7513dd0",
@@ -277,7 +284,7 @@ var releases = []Release{
 		},
 		RuntimeVersion: runtimeVersion, RuntimeSHA256: runtimeSHA256,
 		FabricManager: map[string]string{
-			"580.178.04": "c599d3418672fee3eb4cb0fa98009f946196b5a601e25bb3874005c53b2d348c",
+			driver580: fabricManager580,
 		},
 	},
 }
