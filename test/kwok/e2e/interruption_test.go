@@ -204,12 +204,14 @@ func checkInterrupted(t *testing.T, node, claim, source string) (deadline time.T
 		cond := c.StatusConditions().Get(v1alpha1.ConditionInterrupted)
 		return cond.IsTrue() && cond.Reason == v1alpha1.ReasonSpotInterrupted, fmt.Sprintf("%+v", cond)
 	})
+	// The controller sets the condition first and deletes the NodeClaim right
+	// after, so the deletion is awaited rather than read once.
+	eventually(t, 10*time.Second, 100*time.Millisecond, "the NodeClaim was deleted", func() (bool, string) {
+		return !getClaim(t, claim).DeletionTimestamp.IsZero(), "no deletionTimestamp yet"
+	})
 	c := getClaim(t, claim)
 	if cond := c.StatusConditions().Get(karpv1.ConditionTypeDisruptionReason); !cond.IsTrue() || cond.Reason != v1alpha1.ReasonSpotInterrupted {
 		t.Errorf("DisruptionReason = %+v, want True with reason SpotInterrupted", cond)
-	}
-	if c.DeletionTimestamp.IsZero() {
-		t.Error("the NodeClaim was not deleted")
 	}
 	n := &corev1.Node{}
 	if err := k8s.Get(ctx(), client.ObjectKey{Name: node}, n); err != nil {
