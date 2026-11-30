@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -50,11 +51,7 @@ func (u *fakeUploader) Upload(ctx context.Context, o hcloudimages.UploadOptions)
 	u.mu.Lock()
 	u.calls = append(u.calls, o)
 	u.mu.Unlock()
-	typ := "cx23"
-	if o.Architecture == hc.ArchitectureARM {
-		typ = "cax11"
-	}
-	s := u.f.AddForeignServer("fsn1", typ, o.Labels)
+	s := u.f.AddForeignServer(o.Location.Name, o.ServerType.Name, o.Labels)
 	k := u.f.AddSSHKey(fmt.Sprintf("build-%d", s.ID), o.Labels)
 	if err := <-u.release; err != nil {
 		return nil, err
@@ -89,8 +86,13 @@ type buildEnv struct {
 
 func newBuildEnv(t *testing.T, opts ...hcloud.Option) *buildEnv {
 	t.Helper()
+	return newBuildEnvWith(t, nil, opts...)
+}
+
+func newBuildEnvWith(t *testing.T, fakeOpts []fake.Option, opts ...hcloud.Option) *buildEnv {
+	t.Helper()
 	clk := clocktesting.NewFakeClock(time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC))
-	f := fake.New(fake.WithClock(clk))
+	f := fake.New(append([]fake.Option{fake.WithClock(clk)}, fakeOpts...)...)
 	up := newFakeUploader(f)
 	d := hcloud.New(append([]hcloud.Option{
 		hcloud.WithAPI(f), hcloud.WithUploader(up), hcloud.WithRegisterer(nopRegisterer{}),
@@ -533,5 +535,112 @@ func TestFoundSnapshotIsNotReportedStuck(t *testing.T) {
 	}
 	if second := e.report(t)["amd64"]; !second.Ready {
 		t.Errorf("second report: %+v", second)
+	}
+}
+
+// mixedDiskTypes: the EU sells cpx02 (20 GB) and cpx11 (40 GB), ash and hil
+// only cpx11, and arm is cax11 in the EU.
+func mixedDiskTypes() []*hc.ServerType {
+	locs := fake.DefaultLocations()
+	mk := func(id int64, name string, disk int, arch hc.Architecture, in ...string) *hc.ServerType {
+		t := &hc.ServerType{
+			ID: id, Name: name, Cores: 2, Memory: 4, Disk: disk, Architecture: arch, StorageType: hc.StorageTypeLocal,
+		}
+		for _, l := range locs {
+			if slices.Contains(in, l.Name) {
+				t.Locations = append(t.Locations, hc.ServerTypeLocation{Location: l, Available: true})
+			}
+		}
+		return t
+	}
+	return []*hc.ServerType{
+		mk(1, "cpx02", 20, hc.ArchitectureX86, "fsn1", "nbg1", "hel1"),
+		mk(2, "cpx11", 40, hc.ArchitectureX86, "fsn1", "nbg1", "hel1", "ash", "hil"),
+		mk(4, "cax11", 40, hc.ArchitectureARM, "fsn1", "nbg1", "hel1"),
+	}
+}
+
+// reportAll is the image status of every region and architecture.
+func (e *buildEnv) reportAll(t *testing.T) []v1alpha1.ImageStatus {
+	t.Helper()
+	st, err := e.d.ReportImages(context.Background(), e.nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+func (e *buildEnv) allReady(t *testing.T) bool {
+	t.Helper()
+	st := e.reportAll(t)
+	for _, s := range st {
+		if !s.Ready {
+			return false
+		}
+	}
+	return len(st) == 4
+}
+
+// TestMixedSmallestDisksShareOneSnapshot: the smallest amd64 type has 20 GB in
+// the EU and 40 GB in ash. The snapshot has the 20 GB of the smallest type sold
+// anywhere, is built where that type is in stock (not in the class's first
+// region ash), and every region reports it Ready, round after round.
+func TestMixedSmallestDisksShareOneSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	e.reportAll(t)
+	e.waitUploads(t, 1)
+	e.up.release <- nil
+	e.waitFor(t, "arm64 building", func(map[string]v1alpha1.ImageStatus) bool { return len(e.up.uploads()) == 2 })
+	e.up.release <- nil
+	e.waitFor(t, "ready", func(map[string]v1alpha1.ImageStatus) bool { return e.allReady(t) })
+	for _, o := range e.up.uploads() {
+		if o.Location.Name != "fsn1" {
+			t.Errorf("%s build in %s, want fsn1 (ash sells no 20 GB type)", o.Architecture, o.Location.Name)
+		}
+		if o.Architecture == hc.ArchitectureX86 && (o.ServerType.Name != "cpx02" || o.Labels[hcloud.LabelImageDisk] != "20") {
+			t.Errorf("amd64 build type %s, disk label %s", o.ServerType.Name, o.Labels[hcloud.LabelImageDisk])
+		}
+	}
+	for i := range 4 {
+		if !e.allReady(t) {
+			t.Fatalf("round %d: %+v", i, e.reportAll(t))
+		}
+		e.clk.Step(6 * time.Minute)
+	}
+	if n := len(e.up.uploads()); n != 2 {
+		t.Errorf("%d uploads, want 2", n)
+	}
+}
+
+// TestStockChangeBuildsNoSecondSnapshot: the snapshot size follows the types
+// that are sold, not the stock, so the smallest type going out of stock and
+// back neither rebuilds nor makes two snapshots.
+func TestStockChangeBuildsNoSecondSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	e.reportAll(t)
+	e.waitUploads(t, 1)
+	e.up.release <- nil
+	e.waitFor(t, "arm64 building", func(map[string]v1alpha1.ImageStatus) bool { return len(e.up.uploads()) == 2 })
+	e.up.release <- nil
+	e.waitFor(t, "ready", func(map[string]v1alpha1.ImageStatus) bool { return e.allReady(t) })
+	for _, stock := range []bool{false, true} {
+		for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+			e.f.SetAvailable("cpx02", loc, stock)
+		}
+		e.clk.Step(2 * time.Hour)
+		e.f.Tick()
+		if !e.allReady(t) {
+			t.Fatalf("in stock %v: %+v", stock, e.reportAll(t))
+		}
+	}
+	if n := len(e.up.uploads()); n != 2 {
+		t.Errorf("%d uploads, want 2", n)
+	}
+	for _, s := range e.reportAll(t) {
+		if s.Reason == hcloud.CodeImageAmbiguous {
+			t.Errorf("ambiguous: %+v", s)
+		}
 	}
 }

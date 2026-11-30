@@ -123,16 +123,17 @@ When the label lookup finds no snapshot for an architecture, the driver builds i
 [`hcloud-upload-image`](https://github.com/apricote/hcloud-upload-image) does and with its library:
 
 1. A temporary server, with a temporary SSH key, boots the rescue system. Snapshots are project-global, so it is
-   built once per release and architecture, in the first location of the NodeClass where a server type of the
-   architecture is launchable (Hetzner sells arm types only in some locations), else in the first location of the
-   project where one is. A location that sells the type but reports it out of stock (`available: false`, an
-   indicator, not a guarantee) counts only when no location has one in stock. A retry after a failed build skips the failed location when another one qualifies. When no
-   location sells one (or all are past `deprecation.unavailable_after`), the build does not start and the image
-   says `ImageBuildFailed` with "no <arch> server type is launchable in any location". Its type is the one of the architecture with the **smallest disk** among those
-   launchable there (in stock, else sold there), read from the live server type list (no pinned name): a snapshot takes the disk size of its
-   build server and cannot boot on a type with a smaller disk. The snapshot carries the label
-   `scarpenter.sparecores.com/image-disk=<GB>`. A snapshot whose disk is bigger than that smallest type's counts as
-   missing, so it is rebuilt.
+   built once per release and architecture, and has one size in every location: the **smallest disk** among the
+   architecture's types that are sold (listed in `locations` and not past `deprecation.unavailable_after`) in any
+   location of the project, read from the live server type list (no pinned name). Stock does not change it. The
+   build server is a type with exactly that disk, in the first location of the NodeClass, else of the project,
+   where one is in stock (Hetzner sells arm types and the smallest x86 types only in some locations). A location
+   that sells it but reports it out of stock (`available: false`, an indicator, not a guarantee) is used only when
+   no location has one in stock. After a failed build, the failed location is used again only when no other
+   location qualifies at the same level (in stock, or only sold). When no location sells one, the build does
+   not start and the image says `ImageBuildFailed` with "no <arch> server type is launchable in any location".
+   The snapshot carries the label `scarpenter.sparecores.com/image-disk=<GB>`. A snapshot whose disk is bigger
+   than that size counts as missing, so it is rebuilt.
 2. The controller connects over SSH to its public IPv4 and has it download
    `https://<channel>.release.flatcar-linux.net/<arch>-usr/<version>/flatcar_production_hetzner_image.bin.bz2`
    and write it to the disk.

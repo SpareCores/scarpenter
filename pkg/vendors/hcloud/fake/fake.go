@@ -326,12 +326,18 @@ func (f *Fake) SetDeprecation(typ, location string, announced, unavailableAfter 
 }
 
 // AddImage adds a snapshot (type snapshot, status available) and returns it.
+// Its disk size is the scarpenter.sparecores.com/image-disk label (the disk of
+// the build server's type), else 20 GB.
 func (f *Fake) AddImage(arch hc.Architecture, labels map[string]string) *hc.Image {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	disk := float32(20)
+	if n, err := strconv.Atoi(labels["scarpenter.sparecores.com/image-disk"]); err == nil {
+		disk = float32(n)
+	}
 	im := &hc.Image{
 		ID: f.id(), Type: hc.ImageTypeSnapshot, Status: hc.ImageStatusAvailable, Architecture: arch,
-		Labels: cloneMap(labels), Created: f.clock.Now(), DiskSize: 20, ImageSize: 0.5,
+		Labels: cloneMap(labels), Created: f.clock.Now(), DiskSize: disk, ImageSize: 0.5,
 	}
 	f.images[im.ID] = im
 	return im
