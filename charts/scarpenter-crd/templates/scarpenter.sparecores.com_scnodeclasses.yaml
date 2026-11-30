@@ -8453,9 +8453,24 @@ spec:
                       imageProject:
                         description: |-
                           imageProject is the project that owns the Flatcar images. Empty means the
-                          public Flatcar project (amd64) and the Spare Cores project (arm64).
+                          public Flatcar project (amd64); arm64 has no default unless one is set.
                         pattern: ^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$
                         type: string
+                      imageProjects:
+                        description: |-
+                          imageProjects is the image project per architecture. An entry wins over
+                          imageProject for its architecture; an architecture without one keeps
+                          imageProject, else the default project.
+                        properties:
+                          amd64:
+                            description: amd64 is the project of the amd64 images.
+                            pattern: ^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$
+                            type: string
+                          arm64:
+                            description: arm64 is the project of the arm64 images.
+                            pattern: ^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$
+                            type: string
+                        type: object
                       metadata:
                         additionalProperties:
                           type: string

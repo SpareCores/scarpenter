@@ -185,8 +185,8 @@ func TestAPITypesMatchTheSettings(t *testing.T) {
 	got, err := decodePlacement(pl)
 	require.NoError(t, err)
 	require.Equal(t, "p", got.ProximityPlacementGroup.Use.Name)
-	require.Equal(t, "owner", (&api).GetImageOwner())
-	require.Empty(t, (*azapi.Settings)(nil).GetImageOwner())
+	require.Equal(t, "owner", (&api).GetImageOwner(""))
+	require.Empty(t, (*azapi.Settings)(nil).GetImageOwner(""))
 	require.Empty(t, (*azapi.Settings)(nil).GetRegions())
 }
 

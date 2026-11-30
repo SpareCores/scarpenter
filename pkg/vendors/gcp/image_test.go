@@ -66,6 +66,48 @@ func TestResolveDefaultImage(t *testing.T) {
 	}
 }
 
+// TestReportImagesPerArchProjects: the imageProjects entry of an architecture wins
+// over imageProject, which wins over the default project.
+func TestReportImagesPerArchProjects(t *testing.T) {
+	const amdName, armName = fake.SeedImage, fake.SeedImageARM
+	e := newEnv(t, envOptions{})
+	e.c.AddImage("other-amd", amdName, "flatcar-stable", "X86_64", "UEFI_COMPATIBLE")
+	e.c.AddImage("both-images", amdName, "flatcar-stable", "X86_64", "UEFI_COMPATIBLE")
+	e.c.AddImage("both-images", armName, "flatcar-stable-arm64", "ARM64", "GVNIC")
+	ref := func(project, name string) string { return "projects/" + project + "/global/images/" + name }
+	for _, tc := range []struct {
+		name     string
+		settings gcpapi.Settings
+		amd, arm string // the expected image ref, "" = not ready
+	}{
+		{"arm64 override only", gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{ARM64: fake.SeedARMImageProject}},
+			ref(fake.SeedImageProject, amdName), ref(fake.SeedARMImageProject, armName)},
+		{"both overridden", gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{AMD64: "other-amd", ARM64: fake.SeedARMImageProject}},
+			ref("other-amd", amdName), ref(fake.SeedARMImageProject, armName)},
+		{"imageProject alone", gcpapi.Settings{ImageProject: "both-images"},
+			ref("both-images", amdName), ref("both-images", armName)},
+		{"the entry wins over imageProject", gcpapi.Settings{ImageProject: "both-images",
+			ImageProjects: &gcpapi.ImageProjects{ARM64: fake.SeedARMImageProject}},
+			ref("both-images", amdName), ref(fake.SeedARMImageProject, armName)},
+		{"an entry of the other architecture leaves imageProject", gcpapi.Settings{ImageProject: "both-images",
+			ImageProjects: &gcpapi.ImageProjects{AMD64: "other-amd"}},
+			ref("other-amd", amdName), ref("both-images", armName)},
+	} {
+		nc := &v1alpha1.SCNodeClass{}
+		nc.Name = "class"
+		nc.Spec.Flatcar.Version = "4757.2.3"
+		tc.settings.Regions = []string{testRegion}
+		nc.Spec.Vendors.GCP = &tc.settings
+		got, err := e.d.ReportImages(t.Context(), nc)
+		if err != nil || len(got) != 2 {
+			t.Fatalf("%s: report = %+v, %v", tc.name, got, err)
+		}
+		if got[0].Arch != "amd64" || got[0].Ref != tc.amd || got[1].Arch != "arm64" || got[1].Ref != tc.arm {
+			t.Errorf("%s: amd64 %q, arm64 %q; want %q and %q", tc.name, got[0].Ref, got[1].Ref, tc.amd, tc.arm)
+		}
+	}
+}
+
 func TestImageStatesAndTransientFailures(t *testing.T) {
 	e := newEnv(t, envOptions{})
 	e.c.AddImageSpec(fake.ImageSpec{Project: "kinvolk-public", Name: "flatcar-beta-4800-0-0", Arch: "X86_64",
