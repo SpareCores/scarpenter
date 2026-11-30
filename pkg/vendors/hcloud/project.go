@@ -221,8 +221,8 @@ func (p *Project) cachedRootDisk(apiReference string) (int64, bool) {
 
 // FindImage resolves the Flatcar snapshot of a pinned release by the label
 // convention (os=flatcar, flatcar-channel, flatcar-version) and the
-// architecture: exactly one. None is NotFound (code ImageNotFound), several are
-// Fatal (ImageAmbiguous). Snapshots are global in the project, so there is no
+// architecture (see pickSnapshot). None is NotFound (code ImageNotFound); several
+// that cannot be told apart are Fatal (ImageAmbiguous). Snapshots are global in the project, so there is no
 // location. TODO(plan 14): replaced by the images kind's selector.
 func (p *Project) FindImage(ctx context.Context, region, arch, channel, version string) (*hc.Image, error) {
 	ha, ok := ImageArch(arch)
@@ -240,26 +240,59 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 	if err != nil {
 		return nil, classify(err)
 	}
-	// A snapshot bigger than the smallest type's disk does not boot on every type:
-	// it counts as missing, so the driver builds one that does. The size is the
-	// same in every location (see imageDisk).
 	disk, err := p.imageDisk(ctx, ha)
 	if err != nil {
 		return nil, err
 	}
-	if disk > 0 {
-		imgs = slices.DeleteFunc(imgs, func(im *hc.Image) bool { return im.DiskSize > float32(disk) })
+	local, err := p.smallestDisk(ctx, ha, region)
+	if err != nil {
+		return nil, err
 	}
-	switch len(imgs) {
-	case 0:
+	im, err := pickSnapshot(imgs, disk, local)
+	if err != nil {
+		return nil, err
+	}
+	if im == nil {
 		return nil, vendors.NewError(vendors.NotFound, CodeImageNotFound, fmt.Errorf(
 			"no available Flatcar snapshot (%s) for %s %s; create it with hcloud-upload-image and the labels of the convention",
 			arch, channel, version))
-	case 1:
-		return imgs[0], nil
 	}
-	return nil, vendors.NewError(vendors.Fatal, CodeImageAmbiguous, fmt.Errorf(
-		"%d Flatcar snapshots (%s) carry the labels for %s %s; exactly one is required", len(imgs), arch, channel, version))
+	return im, nil
+}
+
+// pickSnapshot chooses among the snapshots of a release (newest first). A
+// snapshot must fit every type: its disk is at most disk, the smallest sold
+// anywhere (see imageDisk). Of those, the one labelled image-disk=disk wins; of
+// several without it, the newest, when SCarpenter made them all (leftovers of
+// smaller or bigger thresholds); else they are ambiguous (Fatal). With none,
+// the snapshot with the smallest disk that still fits every type sold in the
+// region (at most local) is the stand-in until the right-sized one exists. Nil:
+// none.
+func pickSnapshot(imgs []*hc.Image, disk, local int) (*hc.Image, error) {
+	fit := func(max int) []*hc.Image {
+		return slices.DeleteFunc(slices.Clone(imgs), func(im *hc.Image) bool { return im.DiskSize > float32(max) })
+	}
+	if c := fit(disk); len(c) > 0 {
+		want := strconv.Itoa(disk)
+		m := slices.DeleteFunc(slices.Clone(c), func(im *hc.Image) bool { return im.Labels[LabelImageDisk] != want })
+		if len(m) > 0 {
+			c = m
+		} else if !slices.ContainsFunc(c, func(im *hc.Image) bool { return im.Labels[LabelImageDisk] == "" }) {
+			return c[0], nil // only leftovers of other sizes: the newest
+		}
+		if len(c) > 1 {
+			return nil, vendors.NewError(vendors.Fatal, CodeImageAmbiguous, fmt.Errorf(
+				"%d Flatcar snapshots carry the labels of the release; exactly one is required", len(c)))
+		}
+		return c[0], nil
+	}
+	var best *hc.Image
+	for _, im := range fit(local) {
+		if best == nil || im.DiskSize < best.DiskSize {
+			best = im
+		}
+	}
+	return best, nil
 }
 
 // imageDisk is the disk size of the snapshots of an architecture: the smallest
@@ -267,6 +300,11 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 // snapshot is project-wide, so one size serves every location, and stock does
 // not move it. 0: no type of the architecture is sold.
 func (p *Project) imageDisk(ctx context.Context, ha hc.Architecture) (int, error) {
+	return p.smallestDisk(ctx, ha, "")
+}
+
+// smallestDisk is imageDisk for the types sold in one location ("": any).
+func (p *Project) smallestDisk(ctx context.Context, ha hc.Architecture, location string) (int, error) {
 	types, err := p.ServerTypes(ctx)
 	if err != nil {
 		return 0, err
@@ -277,7 +315,8 @@ func (p *Project) imageDisk(ctx context.Context, ha hc.Architecture) (int, error
 			continue
 		}
 		for _, l := range t.Locations {
-			if l.Location != nil && Supported(t, l.Location.Name, p.clock.Now()) {
+			if l.Location != nil && (location == "" || l.Location.Name == location) &&
+				Supported(t, l.Location.Name, p.clock.Now()) {
 				disk = t.Disk
 				break
 			}

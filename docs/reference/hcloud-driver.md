@@ -107,9 +107,10 @@ architecture, found by its labels:
 | `flatcar-version` | the pinned version (for example `4757.2.3`) |
 
 plus the snapshot's architecture (`x86`, `arm`). `GET /images?type=snapshot&status=available&
-architecture=...&label_selector=...` must return exactly one image; none is `ImageNotFound`
-(NotFound: the region's images are not ready), several are `ImageAmbiguous` (Fatal: the driver
-never guesses). `resources.images.use` replaces the lookup with the shared selector
+architecture=...&label_selector=...` is narrowed to one snapshot (below); none is `ImageNotFound`
+(NotFound: the region's images are not ready). Snapshots the driver cannot tell apart are `ImageAmbiguous`
+(Fatal: the driver never guesses): several that fit every type and are not labelled with a size by SCarpenter,
+or several labelled with the current size. Leftovers of other sizes never make a lookup ambiguous. `resources.images.use` replaces the lookup with the shared selector
 (`ids` under the key `*` since snapshots are global, `tags` and `expression` as labels,
 `match.architecture`, `state`, `includeDeprecated`, `createdAfter`/`createdBefore`, `description`;
 `filters` `type`, `status`, `bound_to`; `name` matches system images only, snapshots have none).
@@ -133,7 +134,11 @@ When the label lookup finds no snapshot for an architecture, the driver builds i
    location qualifies at the same level (in stock, or only sold). When no location sells one, the build does
    not start and the image says `ImageBuildFailed` with "no <arch> server type is launchable in any location".
    The snapshot carries the label `scarpenter.sparecores.com/image-disk=<GB>`. A snapshot whose disk is bigger
-   than that size counts as missing, so it is rebuilt.
+   than that size is not used while a snapshot of that size is missing, and is not preferred once one exists: of
+   the snapshots that fit, the one labelled with the current size wins, else the newest of SCarpenter's. While the
+   right-sized snapshot is missing, building or failed, a region keeps using the snapshot with the smallest
+   disk that still fits every type sold in that region (so a launch never meets `ImageDiskTooBig`); the
+   right-sized one is built only when some region of a NodeClass has no usable snapshot, and wins once it exists.
 2. The controller connects over SSH to its public IPv4 and has it download
    `https://<channel>.release.flatcar-linux.net/<arch>-usr/<version>/flatcar_production_hetzner_image.bin.bz2`
    and write it to the disk.

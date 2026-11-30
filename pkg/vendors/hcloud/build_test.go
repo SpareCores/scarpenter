@@ -644,3 +644,72 @@ func TestStockChangeBuildsNoSecondSnapshot(t *testing.T) {
 		}
 	}
 }
+
+func flatcarLabels(disk string) map[string]string {
+	return map[string]string{
+		hcloud.LabelOS: "flatcar", hcloud.LabelFlatcarChannel: "stable", hcloud.LabelFlatcarVersion: "4800.0.0",
+		hcloud.LabelImageDisk: disk,
+	}
+}
+
+func (e *buildEnv) amd64Ref(t *testing.T, region string) string {
+	t.Helper()
+	img, err := e.d.ResolveImage(context.Background(), vendors.ImageRequest{
+		Region: region, Arch: "amd64", Channel: "stable", Version: "4800.0.0",
+	})
+	if err != nil {
+		t.Fatalf("%s: %v", region, err)
+	}
+	return img.Ref
+}
+
+// TestRetiredSmallestTypeKeepsOneSnapshot: a 40 GB leftover sits next to the
+// 20 GB snapshot; when the 20 GB type is retired the size rises to 40 and the
+// snapshot labelled 40 wins instead of an ImageAmbiguous in every region.
+func TestRetiredSmallestTypeKeepsOneSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	big := e.f.AddImage(hc.ArchitectureX86, flatcarLabels("40"))
+	small := e.f.AddImage(hc.ArchitectureX86, flatcarLabels("20"))
+	e.f.AddImage(hc.ArchitectureARM, flatcarLabels("40"))
+	if got := e.amd64Ref(t, "fsn1"); got != fmt.Sprint(small.ID) {
+		t.Fatalf("fsn1 uses %s, want the 20 GB snapshot %d", got, small.ID)
+	}
+	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+		e.f.SetDeprecation("cpx02", loc, e.clk.Now().Add(-time.Hour), e.clk.Now().Add(-time.Minute))
+	}
+	e.clk.Step(2 * time.Hour)
+	if !e.allReady(t) {
+		t.Fatalf("after the retirement: %+v", e.reportAll(t))
+	}
+	for _, r := range []string{"ash", "fsn1"} {
+		if got := e.amd64Ref(t, r); got != fmt.Sprint(big.ID) {
+			t.Errorf("%s uses %s, want the 40 GB snapshot %d", r, got, big.ID)
+		}
+	}
+}
+
+// TestBiggerSnapshotServesWhileTheRightOneBuilds: after an upgrade the old
+// 40 GB snapshot keeps serving the regions whose smallest type has 40 GB while
+// the 20 GB one is built for the EU, and the new one wins once it exists.
+func TestBiggerSnapshotServesWhileTheRightOneBuilds(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	old := e.f.AddImage(hc.ArchitectureX86, flatcarLabels("40"))
+	e.f.AddImage(hc.ArchitectureARM, flatcarLabels("40"))
+	st := e.reportAll(t)
+	e.waitUploads(t, 1)
+	for _, s := range st {
+		if s.Arch == "amd64" && s.Region == "ash" && !s.Ready {
+			t.Errorf("ash amd64 not served by the old snapshot: %+v", s)
+		}
+	}
+	if got := e.amd64Ref(t, "ash"); got != fmt.Sprint(old.ID) {
+		t.Errorf("ash uses %s, want the old snapshot %d", got, old.ID)
+	}
+	e.up.release <- nil
+	e.waitFor(t, "ready", func(map[string]v1alpha1.ImageStatus) bool { return e.allReady(t) })
+	if got := e.amd64Ref(t, "ash"); got == fmt.Sprint(old.ID) {
+		t.Errorf("ash still uses the 40 GB snapshot after the 20 GB one was built")
+	}
+}
