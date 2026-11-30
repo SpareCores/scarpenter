@@ -1,0 +1,10 @@
+# Changelog
+
+All notable user-visible changes to SCarpenter are listed here. Earlier releases are described on the [GitHub releases page](https://github.com/SpareCores/scarpenter/releases).
+
+## Unreleased
+
+## 0.7.22 - 2026-11-30
+
+- Docs: explain why AWS g5g (GPU architecture) and g6f/gr6f (fractional GPUs) are not offered ([#146](https://github.com/SpareCores/scarpenter/pull/146)).
+- Add Flatcar beta 4865.1.0 with NVIDIA 580 driver pins, so AWS g7 and g7e are offered on NodeClasses that use that release; the default and CI Flatcar stay on stable 4757.2.3 ([#147](https://github.com/SpareCores/scarpenter/pull/147)).
