@@ -80,17 +80,17 @@ func TestReportImagesPerArchProjects(t *testing.T) {
 		settings gcpapi.Settings
 		amd, arm string // the expected image ref, "" = not ready
 	}{
-		{"arm64 override only", gcpapi.Settings{ImageProjects: map[string]string{"arm64": fake.SeedARMImageProject}},
+		{"arm64 override only", gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{ARM64: fake.SeedARMImageProject}},
 			ref(fake.SeedImageProject, amdName), ref(fake.SeedARMImageProject, armName)},
-		{"both overridden", gcpapi.Settings{ImageProjects: map[string]string{"amd64": "other-amd", "arm64": fake.SeedARMImageProject}},
+		{"both overridden", gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{AMD64: "other-amd", ARM64: fake.SeedARMImageProject}},
 			ref("other-amd", amdName), ref(fake.SeedARMImageProject, armName)},
 		{"imageProject alone", gcpapi.Settings{ImageProject: "both-images"},
 			ref("both-images", amdName), ref("both-images", armName)},
 		{"the entry wins over imageProject", gcpapi.Settings{ImageProject: "both-images",
-			ImageProjects: map[string]string{"arm64": fake.SeedARMImageProject}},
+			ImageProjects: &gcpapi.ImageProjects{ARM64: fake.SeedARMImageProject}},
 			ref("both-images", amdName), ref(fake.SeedARMImageProject, armName)},
 		{"an entry of the other architecture leaves imageProject", gcpapi.Settings{ImageProject: "both-images",
-			ImageProjects: map[string]string{"amd64": "other-amd"}},
+			ImageProjects: &gcpapi.ImageProjects{AMD64: "other-amd"}},
 			ref("other-amd", amdName), ref("both-images", armName)},
 	} {
 		nc := &v1alpha1.SCNodeClass{}

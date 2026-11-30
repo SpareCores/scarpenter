@@ -121,8 +121,8 @@ Rung 1 for amd64, rung 2 for arm64 ([ADR-021](../explanation/DECISIONS.md)).
   and images that are not `READY` are not found; `DEPRECATED` ones are (old pinned releases stay).
 - **The `images` kind** ([selectors](resource-selectors.md#gcp)): `ids` and an exact `name` are read
   with `images.get`, `filters: family` with `images.getFromFamily`, everything else (`tags` as labels,
-  a glob `name`, `match`, `expression`) is listed in the owner projects (`match.owner`, else
-  `imageProject`, else the controller's project: the public project is reachable by name only) with
+  a glob `name`, `match`, `expression`) is listed in the owner projects (`match.owner`, else the
+  `imageProjects` entry of the architecture, else `imageProject`, else the controller's project: the public project is reachable by name only) with
   the filter Compute can evaluate and finished by the shared matcher.
 - **Guest OS features** (`GVNIC`, `UEFI_COMPATIBLE`) of `kinvolk-public`'s images are **unverified**:
   the C3, C4 and later series need `GVNIC`; if the images lack it the options are `Supported` removing

@@ -27,9 +27,9 @@ The full lane has not run.
 
 Nothing to do for amd64: the driver boots `kinvolk-public`'s image of the pinned release, by name
 (`flatcar-stable-4757-2-3` for `4757.2.3`), and refuses an image of another release. Flatcar publishes no
-GCE arm64 image, so arm64 offerings stay unavailable unless you set `vendors.gcp.imageProjects.arm64` (arm64 only) or `vendors.gcp.imageProject` (both
-architectures) to a project with your own images of the same name pattern (`...-arm64`), or an `images` selector
-([images](../reference/gcp-driver.md#images)).
+GCE arm64 image, so arm64 offerings stay unavailable unless you set `vendors.gcp.imageProjects.arm64` (arm64
+only) or `vendors.gcp.imageProject` (both architectures) to a project with your own images of the same name
+pattern (`...-arm64`), or an `images` selector ([images](../reference/gcp-driver.md#images)).
 
 ## 2. Credentials
 

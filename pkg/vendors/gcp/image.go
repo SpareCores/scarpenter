@@ -129,8 +129,8 @@ func (d *Driver) imageUse(req vendors.ImageRequest) (use vendors.UseRef, err err
 }
 
 // owners are the projects a selector without ids lists: match.owner (self is the
-// controller's project), else the block's imageProject, else the controller's
-// project (the user's own images; the public project is reachable by name only).
+// controller's project), else the imageProjects entry of the architecture, else
+// imageProject, else the controller's project (the user's own images; the public project is reachable by name only).
 func (d *Driver) owners(use vendors.UseRef, owner string) []string {
 	var out []string
 	switch {

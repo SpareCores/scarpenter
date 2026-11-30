@@ -3215,8 +3215,8 @@ gcp configures GCP (Compute Engine) nodes.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `imageProject` | string |  | imageProject is the project that owns the Flatcar images. Empty means the public Flatcar project (amd64) and the Spare Cores project (arm64). Pattern `^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`. |
-| `imageProjects` | map of string values |  | imageProjects is the image project per architecture (keys amd64 and arm64). An entry wins over imageProject for its architecture; an architecture without one keeps imageProject, else the default above. |
+| `imageProject` | string |  | imageProject is the project that owns the Flatcar images. Empty means the public Flatcar project (amd64); arm64 has no default unless one is set. Pattern `^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`. |
+| `imageProjects` | [object](#specvendorsgcpimageprojects) |  | imageProjects is the image project per architecture. An entry wins over imageProject for its architecture; an architecture without one keeps imageProject, else the default project. |
 | `metadata` | map of string values |  | metadata is extra instance metadata. user-data, ssh-keys, enable-oslogin and block-project-ssh-keys are reserved. |
 | `nestedVirtualization` | boolean |  | nestedVirtualization turns on nested virtualization (advancedMachineFeatures.enableNestedVirtualization) on the nodes, so that they expose /dev/kvm and the vmx flags. Off by default. Not every machine series supports it: when Compute Engine refuses the feature for a machine type, the node is launched once more without it. |
 | `networking` | [object](#specvendorsgcpnetworking) |  | networking overrides the generic spec.networking for GCP. |
@@ -3225,6 +3225,15 @@ gcp configures GCP (Compute Engine) nodes.
 | `resources` | [object](#specvendorsgcpresources) |  | resources says how the GCP resources a node depends on are provided. |
 | `serviceAccount` | string |  | serviceAccount is the e-mail of a service account attached to the nodes (needs iam.serviceAccounts.actAs). Empty by default: nodes hold no cloud credentials. At most 254 characters. |
 | `storage` | [object](#specvendorsgcpstorage) |  | storage overrides the built-in storage defaults (pd-balanced, 64 GiB root disk; Hyperdisk for the series that boot only from it; no extra disks). |
+
+### `spec.vendors.gcp.imageProjects`
+
+imageProjects is the image project per architecture. An entry wins over imageProject for its architecture; an architecture without one keeps imageProject, else the default project.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `amd64` | string |  | amd64 is the project of the amd64 images. Pattern `^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`. |
+| `arm64` | string |  | arm64 is the project of the arm64 images. Pattern `^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`. |
 
 ### `spec.vendors.gcp.networking`
 
