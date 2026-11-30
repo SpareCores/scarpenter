@@ -250,7 +250,7 @@ the fractional L4 families as virtual. On Flatcar 4757.2.3:
 |---|---|
 | `g4dn` (T4), `g5` (A10G), `g6` and `gr6` (L4), `g6e` (L40S), `p3dn` (V100, proprietary driver), `p5.4xlarge` (1 H100) | `g5g` (arm64: `GPUArch`; Flatcar publishes no arm64 NVIDIA driver sysext, and SCarpenter boots only Flatcar's prebuilt, pinned ones) |
 | with Fabric Manager: `p4d`, `p4de`, `p5.48xlarge`, and `p5e`, `p5en` | `g6f`, `gr6f` (fractional L4, a vGPU: `GPUFractional`, and `GPUVirtual` where the count is whole; they need NVIDIA's GRID guest driver, which AWS makes "available to AWS customers only", under NVIDIA's GRID Cloud End User License Agreement, and Flatcar does not build it) |
-| | `g7`, `g7e` and `p6` (Blackwell: `GPUNoDriverBranch`, or `GPUNVSwitch` for the 8-GPU systems that need `nvlsm`), until a release that builds a 580-open driver is pinned |
+| `g7` (RTX PRO 4500) and `g7e` (RTX PRO 6000) with the 580-open driver, on beta 4865.1.0 | `g7`, `g7e` (Blackwell, on 4757.2.3: `GPUNoDriverBranch`), `p6` (B200 and B300: `GPUNVSwitch`, they need `nvlsm`) |
 
 The new account quota for G and P is 0, so these types are `QuotaZero` until an increase is granted. EFA is not
 configured (see [Deferred](#deferred)). Until a type has a green real run it is "offered, not yet verified"; the manual

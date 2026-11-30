@@ -212,7 +212,7 @@ labels are set only once nodes boot the driver (above); until then they are
 <!-- /nvidia-table -->
 
 The table covers the models; the CPU architecture is checked separately, so
-`T4G` (arm64) is never offered. Stable 4757.2.x builds the branches 535, 550 and 570, no 580, so Blackwell is not
+`T4G` (arm64) is never offered. Stable 4757.2.3 builds the branches 535, 550 and 570, no 580, so Blackwell is not
 offered on it: Blackwell needs a Flatcar release that builds 580 (beta 4865.1.0 or later). The same table on
 beta 4865.1.0:
 

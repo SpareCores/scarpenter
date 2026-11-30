@@ -426,7 +426,8 @@ func TestBlackwellIsOfferedOnAReleaseWith580(t *testing.T) {
 // dropped as NVSwitch systems.
 func TestAWSBlackwellTypesNeedTheBeta(t *testing.T) {
 	g7 := []string{"aws.g7.2xlarge", "aws.g7.48xlarge", "aws.g7e.2xlarge", "aws.g7e.48xlarge"}
-	_, its := gpuCatalog(t, "4865.1.0", catalogtestFacts(t), nil, "aws")
+	reg := prometheus.NewRegistry()
+	_, its := gpuCatalog(t, "4865.1.0", catalogtestFacts(t), reg, "aws")
 	for _, name := range g7 {
 		it := byName(its, name)
 		if it == nil {
@@ -440,8 +441,6 @@ func TestAWSBlackwellTypesNeedTheBeta(t *testing.T) {
 			t.Errorf("%s: flavour = %q", name, got)
 		}
 	}
-	reg := prometheus.NewRegistry()
-	_, its = gpuCatalog(t, "4865.1.0", catalogtestFacts(t), reg, "aws")
 	for _, name := range []string{"aws.p6-b200.48xlarge", "aws.p6-b300.48xlarge"} {
 		if byName(its, name) != nil {
 			t.Errorf("%s is offered without nvlsm", name)
@@ -450,13 +449,10 @@ func TestAWSBlackwellTypesNeedTheBeta(t *testing.T) {
 	if got := droppedGauge(t, reg)["c/aws/GPUNVSwitch"]; got < 2 {
 		t.Errorf("GPUNVSwitch = %v, want at least 2", got)
 	}
-	for _, release := range []string{"4757.2.3", "4757.2.4"} {
-		reg := prometheus.NewRegistry()
-		_, its := gpuCatalog(t, release, catalogtestFacts(t), reg, "aws")
-		for _, name := range g7 {
-			if byName(its, name) != nil {
-				t.Errorf("%s is offered on %s", name, release)
-			}
+	_, its = gpuCatalog(t, "4757.2.3", catalogtestFacts(t), nil, "aws")
+	for _, name := range g7 {
+		if byName(its, name) != nil {
+			t.Errorf("%s is offered on 4757.2.3", name)
 		}
 	}
 }

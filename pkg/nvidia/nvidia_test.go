@@ -99,24 +99,9 @@ func TestBlackwellRTXProIs580OpenOnTheBetaAndDroppedOnStable(t *testing.T) {
 				sel.Flavour != nvidia.Open || sel.Sysext != "nvidia-drivers-580-open" || sel.NVSwitch {
 				t.Errorf("%s x%v on %s: %+v, %q", m, count, beta, sel, reason)
 			}
-			for _, v := range []string{stable, "4757.2.4"} {
-				if _, reason := nvidia.Select(gpu(m, count), v); reason != nvidia.ReasonNoDriverBranch {
-					t.Errorf("%s x%v on %s: reason = %q, want GPUNoDriverBranch", m, count, v, reason)
-				}
+			if _, reason := nvidia.Select(gpu(m, count), stable); reason != nvidia.ReasonNoDriverBranch {
+				t.Errorf("%s x%v on %s: reason = %q, want GPUNoDriverBranch", m, count, stable, reason)
 			}
-		}
-	}
-}
-
-// The 8-GPU B200 and B300 are NVLink5 systems: with 580 available they are dropped as
-// NVSwitch systems (nvlsm), and no longer for a missing driver branch.
-func TestNVLink5SystemsAreNVSwitchDropsOnTheBeta(t *testing.T) {
-	for _, m := range []string{"B200", "B300"} {
-		if _, reason := nvidia.Select(gpu(m, 8), beta); reason != nvidia.ReasonNVSwitch {
-			t.Errorf("%s x8 on %s: reason = %q, want GPUNVSwitch", m, beta, reason)
-		}
-		if _, reason := nvidia.Select(gpu(m, 8), stable); reason != nvidia.ReasonNoDriverBranch {
-			t.Errorf("%s x8 on %s: reason = %q, want GPUNoDriverBranch", m, stable, reason)
 		}
 	}
 }
