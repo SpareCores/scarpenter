@@ -336,3 +336,153 @@ func TestBiggerSnapshotIsRebuilt(t *testing.T) {
 		t.Errorf("rebuild: %+v labels %v", o.ServerType, o.Labels)
 	}
 }
+
+// buildLocations runs the builds of a class with the regions until both
+// architectures are ready and returns the location of each upload.
+func buildLocations(t *testing.T, e *buildEnv, regions ...string) map[hc.Architecture]string {
+	t.Helper()
+	e.nc.Spec.Vendors.HCloud.Regions = regions
+	e.report(t)
+	e.waitUploads(t, 1)
+	e.up.release <- nil
+	e.waitFor(t, "arm64 building", func(map[string]v1alpha1.ImageStatus) bool { return len(e.up.uploads()) == 2 })
+	e.up.release <- nil
+	e.waitFor(t, "both ready", func(st map[string]v1alpha1.ImageStatus) bool { return st["amd64"].Ready && st["arm64"].Ready })
+	out := map[hc.Architecture]string{}
+	for _, o := range e.up.uploads() {
+		out[o.Architecture] = o.Location.Name
+	}
+	return out
+}
+
+// TestBuildLocationIsWhereTheArchitectureLaunches: the arm build skips the
+// class's locations without an arm type, amd64 still builds in the first one,
+// and every region's entry resolves to the one snapshot.
+func TestBuildLocationIsWhereTheArchitectureLaunches(t *testing.T) {
+	e := newBuildEnv(t)
+	got := buildLocations(t, e, "ash", "hil", "nbg1", "hel1")
+	if got[hc.ArchitectureX86] != "ash" || got[hc.ArchitectureARM] != "nbg1" {
+		t.Errorf("build locations: %v, want amd64 ash, arm nbg1", got)
+	}
+	if n := len(e.up.uploads()); n != 2 {
+		t.Errorf("one build per architecture: %d", n)
+	}
+	st, err := e.d.ReportImages(context.Background(), e.nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs := map[string]string{}
+	for _, s := range st {
+		if !s.Ready {
+			t.Errorf("not ready: %+v", s)
+		}
+		if prev, ok := refs[s.Arch]; ok && prev != s.Ref {
+			t.Errorf("%s resolves to %s and %s", s.Arch, prev, s.Ref)
+		}
+		refs[s.Arch] = s.Ref
+	}
+}
+
+// TestBuildLocationPrefersTheClassRegions guards the order: the class's regions
+// come before the project's other locations.
+func TestBuildLocationPrefersTheClassRegions(t *testing.T) {
+	e := newBuildEnv(t)
+	got := buildLocations(t, e, "hel1", "fsn1")
+	if got[hc.ArchitectureARM] != "hel1" {
+		t.Errorf("arm build location %q, want the first region with arm (hel1)", got[hc.ArchitectureARM])
+	}
+}
+
+// TestBuildLocationFallsBackToAnyLocation: no region of the class sells arm.
+func TestBuildLocationFallsBackToAnyLocation(t *testing.T) {
+	e := newBuildEnv(t)
+	got := buildLocations(t, e, "ash", "hil")
+	if got[hc.ArchitectureX86] != "ash" || got[hc.ArchitectureARM] != "fsn1" {
+		t.Errorf("build locations: %v, want amd64 ash, arm fsn1", got)
+	}
+}
+
+// TestNoArmAnywhereIsAClearError: no location can launch an arm type, so the
+// build never starts.
+func TestNoArmAnywhereIsAClearError(t *testing.T) {
+	e := newBuildEnv(t)
+	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+		e.f.SetAvailable("cax11", loc, false)
+	}
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash"}
+	e.report(t)
+	e.waitUploads(t, 1)
+	e.up.release <- nil
+	e.waitFor(t, "arm64 failed", func(st map[string]v1alpha1.ImageStatus) bool {
+		return st["arm64"].Reason == vendors.CodeImageBuildFailed
+	})
+	if m := e.report(t)["arm64"].Message; !strings.Contains(m, "no arm server type is launchable in any location") {
+		t.Errorf("message: %s", m)
+	}
+	if n := len(e.up.uploads()); n != 1 {
+		t.Errorf("%d uploads, want only the amd64 one", n)
+	}
+	if s := e.buildServers(t); len(s) != 0 {
+		t.Errorf("build servers: %v", s)
+	}
+}
+
+// TestRetryAvoidsTheFailedLocation: after a failed build the next attempt runs
+// in another launchable location, and in the same one when it is the only one.
+func TestRetryAvoidsTheFailedLocation(t *testing.T) {
+	e := newBuildEnv(t)
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"fsn1", "nbg1"}
+	e.f.AddImage(hc.ArchitectureX86, map[string]string{"os": "flatcar", "flatcar-channel": "stable", "flatcar-version": "4800.0.0"})
+	e.report(t)
+	e.waitUploads(t, 1)
+	e.up.release <- errors.New("boom")
+	e.waitFor(t, "failed", func(st map[string]v1alpha1.ImageStatus) bool {
+		return st["arm64"].Reason == vendors.CodeImageBuildFailed
+	})
+	e.clk.Step(16 * time.Minute)
+	e.f.Tick()
+	e.report(t)
+	e.waitUploads(t, 2)
+	ups := e.up.uploads()
+	if ups[0].Location.Name != "fsn1" || ups[1].Location.Name != "nbg1" {
+		t.Errorf("locations %s then %s, want fsn1 then nbg1", ups[0].Location.Name, ups[1].Location.Name)
+	}
+	// Only one location launches arm: the retry reuses it.
+	e.up.release <- errors.New("boom")
+	e.waitFor(t, "failed again", func(st map[string]v1alpha1.ImageStatus) bool {
+		return st["arm64"].Reason == vendors.CodeImageBuildFailed
+	})
+	e.f.SetAvailable("cax11", "fsn1", false)
+	e.f.SetAvailable("cax11", "hel1", false)
+	e.clk.Step(16 * time.Minute)
+	e.f.Tick()
+	e.report(t)
+	e.waitUploads(t, 3)
+	if l := e.up.uploads()[2].Location.Name; l != "nbg1" {
+		t.Errorf("retry location %s, want nbg1", l)
+	}
+	e.up.release <- nil
+}
+
+// TestClassesShareTheRunningArmBuild: a second class with other regions reports
+// while the arm build runs; there is one upload and it sees the build started.
+func TestClassesShareTheRunningArmBuild(t *testing.T) {
+	e := newBuildEnv(t)
+	e.f.AddImage(hc.ArchitectureX86, map[string]string{"os": "flatcar", "flatcar-channel": "stable", "flatcar-version": "4800.0.0"})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "nbg1"}
+	e.report(t)
+	e.waitUploads(t, 1)
+	b := e.nc.DeepCopy()
+	b.Spec.Vendors.HCloud.Regions = []string{"hel1"}
+	st, err := e.d.ReportImages(context.Background(), b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(st) != 2 || st[1].Arch != "arm64" || !strings.Contains(st[1].Message, "started") {
+		t.Errorf("class B: %+v", st)
+	}
+	if n := len(e.up.uploads()); n != 1 {
+		t.Errorf("%d uploads, want 1", n)
+	}
+	e.up.release <- nil
+}

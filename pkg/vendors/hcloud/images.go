@@ -262,7 +262,7 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 	builds := map[string]error{}
 	for _, arch := range []string{ArchAMD64, ArchARM64} {
 		if slices.ContainsFunc(lookups, func(l lookup) bool { return l.build && l.arch == arch }) {
-			builds[arch] = d.ensureImage(ctx, buildKey{channel, nc.Spec.Flatcar.Version, arch, regions[0]})
+			builds[arch] = d.ensureImage(ctx, buildKey{channel, nc.Spec.Flatcar.Version, arch}, regions)
 		}
 	}
 	var (
