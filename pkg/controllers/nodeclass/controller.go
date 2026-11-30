@@ -934,10 +934,7 @@ func (c *Controller) images(
 	}
 	slices.Sort(notReady)
 	slices.Sort(noImage)
-	noImageNote := ""
-	if len(noImage) > 0 {
-		noImageNote = "no image can exist for " + strings.Join(noImage, ", ") + "; their offerings are unavailable"
-	}
+	noImageNote := noImageMessage(noImage)
 	if len(notReady) == 0 {
 		reason, msg = copyReason(onDemand, copying)
 		if reason == ReasonReady && len(readyIn) == 0 && len(noImage) > 0 {
@@ -950,10 +947,10 @@ func (c *Controller) images(
 	// is a fault of what the NodeClass named, not a gap of the vendor: the images
 	// are not ready, with the image's own reason, and the region's offerings are
 	// unavailable. Never booted (ADR-017).
-	for _, img := range images {
-		if !img.Ready && vendors.IsImageVersionCode(img.Reason) {
-			return images, false, img.Reason, trim(img.Message)
-		}
+	if i := slices.IndexFunc(images, func(img v1alpha1.ImageStatus) bool {
+		return !img.Ready && vendors.IsImageVersionCode(img.Reason)
+	}); i >= 0 {
+		return images, false, images[i].Reason, trim(images[i].Message)
 	}
 	// A region the NodeClass names must have its images; without a region list
 	// (every region of the vendor) a gap only costs the offerings of that region,
@@ -964,21 +961,8 @@ func (c *Controller) images(
 	// An image that waits for a copy never blocks, and a region that will have one
 	// counts as having an image when asking whether any region does.
 	noImageAnywhere := len(readyIn) == 0 && len(onDemand) == 0 && len(copying) == 0
-	blocks := func(img v1alpha1.ImageStatus) bool {
-		if img.Ready || img.Reason == vendors.CodeNoImage || img.Reason == vendors.CodeImageCopyOnDemand ||
-			img.Reason == vendors.CodeImageCopying {
-			return false
-		}
-		return slices.Contains(named, img.Region) || noImageAnywhere
-	}
-	if slices.ContainsFunc(images, blocks) {
-		gap := "no usable image for " + strings.Join(notReady, ", ")
-		for _, img := range images {
-			if blocks(img) && img.Reason != "" && conditionReason.MatchString(img.Reason) {
-				return images, false, img.Reason, trim(strings.TrimPrefix(img.Message+"; "+gap, "; "))
-			}
-		}
-		return images, false, ReasonImagesNotReady, trim(gap)
+	if reason, msg, blocked := blockingGap(images, named, noImageAnywhere, notReady); blocked {
+		return images, false, reason, msg
 	}
 	partial := "no usable image for " + strings.Join(notReady, ", ") +
 		"; the offerings of those regions are unavailable" + copyNote(onDemand, copying)
@@ -986,6 +970,31 @@ func (c *Controller) images(
 		partial += "; " + noImageNote
 	}
 	return images, true, ReasonImagesPartial, trim(partial)
+}
+
+// blockingGap says whether an image that is not ready makes ImagesReady False: one
+// in a region the NodeClass names, or any when no region has an image. An image
+// that waits for a copy, or that cannot exist (NoImage), never blocks.
+func blockingGap(
+	images []v1alpha1.ImageStatus, named []string, noImageAnywhere bool, notReady []string,
+) (reason, msg string, blocked bool) {
+	blocks := func(img v1alpha1.ImageStatus) bool {
+		if img.Ready || img.Reason == vendors.CodeNoImage || img.Reason == vendors.CodeImageCopyOnDemand ||
+			img.Reason == vendors.CodeImageCopying {
+			return false
+		}
+		return slices.Contains(named, img.Region) || noImageAnywhere
+	}
+	if !slices.ContainsFunc(images, blocks) {
+		return "", "", false
+	}
+	gap := "no usable image for " + strings.Join(notReady, ", ")
+	for _, img := range images {
+		if blocks(img) && img.Reason != "" && conditionReason.MatchString(img.Reason) {
+			return img.Reason, trim(strings.TrimPrefix(img.Message+"; "+gap, "; ")), true
+		}
+	}
+	return ReasonImagesNotReady, trim(gap), true
 }
 
 // copyReason is the reason and message of ImagesReady=True when no image is
@@ -1073,6 +1082,14 @@ func imageGaps(images []v1alpha1.ImageStatus) map[string]catalog.Code {
 		}
 	}
 	return gaps
+}
+
+// noImageMessage names the region/arch entries without an image that can exist.
+func noImageMessage(names []string) string {
+	if len(names) == 0 {
+		return ""
+	}
+	return "no image can exist for " + strings.Join(names, ", ") + "; their offerings are unavailable"
 }
 
 // noImageArches returns, per region, the architectures whose entry says no image
