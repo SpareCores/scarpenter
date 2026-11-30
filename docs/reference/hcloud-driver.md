@@ -110,7 +110,8 @@ plus the snapshot's architecture (`x86`, `arm`). `GET /images?type=snapshot&stat
 architecture=...&label_selector=...` is narrowed to one snapshot (below); none is `ImageNotFound`
 (NotFound: the region's images are not ready). Snapshots the driver cannot tell apart are `ImageAmbiguous`
 (Fatal: the driver never guesses): several that fit every type and are not labelled with a size by SCarpenter,
-or several labelled with the current size. Leftovers of other sizes never make a lookup ambiguous. `resources.images.use` replaces the lookup with the shared selector
+or several labelled with the current size. Leftovers of other sizes never make a lookup ambiguous. When no size is known (no type of the architecture is
+sold, or the API lists no locations) the lookup keeps the plain rule: exactly one snapshot. `resources.images.use` replaces the lookup with the shared selector
 (`ids` under the key `*` since snapshots are global, `tags` and `expression` as labels,
 `match.architecture`, `state`, `includeDeprecated`, `createdAfter`/`createdBefore`, `description`;
 `filters` `type`, `status`, `bound_to`; `name` matches system images only, snapshots have none).

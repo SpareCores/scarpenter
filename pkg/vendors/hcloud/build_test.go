@@ -713,3 +713,70 @@ func TestBiggerSnapshotServesWhileTheRightOneBuilds(t *testing.T) {
 		t.Errorf("ash still uses the 40 GB snapshot after the 20 GB one was built")
 	}
 }
+
+// TestPickSnapshot: the choice among the snapshots of a release (newest first).
+func TestPickSnapshot(t *testing.T) {
+	img := func(id int64, disk float32, label string) *hc.Image {
+		im := &hc.Image{ID: id, DiskSize: disk, Labels: map[string]string{}}
+		if label != "" {
+			im.Labels[hcloud.LabelImageDisk] = label
+		}
+		return im
+	}
+	for _, tc := range []struct {
+		name        string
+		imgs        []*hc.Image
+		disk, local int
+		want        int64 // 0: none
+		ambiguous   bool
+	}{
+		{"unknown size, one", []*hc.Image{img(1, 40, "")}, 0, 0, 1, false},
+		{"unknown size, none", nil, 0, 0, 0, false},
+		{"unknown size, two", []*hc.Image{img(1, 40, ""), img(2, 20, "")}, 0, 0, 0, true},
+		{"unlabelled snapshots that fit", []*hc.Image{img(1, 20, ""), img(2, 20, "")}, 40, 40, 0, true},
+		{"two of the current size", []*hc.Image{img(1, 20, "20"), img(2, 20, "20")}, 20, 20, 0, true},
+		{"the current size wins", []*hc.Image{img(1, 20, "20"), img(2, 40, "40")}, 40, 40, 2, false},
+		{"only leftovers: the newest", []*hc.Image{img(1, 20, "20"), img(2, 30, "30")}, 40, 40, 1, false},
+		{"too big, no stand-in", []*hc.Image{img(1, 40, "40")}, 20, 20, 0, false},
+		{"stand-in: the smallest that fits the region", []*hc.Image{img(1, 80, "80"), img(2, 40, "40")}, 20, 80, 2, false},
+		{"stand-in: the region's smallest type is smaller", []*hc.Image{img(1, 40, "40")}, 20, 20, 0, false},
+	} {
+		got, err := hcloud.PickSnapshot(tc.imgs, tc.disk, tc.local, "amd64", "stable", "4800.0.0")
+		switch {
+		case tc.ambiguous:
+			if vendors.CodeOf(err) != hcloud.CodeImageAmbiguous || !strings.Contains(err.Error(), "stable 4800.0.0") {
+				t.Errorf("%s: %v, want ImageAmbiguous", tc.name, err)
+			}
+		case err != nil:
+			t.Errorf("%s: %v", tc.name, err)
+		case tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.ID != tc.want):
+			t.Errorf("%s: got %v, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestClassOnlyInAshKeepsTheBiggerSnapshot: every region of the class has a
+// 40 GB smallest type, so the old 40 GB snapshot serves them and no build starts.
+func TestClassOnlyInAshKeepsTheBiggerSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash"}
+	e.f.AddImage(hc.ArchitectureX86, flatcarLabels("40"))
+	e.f.AddImage(hc.ArchitectureARM, flatcarLabels("40"))
+	if !e.reportAllReady(t) {
+		t.Fatalf("%+v", e.reportAll(t))
+	}
+	if n := len(e.up.uploads()); n != 0 {
+		t.Errorf("%d uploads, want none", n)
+	}
+}
+
+func (e *buildEnv) reportAllReady(t *testing.T) bool {
+	t.Helper()
+	st := e.reportAll(t)
+	for _, s := range st {
+		if !s.Ready {
+			return false
+		}
+	}
+	return len(st) == 2
+}

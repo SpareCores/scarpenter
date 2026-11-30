@@ -6,6 +6,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package hcloud
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -248,7 +249,7 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 	if err != nil {
 		return nil, err
 	}
-	im, err := pickSnapshot(imgs, disk, local)
+	im, err := pickSnapshot(imgs, disk, local, arch, channel, version)
 	if err != nil {
 		return nil, err
 	}
@@ -260,39 +261,53 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 	return im, nil
 }
 
-// pickSnapshot chooses among the snapshots of a release (newest first). A
-// snapshot must fit every type: its disk is at most disk, the smallest sold
-// anywhere (see imageDisk). Of those, the one labelled image-disk=disk wins; of
-// several without it, the newest, when SCarpenter made them all (leftovers of
-// smaller or bigger thresholds); else they are ambiguous (Fatal). With none,
-// the snapshot with the smallest disk that still fits every type sold in the
-// region (at most local) is the stand-in until the right-sized one exists. Nil:
-// none.
-func pickSnapshot(imgs []*hc.Image, disk, local int) (*hc.Image, error) {
+// pickSnapshot chooses among the snapshots of a release (newest first). Without
+// a known size (disk 0: no type is sold, or the API listed no locations) it
+// takes exactly one. Otherwise a snapshot must fit every type: its disk is at
+// most disk, the smallest sold anywhere (see imageDisk). With none, the
+// snapshots with the smallest disk that still fits every type sold in the region
+// (at most local) stand in until the right-sized one exists. Among the
+// candidates, the one labelled image-disk=<their disk> wins; if none is, the
+// newest when SCarpenter made them all (leftovers of other sizes); several
+// others are ambiguous (Fatal). Nil: none.
+func pickSnapshot(imgs []*hc.Image, disk, local int, arch, channel, version string) (*hc.Image, error) {
+	ambiguous := func(n int) error {
+		return vendors.NewError(vendors.Fatal, CodeImageAmbiguous, fmt.Errorf(
+			"%d Flatcar snapshots (%s) carry the labels for %s %s; exactly one is required", n, arch, channel, version))
+	}
+	if disk == 0 {
+		switch len(imgs) {
+		case 0:
+			return nil, nil
+		case 1:
+			return imgs[0], nil
+		}
+		return nil, ambiguous(len(imgs))
+	}
 	fit := func(max int) []*hc.Image {
 		return slices.DeleteFunc(slices.Clone(imgs), func(im *hc.Image) bool { return im.DiskSize > float32(max) })
 	}
-	if c := fit(disk); len(c) > 0 {
-		want := strconv.Itoa(disk)
-		m := slices.DeleteFunc(slices.Clone(c), func(im *hc.Image) bool { return im.Labels[LabelImageDisk] != want })
-		if len(m) > 0 {
-			c = m
-		} else if !slices.ContainsFunc(c, func(im *hc.Image) bool { return im.Labels[LabelImageDisk] == "" }) {
-			return c[0], nil // only leftovers of other sizes: the newest
+	c, size := fit(disk), disk
+	if len(c) == 0 {
+		c = fit(local)
+		if len(c) == 0 {
+			return nil, nil
 		}
-		if len(c) > 1 {
-			return nil, vendors.NewError(vendors.Fatal, CodeImageAmbiguous, fmt.Errorf(
-				"%d Flatcar snapshots carry the labels of the release; exactly one is required", len(c)))
-		}
-		return c[0], nil
+		size = int(slices.MinFunc(c, func(a, b *hc.Image) int { return cmp.Compare(a.DiskSize, b.DiskSize) }).DiskSize)
+		c = slices.DeleteFunc(c, func(im *hc.Image) bool { return int(im.DiskSize) != size })
 	}
-	var best *hc.Image
-	for _, im := range fit(local) {
-		if best == nil || im.DiskSize < best.DiskSize {
-			best = im
-		}
+	want := strconv.Itoa(size)
+	m := slices.DeleteFunc(slices.Clone(c), func(im *hc.Image) bool { return im.Labels[LabelImageDisk] != want })
+	switch {
+	case len(m) > 0:
+		c = m
+	case !slices.ContainsFunc(c, func(im *hc.Image) bool { return im.Labels[LabelImageDisk] == "" }):
+		return c[0], nil // only leftovers of other sizes: the newest
 	}
-	return best, nil
+	if len(c) > 1 {
+		return nil, ambiguous(len(c))
+	}
+	return c[0], nil
 }
 
 // imageDisk is the disk size of the snapshots of an architecture: the smallest
