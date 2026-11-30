@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -937,11 +938,13 @@ func (c *Controller) images(
 	noImageNote := noImageMessage(noImage)
 	if len(notReady) == 0 {
 		reason, msg = copyReason(onDemand, copying)
+		msg = trim(strings.Trim(msg+"; "+noImageNote, "; "))
 		if reason == ReasonReady && len(readyIn) == 0 && len(noImage) > 0 {
-			// Nothing is ready anywhere: not "Ready", although NoImage is no fault.
-			reason = ReasonImagesPartial
+			// No image is usable anywhere (every entry is NoImage): a wrong pin must not
+			// look healthy. NoImage only stays non-blocking beside a usable image.
+			return images, false, ReasonImagesNotReady, msg
 		}
-		return images, true, reason, trim(strings.Trim(msg+"; "+noImageNote, "; "))
+		return images, true, reason, msg
 	}
 	// An image that is not the pinned release (it says another version, or none)
 	// is a fault of what the NodeClass named, not a gap of the vendor: the images
@@ -1084,12 +1087,26 @@ func imageGaps(images []v1alpha1.ImageStatus) map[string]catalog.Code {
 	return gaps
 }
 
-// noImageMessage names the region/arch entries without an image that can exist.
+// noImageMessage says which region/arch entries have no image that can exist:
+// listed when there are at most three, else counted per architecture.
 func noImageMessage(names []string) string {
-	if len(names) == 0 {
+	const unavailable = "; their offerings are unavailable"
+	switch {
+	case len(names) == 0:
 		return ""
+	case len(names) <= 3:
+		return "no image can exist for " + strings.Join(names, ", ") + unavailable
 	}
-	return "no image can exist for " + strings.Join(names, ", ") + "; their offerings are unavailable"
+	perArch := map[string]int{}
+	for _, name := range names {
+		_, arch, _ := strings.Cut(name, "/")
+		perArch[arch]++
+	}
+	var parts []string
+	for _, arch := range slices.Sorted(maps.Keys(perArch)) {
+		parts = append(parts, fmt.Sprintf("no %s image can exist in %d regions", arch, perArch[arch]))
+	}
+	return strings.Join(parts, ", ") + unavailable
 }
 
 // noImageArches returns, per region, the architectures whose entry says no image

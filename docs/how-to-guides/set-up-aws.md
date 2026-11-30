@@ -166,7 +166,7 @@ kubectl get scnodeclass aws -o jsonpath='{range .status.vendors.aws.conditions[*
 ```
 
 `VendorReady`, `ImagesReady` and `ResourcesReady` must be `True` (the message names the
-regions without an AMI, reason `NoImage`; their offerings are unavailable and skipped). `QuotaAvailable=False` only says that some
+regions without an AMI; the image entries have the reason `NoImage`, and their offerings are unavailable and skipped). `QuotaAvailable=False` only says that some
 quota is used up. Then start a Pod that only an AWS node can take:
 
 ```bash

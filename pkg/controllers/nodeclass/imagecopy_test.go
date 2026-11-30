@@ -223,8 +223,17 @@ func TestNoImageEntryIsNoGap(t *testing.T) {
 		},
 		"every entry is NoImage": {
 			[]v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Reason: vendors.CodeNoImage}, noArm}, named,
-			metav1.ConditionTrue, nodeclass.ReasonImagesPartial, "no image can exist for r1/amd64, r1/arm64", nil,
+			metav1.ConditionFalse, nodeclass.ReasonImagesNotReady, "no image can exist for r1/amd64, r1/arm64", nil,
 			map[string][]string{"r1": {"amd64", "arm64"}},
+		},
+		"many regions are summarised per architecture": {
+			[]v1alpha1.ImageStatus{
+				amd,
+				{Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage}, {Region: "r2", Arch: "arm64", Reason: vendors.CodeNoImage},
+				{Region: "r3", Arch: "arm64", Reason: vendors.CodeNoImage}, {Region: "r4", Arch: "arm64", Reason: vendors.CodeNoImage},
+			}, unnamed, metav1.ConditionTrue, nodeclass.ReasonReady,
+			"no arm64 image can exist in 4 regions; their offerings are unavailable", nil,
+			map[string][]string{"r1": {"arm64"}, "r2": {"arm64"}, "r3": {"arm64"}, "r4": {"arm64"}},
 		},
 		"amd64 failing without a reason": {
 			[]v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Message: "no image"}, noArm}, named,
