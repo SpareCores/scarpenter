@@ -194,3 +194,41 @@ func TestAPendingCopyIsNeverTheReasonOfAFalseImagesReady(t *testing.T) {
 		}
 	})
 }
+
+// An architecture whose entry says NoImage never makes ImagesReady False, even in
+// a region the NodeClass names, and is no gap for the other architecture; the gate
+// is told, so that the types of that architecture are unavailable.
+func TestNoImageEntryIsNoGap(t *testing.T) {
+	t.Run("named region", func(t *testing.T) { noImageNamedRegion(t) })
+	t.Run("region gap unchanged", func(t *testing.T) { noImageRegionGap(t) })
+}
+
+func noImageNamedRegion(t *testing.T) {
+	noArm := v1alpha1.ImageStatus{Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage, Message: "no source"}
+	e, gate := newGatedEnv(t)
+	e.drv.images = []v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Ref: "ami-1", Ready: true}, noArm}
+	e.create(e.newNodeClass(func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.AWS.Regions = []string{"r1"} }))
+	c := vcond(e.reconcile(e.name), "aws", v1alpha1.VendorConditionImagesReady)
+	if c == nil || c.Status != metav1.ConditionTrue || c.Reason != nodeclass.ReasonReady {
+		t.Errorf("ImagesReady = %+v, want True Ready", c)
+	}
+	if g := gate.gapsOf(e.name); len(g) != 0 {
+		t.Errorf("gaps = %v, want none: NoImage is no region gap", g)
+	}
+	if got := gate.noImage[e.name+"/aws"]; len(got) != 2 || got[1] != noArm {
+		t.Errorf("the gate was told %+v", got)
+	}
+
+}
+
+// The region-level gap is as before: no ready image, the other architecture failed.
+func noImageRegionGap(t *testing.T) {
+	noArm := v1alpha1.ImageStatus{Region: "r1", Arch: "arm64", Reason: vendors.CodeNoImage, Message: "no source"}
+	e, gate := newGatedEnv(t)
+	e.drv.images = []v1alpha1.ImageStatus{{Region: "r1", Arch: "amd64", Message: "no image"}, noArm}
+	e.create(e.newNodeClass(func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.AWS.Regions = nil }))
+	e.reconcile(e.name)
+	if g := gate.gapsOf(e.name); g["r1"] != catalog.ImageGap {
+		t.Errorf("gaps = %v, want ImageGap in r1", g)
+	}
+}

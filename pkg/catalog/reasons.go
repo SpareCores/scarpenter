@@ -41,6 +41,10 @@ const (
 	QuotaGate Code = "QuotaGate"
 	// ImageGap: the class has no ready boot image in the region.
 	ImageGap Code = "ImageGap"
+	// NoImage: the class has no boot image of the type's architecture in the
+	// region and none can exist: the driver says no source is configured and
+	// none can be built or copied. The detail is the architecture.
+	NoImage Code = "NoImage"
 	// ImageCopyPending: an image copy into the region is queued or in flight
 	// (plan 29); the offerings return when it is available.
 	ImageCopyPending Code = "ImageCopyPending"

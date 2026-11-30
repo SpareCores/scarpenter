@@ -198,7 +198,8 @@ func (d *Driver) listImages(ctx context.Context, use vendors.UseRef, ha hc.Archi
 
 // ReportImages implements vendors.ImageReporter: one snapshot per architecture,
 // reported for every location of the NodeClass (snapshots are global in the
-// project). A named architecture without a snapshot is not ready.
+// project). A named architecture without a snapshot is not ready; one that has
+// none and cannot be built is NoImage.
 func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]v1alpha1.ImageStatus, error) {
 	if err := d.ready(); err != nil {
 		return nil, err
@@ -228,6 +229,8 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 		img          *vendors.Image
 		err          error
 		build        bool
+		// noImage is set when no snapshot exists and none can be built.
+		noImage bool
 	}
 	var (
 		mu      sync.Mutex
@@ -245,7 +248,9 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 					})
 				}
 				l.err = err
-				l.build = vendors.CodeOf(err) == CodeImageNotFound && use.IsDefault() && d.canBuild()
+				missing := vendors.CodeOf(err) == CodeImageNotFound && use.IsDefault()
+				l.build = missing && d.canBuild()
+				l.noImage = missing && !d.canBuild()
 				mu.Lock()
 				lookups = append(lookups, l)
 				mu.Unlock()
@@ -282,6 +287,8 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 			if code := vendors.CodeOf(l.err); vendors.IsImageVersionCode(code) ||
 				code == vendors.CodeImageBuilding || code == vendors.CodeImageBuildFailed {
 				st.Reason = code
+			} else if l.noImage {
+				st.Reason = vendors.CodeNoImage
 			}
 		default:
 			transient = errors.Join(transient, fmt.Errorf("%s/%s: %w", l.region, l.arch, l.err))

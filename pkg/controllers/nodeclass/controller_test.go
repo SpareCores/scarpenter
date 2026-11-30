@@ -700,6 +700,8 @@ func TestImageBuildsAreConditionsAndEvents(t *testing.T) {
 type gateRecorder struct {
 	mu   sync.Mutex
 	gaps map[string]map[string]catalog.Code
+	// noImage is the image status the gate was last told, per class and vendor.
+	noImage map[string][]v1alpha1.ImageStatus
 }
 
 func (g *gateRecorder) SetImageGaps(class, vendor string, gaps map[string]catalog.Code) {
@@ -1395,4 +1397,13 @@ func TestARetryingRegionKeepsTheVendorReady(t *testing.T) {
 	if c == nil || !strings.Contains(c.Message, "retrying: eu-west-1") || !strings.Contains(c.Message, "cannot use: us-east-1") {
 		t.Errorf("RegionsUnavailable = %+v, want both regions with their wording", c)
 	}
+}
+
+func (g *gateRecorder) SetNoImage(class, vendor string, images []v1alpha1.ImageStatus) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.noImage == nil {
+		g.noImage = map[string][]v1alpha1.ImageStatus{}
+	}
+	g.noImage[class+"/"+vendor] = images
 }

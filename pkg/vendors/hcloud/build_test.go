@@ -283,14 +283,14 @@ func TestBuildSweepsLeftoversAndRespectsOtherBuilds(t *testing.T) {
 
 func TestNoBuildWhenOffOrSelected(t *testing.T) {
 	e := newBuildEnv(t, hcloud.WithBuildImages(false))
-	if st := e.report(t)["amd64"]; st.Ready || st.Reason != "" || !strings.Contains(st.Message, "no available Flatcar snapshot") {
+	if st := e.report(t)["amd64"]; st.Ready || st.Reason != vendors.CodeNoImage || !strings.Contains(st.Message, "no available Flatcar snapshot") {
 		t.Errorf("building is off: %+v", st)
 	}
 	// A selector names the operator's images: never built.
 	e = newBuildEnv(t)
 	e.nc.Spec.Vendors.HCloud.Resources = &hcapi.Resources{Images: &common.Resource{Use: &common.ResourceUse{
 		Tags: map[string]string{"team": "x"}}}}
-	if st := e.report(t)["amd64"]; st.Ready || st.Reason == vendors.CodeImageBuilding {
+	if st := e.report(t)["amd64"]; st.Ready || st.Reason == vendors.CodeImageBuilding || st.Reason == vendors.CodeNoImage {
 		t.Errorf("a selector: %+v", st)
 	}
 	if n := len(e.up.uploads()); n != 0 {

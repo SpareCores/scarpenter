@@ -613,8 +613,8 @@ func TestResourceCheckSkipsADefaultWithoutIPv6AndGatesTheZonesOfBroughtSubnets(t
 	if !st.Ready || st.Zones["us-east-1a"] == "" || st.Zones["us-east-1b"] != "" {
 		t.Errorf("region state %+v, want ready with only zone a gated", st)
 	}
-	if !down(e.engine.UnavailableFor("class", "aws", "", testRegion, "us-east-1a", "on-demand")) ||
-		down(e.engine.UnavailableFor("class", "aws", "", testRegion, "us-east-1b", "on-demand")) {
+	if !down(e.engine.UnavailableFor("class", "aws", "", "", testRegion, "us-east-1a", "on-demand")) ||
+		down(e.engine.UnavailableFor("class", "aws", "", "", testRegion, "us-east-1b", "on-demand")) {
 		t.Error("the gate does not follow the zones")
 	}
 	// A launch in zone b gets the IPv6 subnet (preferred although it is the one with

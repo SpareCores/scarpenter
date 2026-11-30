@@ -256,7 +256,7 @@ func (g codeGate) Unavailable(_, _, _, zone, _ string) (catalog.Reason, bool) {
 	return g.reason, zone == g.zone
 }
 
-func (g codeGate) UnavailableFor(_, _, _, _, zone, _ string) (catalog.Reason, bool) {
+func (g codeGate) UnavailableFor(_, _, _, _, _, zone, _ string) (catalog.Reason, bool) {
 	return g.reason, zone == g.zone
 }
 
@@ -285,6 +285,12 @@ func TestAvailabilityReasons(t *testing.T) {
 				return catalog.Options{ClassGate: codeGate{"zone-1", catalog.Reason{Code: catalog.ImageGap, Detail: "region-1"}}}
 			},
 			want: catalog.Reason{Code: catalog.ImageGap, Detail: "region-1"},
+		},
+		"NoImage": {
+			opts: func(*unavailable.Cache) catalog.Options {
+				return catalog.Options{ClassGate: codeGate{"zone-1", catalog.Reason{Code: catalog.NoImage, Detail: "arm64"}}}
+			},
+			want: catalog.Reason{Code: catalog.NoImage, Detail: "arm64"},
 		},
 		"RegionNotReady": {
 			opts: func(*unavailable.Cache) catalog.Options {
@@ -426,7 +432,7 @@ func (g *randomGate) Unavailable(vendor, ref, region, zone, ct string) (catalog.
 	return g.decide(strings.Join([]string{vendor, ref, region, zone, ct}, "/"), catalog.QuotaGate)
 }
 
-func (g *randomGate) UnavailableFor(class, vendor, ref, region, zone, ct string) (catalog.Reason, bool) {
+func (g *randomGate) UnavailableFor(class, vendor, ref, _, region, zone, ct string) (catalog.Reason, bool) {
 	return g.decide(strings.Join([]string{class, vendor, ref, region, zone, ct}, "/"), catalog.ImageGap)
 }
 

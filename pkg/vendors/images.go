@@ -25,6 +25,13 @@ const (
 	CodeImageBuildFailed = "ImageBuildFailed"
 )
 
+// CodeNoImage is the reason of an image status entry for an architecture that has no
+// image in the region and cannot get one: no source is configured and none can be
+// built or copied. It is a terminal answer, unlike an image that is missing for now
+// (not found, building, copying, failed): the offerings of that architecture are
+// unavailable with the catalog reason NoImage, and ImagesReady ignores the entry.
+const CodeNoImage = "NoImage"
+
 // IsImageVersionCode says whether an error code is one of the version check.
 func IsImageVersionCode(code string) bool {
 	return code == CodeImageVersionMismatch || code == CodeImageVersionUnknown

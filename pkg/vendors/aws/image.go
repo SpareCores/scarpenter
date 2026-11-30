@@ -334,6 +334,9 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 					st.Message = err.Error()
 					if code := vendors.CodeOf(err); vendors.IsImageVersionCode(code) || isCopyCode(code) {
 						st.Reason = code
+					} else if code == codeImageNotFound && use.IsDefault() && owner == "" && d.cfg.ImageCopies == nil {
+						// The release has no image here and no copy can make one.
+						st.Reason = vendors.CodeNoImage
 					}
 				default:
 					// Throttling, a timeout: the answer is unknown, and an unknown must

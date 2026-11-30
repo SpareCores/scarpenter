@@ -103,8 +103,9 @@ Rung 1 for amd64, rung 2 for arm64 ([ADR-021](../explanation/DECISIONS.md)).
   (plan 22), named `flatcar-<channel>-<major>-<minor>-<patch>-arm64`. That project does not exist
   yet (`SpareCoresImageProject` is empty): until it does, arm64 resolves only from
   `vendors.gcp.imageProject` or an `images` selector. Without either, `status.vendors.gcp.images`
-  lists amd64 only, so a NodeClass that names its regions can still be ready; an arm64 launch fails
-  with `ImageNotFound` and its offerings are unavailable (ADR-017: no silent fallback). With either,
+  has an arm64 entry per region that is not ready with the reason `NoImage`; it does not make
+  `ImagesReady` false, so a NodeClass that names its regions can still be ready, and the arm64
+  offerings are unavailable with the catalog reason `NoImage` (ADR-017: no silent fallback). With either,
   arm64 is reported, and a missing image makes `ImagesReady` false.
 - `vendors.gcp.imageProject` replaces the default project for both architectures (rung 3: images the
   user made, with the same name pattern).

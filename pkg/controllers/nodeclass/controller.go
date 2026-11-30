@@ -171,6 +171,7 @@ type Options struct {
 	Tailnet   TailnetOptions
 	ImageGate interface {
 		SetImageGaps(class, vendor string, gaps map[string]catalog.Code)
+		SetNoImage(class, vendor string, images []v1alpha1.ImageStatus)
 	}
 	// ImageCopies are the copy managers of the vendors with copies on (plan 29).
 	// On each signal of a manager the controller hands it the pinned releases
@@ -671,6 +672,7 @@ func (c *Controller) vendor(
 	}
 	if c.opts.ImageGate != nil && !kept {
 		c.opts.ImageGate.SetImageGaps(desired.Name, vendor, imageGaps(images))
+		c.opts.ImageGate.SetNoImage(desired.Name, vendor, images)
 	}
 	vs.Images = images
 	c.imageBuildEvents(desired, vendor, images)
@@ -915,6 +917,9 @@ func (c *Controller) images(
 		switch {
 		case img.Ready:
 			readyIn[img.Region] = true
+		case img.Reason == vendors.CodeNoImage:
+			// No image can exist for the architecture: the offerings of its types are
+			// unavailable (SetNoImage), it is no gap of the region.
 		case img.Reason == vendors.CodeImageCopyOnDemand:
 			onDemand = append(onDemand, name)
 		case img.Reason == vendors.CodeImageCopying:
@@ -947,7 +952,8 @@ func (c *Controller) images(
 	// counts as having an image when asking whether any region does.
 	noImageAnywhere := len(readyIn) == 0 && len(onDemand) == 0 && len(copying) == 0
 	blocks := func(img v1alpha1.ImageStatus) bool {
-		if img.Ready || img.Reason == vendors.CodeImageCopyOnDemand || img.Reason == vendors.CodeImageCopying {
+		if img.Ready || img.Reason == vendors.CodeNoImage || img.Reason == vendors.CodeImageCopyOnDemand ||
+			img.Reason == vendors.CodeImageCopying {
 			return false
 		}
 		return slices.Contains(named, img.Region) || noImageAnywhere
@@ -1032,7 +1038,7 @@ func imageGaps(images []v1alpha1.ImageStatus) map[string]catalog.Code {
 	for _, img := range images {
 		ready[img.Region] = ready[img.Region] || img.Ready
 		switch {
-		case img.Ready || img.Reason == vendors.CodeImageCopyOnDemand:
+		case img.Ready || img.Reason == vendors.CodeNoImage || img.Reason == vendors.CodeImageCopyOnDemand:
 		case img.Reason == vendors.CodeImageCopying:
 			pending[img.Region] = true
 		default:
