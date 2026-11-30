@@ -213,7 +213,43 @@ labels are set only once nodes boot the driver (above); until then they are
 
 The table covers the models; the CPU architecture is checked separately, so
 `T4G` (arm64) is never offered. Stable 4757.2.3 builds the branches 535, 550 and 570, no 580, so Blackwell is not
-offered on it. The same table on an alpha release that has 580 (4865.0.0):
+offered on it: Blackwell needs a Flatcar release that builds 580 (beta 4865.1.0 or later). The same table on
+beta 4865.1.0:
+
+<!-- nvidia-table:4865.1.0 -->
+| Model | Architecture | Driver | NVSwitch from |
+|---|---|---|---|
+| `A10` | Ampere | 580 (580.178.04, open) | - |
+| `A100` | Ampere | 580 (580.178.04, open) | 8 GPUs, with Fabric Manager |
+| `A10G` | Ampere | 580 (580.178.04, open) | - |
+| `A16` | Ampere | 580 (580.178.04, open) | - |
+| `A30` | Ampere | 580 (580.178.04, open) | - |
+| `A40` | Ampere | 580 (580.178.04, open) | - |
+| `B200` | Blackwell | 580 (580.178.04, open) | 8 GPUs, not offered (needs nvlsm) |
+| `B300` | Blackwell | 580 (580.178.04, open) | 8 GPUs, not offered (needs nvlsm) |
+| `GB200` | Blackwell | 580 (580.178.04, open) | - |
+| `GB300` | Blackwell | 580 (580.178.04, open) | - |
+| `H100` | Hopper | 580 (580.178.04, open) | 8 GPUs, with Fabric Manager |
+| `H200` | Hopper | 580 (580.178.04, open) | 8 GPUs, with Fabric Manager |
+| `K80` | Kepler | none | - |
+| `L20` | Ada | 580 (580.178.04, open) | - |
+| `L4` | Ada | 580 (580.178.04, open) | - |
+| `L40` | Ada | 580 (580.178.04, open) | - |
+| `L40S` | Ada | 580 (580.178.04, open) | - |
+| `M60` | Maxwell | 580 (580.178.04, proprietary) | - |
+| `P100` | Pascal | 580 (580.178.04, proprietary) | - |
+| `P4` | Pascal | 580 (580.178.04, proprietary) | - |
+| `P40` | Pascal | 580 (580.178.04, proprietary) | - |
+| `RTX 5000` | Turing | 580 (580.178.04, open) | - |
+| `RTX PRO 4500` | Blackwell | 580 (580.178.04, open) | - |
+| `RTX PRO 6000` | Blackwell | 580 (580.178.04, open) | - |
+| `T4` | Turing | 580 (580.178.04, open) | - |
+| `T4G` | Turing | 580 (580.178.04, open) | - |
+| `V100` | Volta | 580 (580.178.04, proprietary) | - |
+| `V100S` | Volta | 580 (580.178.04, proprietary) | - |
+<!-- /nvidia-table -->
+
+The alpha release 4865.0.0 builds the same 580 driver:
 
 <!-- nvidia-table:4865.0.0 -->
 | Model | Architecture | Driver | NVSwitch from |

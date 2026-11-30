@@ -421,6 +421,42 @@ func TestBlackwellIsOfferedOnAReleaseWith580(t *testing.T) {
 	}
 }
 
+// AWS g7 (RTX PRO 4500) and g7e (RTX PRO 6000) are offered on beta 4865.1.0 with 580-open and
+// dropped with GPUNoDriverBranch on the stable releases; the 8-GPU B200 and B300 are then
+// dropped as NVSwitch systems.
+func TestAWSBlackwellTypesNeedTheBeta(t *testing.T) {
+	g7 := []string{"aws.g7.2xlarge", "aws.g7.48xlarge", "aws.g7e.2xlarge", "aws.g7e.48xlarge"}
+	reg := prometheus.NewRegistry()
+	_, its := gpuCatalog(t, "4865.1.0", catalogtestFacts(t), reg, "aws")
+	for _, name := range g7 {
+		it := byName(its, name)
+		if it == nil {
+			t.Errorf("%s is not offered on 4865.1.0", name)
+			continue
+		}
+		if got := it.Requirements.Get(v1alpha1.LabelNVIDIADriverBranch).Any(); got != "580" {
+			t.Errorf("%s: branch = %q", name, got)
+		}
+		if got := it.Requirements.Get(v1alpha1.LabelNVIDIADriverFlavor).Any(); got != "open" {
+			t.Errorf("%s: flavour = %q", name, got)
+		}
+	}
+	for _, name := range []string{"aws.p6-b200.48xlarge", "aws.p6-b300.48xlarge"} {
+		if byName(its, name) != nil {
+			t.Errorf("%s is offered without nvlsm", name)
+		}
+	}
+	if got := droppedGauge(t, reg)["c/aws/GPUNVSwitch"]; got < 2 {
+		t.Errorf("GPUNVSwitch = %v, want at least 2", got)
+	}
+	_, its = gpuCatalog(t, "4757.2.3", catalogtestFacts(t), nil, "aws")
+	for _, name := range g7 {
+		if byName(its, name) != nil {
+			t.Errorf("%s is offered on 4757.2.3", name)
+		}
+	}
+}
+
 func TestAClassWithoutAKnownReleaseOffersNoGPUType(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	_, its := gpuCatalog(t, "1.0.0", catalogtestFacts(t), reg, "aws")

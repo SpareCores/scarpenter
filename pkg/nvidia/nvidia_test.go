@@ -18,6 +18,7 @@ import (
 const (
 	stable = "4757.2.3"
 	alpha  = "4865.0.0"
+	beta   = "4865.1.0"
 )
 
 var (
@@ -88,6 +89,23 @@ func TestAlphaOffers580ToEveryArchitecture(t *testing.T) {
 	}
 }
 
+// The AWS g7 (RTX PRO 4500) and g7e (RTX PRO 6000) types are Blackwell: dropped on every
+// stable release, 580-open on the beta.
+func TestBlackwellRTXProIs580OpenOnTheBetaAndDroppedOnStable(t *testing.T) {
+	for _, m := range []string{"RTX PRO 4500", "RTX PRO 6000"} {
+		for _, count := range []float64{1, 2, 4, 8} {
+			sel, reason := nvidia.Select(gpu(m, count), beta)
+			if reason != nvidia.Supported || sel.Branch != "580" || sel.Version != "580.178.04" ||
+				sel.Flavour != nvidia.Open || sel.Sysext != "nvidia-drivers-580-open" || sel.NVSwitch {
+				t.Errorf("%s x%v on %s: %+v, %q", m, count, beta, sel, reason)
+			}
+			if _, reason := nvidia.Select(gpu(m, count), stable); reason != nvidia.ReasonNoDriverBranch {
+				t.Errorf("%s x%v on %s: reason = %q, want GPUNoDriverBranch", m, count, stable, reason)
+			}
+		}
+	}
+}
+
 func TestKeplerNeedsTheBranch470WhichNoReleaseBuilds(t *testing.T) {
 	for _, r := range nvidia.Releases() {
 		if _, reason := nvidia.Select(gpu("K80", 1), r.Version); reason != nvidia.ReasonNoDriverBranch {
@@ -121,6 +139,7 @@ func TestDropReasons(t *testing.T) {
 		{"h200", gpu("H200", 8), stable, nvidia.Supported},
 		{"nvlink5 needs nvlsm", gpu("B200", 8), alpha, nvidia.ReasonNVSwitch},
 		{"b300 needs nvlsm", gpu("B300", 8), alpha, nvidia.ReasonNVSwitch},
+		{"b200 needs nvlsm on the beta", gpu("B200", 8), beta, nvidia.ReasonNVSwitch},
 		{"blackwell slice", gpu("B200", 4), alpha, nvidia.Supported},
 		{"4 of an nvswitch model", gpu("A100", 4), stable, nvidia.Supported},
 		{"8 volta is not nvswitch", gpu("V100", 8), stable, nvidia.Supported},
