@@ -148,7 +148,9 @@ func building(k buildKey, format string, args ...any) error {
 // location of the project where one can (Hetzner sells arm types only in some
 // locations, and a snapshot works in all of them). The location where the last
 // build failed is skipped when another one qualifies. False: none qualifies.
-func (d *Driver) buildLocation(ctx context.Context, arch string, regions []string, failedAt string) (string, bool, error) {
+func (d *Driver) buildLocation(
+	ctx context.Context, arch string, regions []string, failedAt string,
+) (string, bool, error) {
 	ha, _ := ImageArch(arch)
 	all, err := d.p.Regions(ctx)
 	if err != nil {
