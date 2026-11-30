@@ -122,9 +122,11 @@ cached for an hour, a missing image for five minutes.
 When the label lookup finds no snapshot for an architecture, the driver builds it (ADR-030), the way
 [`hcloud-upload-image`](https://github.com/apricote/hcloud-upload-image) does and with its library:
 
-1. A temporary server in the first location of the NodeClass (snapshots are project-global), with a temporary SSH
-   key, boots the rescue system. Its type is the one of the architecture with the **smallest disk** among those
-   launchable there, read from the live server type list (no pinned name): a snapshot takes the disk size of its
+1. A temporary server, with a temporary SSH key, boots the rescue system. Snapshots are project-global, so it is
+   built once per release and architecture, in the first location of the NodeClass where a server type of the
+   architecture is launchable (Hetzner sells arm types only in some locations), else in the first location of the
+   project where one is; with none, the build fails with that error. Its type is the one of the architecture with
+   the **smallest disk** among those launchable there, read from the live server type list (no pinned name): a snapshot takes the disk size of its
    build server and cannot boot on a type with a smaller disk. The snapshot carries the label
    `scarpenter.sparecores.com/image-disk=<GB>`. A snapshot whose disk is bigger than that smallest type's counts as
    missing, so it is rebuilt.

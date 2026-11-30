@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- hcloud: build each Flatcar snapshot in a location where a server type of its architecture can be launched, so arm64 images are built for NodeClasses whose first region (for example `ash`) has no arm types.
+
 ## 0.7.22 - 2026-11-30
 
 - Docs: explain why AWS g5g (GPU architecture) and g6f/gr6f (fractional GPUs) are not offered ([#146](https://github.com/SpareCores/scarpenter/pull/146)).
