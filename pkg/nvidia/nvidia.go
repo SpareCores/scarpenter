@@ -258,6 +258,28 @@ var releases = []Release{
 			"580.178.04": "c599d3418672fee3eb4cb0fa98009f946196b5a601e25bb3874005c53b2d348c",
 		},
 	},
+	{
+		// Beta, the first non-alpha release with 580 (the older branches are
+		// left out, as on the alpha). Blackwell needs it.
+		Version: "4865.1.0",
+		Branches: []Branch{
+			{
+				Number: 580, Version: "580.178.04",
+				Open: Build{
+					PayloadSHA256: "0a25efec4a1d86f6c78efcded85c2d4a426b5f2b3f9cda7b1e36cdf1c5509653",
+					RawSHA256:     "f15086cfeb940c47d1165eab8794d20c951a2bfbb604cc9480c582f2c7513dd0",
+				},
+				Proprietary: Build{
+					PayloadSHA256: "9755aca5cf7b5f754c0b5330c2cb5aab54c47fc5d1d4100393797e6337ae4ef4",
+					RawSHA256:     "f873ad1d38fe7acdc127b8ddb25aaab5f8216ce91d75374202be518088b73095",
+				},
+			},
+		},
+		RuntimeVersion: runtimeVersion, RuntimeSHA256: runtimeSHA256,
+		FabricManager: map[string]string{
+			"580.178.04": "c599d3418672fee3eb4cb0fa98009f946196b5a601e25bb3874005c53b2d348c",
+		},
+	},
 }
 
 // Releases returns the known releases, the pinned stable one first.

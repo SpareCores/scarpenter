@@ -83,6 +83,25 @@ convention) or a key of your own; if you want a narrower rule, set the list, for
 example `[{key: nvidia.com/gpu, operator: Exists}]`. A taint that is not in the
 list is your responsibility.
 
+## Driver branch and Flatcar release
+
+The driver is Flatcar's prebuilt sysext, so the NodeClass's Flatcar release decides which GPU
+types are offered. Stable 4757.2.x builds the branches 535, 550 and 570. Blackwell GPUs (RTX PRO
+4500 and 6000: AWS `g7` and `g7e`; B200, B300, GB200 and GB300) need the open kernel modules of
+branch 580, so they need a Flatcar release that builds 580: beta 4865.1.0 or later. On a stable
+release they are dropped with the reason `GPUNoDriverBranch`. For example:
+
+```yaml
+spec:
+  flatcar:
+    channel: beta
+    version: "4865.1.0"
+```
+
+The 8-GPU B200 and B300 systems (`p6-b200`, `p6-b300`) are dropped with `GPUNVSwitch` on every
+release (they need the NVLink subnet manager, which Flatcar does not ship). The
+[offerings reference](../reference/labels-and-offerings.md#gpu-types) has the table per release.
+
 ## Using another device plugin or the GPU operator
 
 Leave `nvidia.runtimeClass.create` at `false` and set `nvidia.devicePlugin.enabled=false`.
