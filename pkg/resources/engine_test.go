@@ -995,13 +995,16 @@ func TestNoImageGatesOneArchitectureOfARegion(t *testing.T) {
 		r, _ := e.engine.UnavailableFor("c", "aws", "", arch, region, "z", "on-demand")
 		return r
 	}
-	statuses := []v1alpha1.ImageStatus{
-		{Region: region1, Arch: "amd64", Ready: true},
-		{Region: region1, Arch: "arm64", Reason: vendors.CodeNoImage},
-		{Region: region2, Arch: "arm64", Reason: vendors.CodeImageBuilding}, // building does not gate
-		{Region: region2, Arch: "amd64", Reason: vendors.CodeImageBuildFailed},
+	seq := e.un.Sequence()
+	e.engine.SetNoImage("c", "aws", map[string][]string{region1: {"arm64"}})
+	if e.un.Sequence() == seq {
+		t.Error("the catalog's cache key did not change")
 	}
-	e.engine.SetNoImage("c", "aws", statuses)
+	seq = e.un.Sequence()
+	e.engine.SetNoImage("c", "aws", map[string][]string{region1: {"arm64"}})
+	if e.un.Sequence() != seq {
+		t.Error("an unchanged set bumped the sequence")
+	}
 	if got := why("arm64", region1); got != (catalog.Reason{Code: catalog.NoImage, Detail: "arm64"}) {
 		t.Errorf("arm64 in region1: %+v, want NoImage", got)
 	}
@@ -1013,13 +1016,19 @@ func TestNoImageGatesOneArchitectureOfARegion(t *testing.T) {
 	if _, down := e.engine.UnavailableFor("other", "aws", "", "arm64", region1, "z", "on-demand"); down {
 		t.Error("another class is gated")
 	}
-	// The image appears: the next report has it ready.
-	statuses[1] = v1alpha1.ImageStatus{Region: region1, Arch: "arm64", Ref: "ami-2", Ready: true}
-	e.engine.SetNoImage("c", "aws", statuses)
+	if _, down := e.engine.UnavailableFor("c", "gcp", "", "arm64", region1, "z", "on-demand"); down {
+		t.Error("another vendor is gated")
+	}
+	// The image appears: the next report no longer lists it.
+	seq = e.un.Sequence()
+	e.engine.SetNoImage("c", "aws", nil)
 	if got := why("arm64", region1); got != (catalog.Reason{}) {
 		t.Errorf("arm64 once the image exists: %+v, want available", got)
 	}
-	e.engine.SetNoImage("c", "aws", []v1alpha1.ImageStatus{{Region: region1, Arch: "arm64", Reason: vendors.CodeNoImage}})
+	if e.un.Sequence() == seq {
+		t.Error("clearing did not change the catalog's cache key")
+	}
+	e.engine.SetNoImage("c", "aws", map[string][]string{region1: {"arm64"}})
 	e.engine.ForgetClass("c")
 	if got := why("arm64", region1); got != (catalog.Reason{}) {
 		t.Errorf("a forgotten class still gates: %+v", got)

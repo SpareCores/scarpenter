@@ -733,15 +733,15 @@ func (e *Engine) SetImageGaps(class, vendor string, gaps map[string]catalog.Code
 	}
 }
 
-// SetNoImage records the regions and architectures of the class and vendor whose
-// image status says no image can exist (reason vendors.CodeNoImage); the
-// offerings of types of that architecture there are unavailable with
-// catalog.NoImage. Other entries are ignored. An empty list clears them.
-func (e *Engine) SetNoImage(class, vendor string, images []v1alpha1.ImageStatus) {
+// SetNoImage records the architectures per region of the class and vendor that
+// have no boot image and cannot get one (the NodeClass controller reads that from
+// the image status); the offerings of types of that architecture there are
+// unavailable with catalog.NoImage. A nil or empty map clears them.
+func (e *Engine) SetNoImage(class, vendor string, noImage map[string][]string) {
 	want := map[archKey]bool{}
-	for _, img := range images {
-		if !img.Ready && img.Reason == vendors.CodeNoImage {
-			want[archKey{class, vendor, img.Region, img.Arch}] = true
+	for region, arches := range noImage {
+		for _, arch := range arches {
+			want[archKey{class, vendor, region, arch}] = true
 		}
 	}
 	e.mu.Lock()

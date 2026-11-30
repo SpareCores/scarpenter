@@ -42,7 +42,8 @@ temporary server ([details](../reference/hcloud-driver.md#building-the-snapshot)
 
 To make them yourself instead, set `vendors.hcloud.buildImages: false` in the chart and use
 the community tool [`hcloud-upload-image`](https://github.com/apricote/hcloud-upload-image),
-which does the same:
+which does the same. Until a snapshot exists for an architecture, the types of that architecture are
+unavailable with the reason `NoImage` (`ImagesReady` is not affected):
 
 ```sh
 export HCLOUD_TOKEN=...   # a read-write token of the project

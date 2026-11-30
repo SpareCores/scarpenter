@@ -226,3 +226,22 @@ func TestImageNames(t *testing.T) {
 		}
 	}
 }
+
+// A selector that lists IDs per region cannot be built for region "": arm64 is
+// still resolved per region, never reported NoImage.
+func TestReportImagesKeepsArm64WhenTheSelectorNeedsARegion(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	nc := &v1alpha1.SCNodeClass{}
+	nc.Name = "class"
+	nc.Spec.Flatcar.Version = "4757.2.3"
+	nc.Spec.Vendors.GCP = &gcpapi.Settings{Regions: []string{testRegion}}
+	nc.Spec.Vendors.GCP.Resources = &gcpapi.Resources{Images: &common.Resource{Use: &common.ResourceUse{
+		IDs: map[string]common.IDList{testRegion: {"projects/kinvolk-public/global/images/flatcar-stable-4757-2-3"}}}}}
+	got, err := e.d.ReportImages(t.Context(), nc)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("report = %+v, %v", got, err)
+	}
+	if got[1].Arch != "arm64" || got[1].Reason == vendors.CodeNoImage {
+		t.Errorf("arm64 with a selector: %+v", got[1])
+	}
+}

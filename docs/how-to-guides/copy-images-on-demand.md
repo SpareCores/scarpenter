@@ -35,8 +35,8 @@ their drivers land.
 ## AWS
 
 Flatcar publishes no AMI in some regions (for example `ap-northeast-3`, `ap-south-2`, `eu-south-2`, as of
-2026-11-23); without copies a NodeClass reports them as `ImagesPartial` and their offerings are unavailable
-(`ImageGap`), although some of them have the cheapest spot prices.
+2026-11-23); without copies a NodeClass without `imageOwner` and images selector reports their images
+with the reason `NoImage` and their offerings are unavailable (`NoImage`), although some of them have the cheapest spot prices.
 
 ### 1. Add the permissions
 

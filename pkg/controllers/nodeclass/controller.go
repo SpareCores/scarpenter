@@ -171,7 +171,7 @@ type Options struct {
 	Tailnet   TailnetOptions
 	ImageGate interface {
 		SetImageGaps(class, vendor string, gaps map[string]catalog.Code)
-		SetNoImage(class, vendor string, images []v1alpha1.ImageStatus)
+		SetNoImage(class, vendor string, noImage map[string][]string)
 	}
 	// ImageCopies are the copy managers of the vendors with copies on (plan 29).
 	// On each signal of a manager the controller hands it the pinned releases
@@ -670,9 +670,12 @@ func (c *Controller) vendor(
 			}
 		}
 	}
-	if c.opts.ImageGate != nil && !kept {
-		c.opts.ImageGate.SetImageGaps(desired.Name, vendor, imageGaps(images))
-		c.opts.ImageGate.SetNoImage(desired.Name, vendor, images)
+	if c.opts.ImageGate != nil {
+		if !kept {
+			c.opts.ImageGate.SetImageGaps(desired.Name, vendor, imageGaps(images))
+		}
+		// Also from the kept images: after a restart the last verdict still gates.
+		c.opts.ImageGate.SetNoImage(desired.Name, vendor, noImageArches(images))
 	}
 	vs.Images = images
 	c.imageBuildEvents(desired, vendor, images)
@@ -910,7 +913,7 @@ func (c *Controller) images(
 	}
 	// An image the copy manager will make (on demand) or is making is not a gap:
 	// it never makes ImagesReady False, not even in a region the NodeClass names.
-	var notReady, onDemand, copying []string
+	var notReady, onDemand, copying, noImage []string
 	readyIn := map[string]bool{}
 	for _, img := range images {
 		name := fmt.Sprintf("%s/%s", img.Region, img.Arch)
@@ -920,6 +923,7 @@ func (c *Controller) images(
 		case img.Reason == vendors.CodeNoImage:
 			// No image can exist for the architecture: the offerings of its types are
 			// unavailable (SetNoImage), it is no gap of the region.
+			noImage = append(noImage, name)
 		case img.Reason == vendors.CodeImageCopyOnDemand:
 			onDemand = append(onDemand, name)
 		case img.Reason == vendors.CodeImageCopying:
@@ -929,9 +933,18 @@ func (c *Controller) images(
 		}
 	}
 	slices.Sort(notReady)
+	slices.Sort(noImage)
+	noImageNote := ""
+	if len(noImage) > 0 {
+		noImageNote = "no image can exist for " + strings.Join(noImage, ", ") + "; their offerings are unavailable"
+	}
 	if len(notReady) == 0 {
 		reason, msg = copyReason(onDemand, copying)
-		return images, true, reason, msg
+		if reason == ReasonReady && len(readyIn) == 0 && len(noImage) > 0 {
+			// Nothing is ready anywhere: not "Ready", although NoImage is no fault.
+			reason = ReasonImagesPartial
+		}
+		return images, true, reason, trim(strings.Trim(msg+"; "+noImageNote, "; "))
 	}
 	// An image that is not the pinned release (it says another version, or none)
 	// is a fault of what the NodeClass named, not a gap of the vendor: the images
@@ -967,8 +980,12 @@ func (c *Controller) images(
 		}
 		return images, false, ReasonImagesNotReady, trim(gap)
 	}
-	return images, true, ReasonImagesPartial, trim("no usable image for " + strings.Join(notReady, ", ") +
-		"; the offerings of those regions are unavailable" + copyNote(onDemand, copying))
+	partial := "no usable image for " + strings.Join(notReady, ", ") +
+		"; the offerings of those regions are unavailable" + copyNote(onDemand, copying)
+	if noImageNote != "" {
+		partial += "; " + noImageNote
+	}
+	return images, true, ReasonImagesPartial, trim(partial)
 }
 
 // copyReason is the reason and message of ImagesReady=True when no image is
@@ -1056,6 +1073,18 @@ func imageGaps(images []v1alpha1.ImageStatus) map[string]catalog.Code {
 		}
 	}
 	return gaps
+}
+
+// noImageArches returns, per region, the architectures whose entry says no image
+// can exist (vendors.CodeNoImage): their offerings are unavailable.
+func noImageArches(images []v1alpha1.ImageStatus) map[string][]string {
+	out := map[string][]string{}
+	for _, img := range images {
+		if !img.Ready && img.Reason == vendors.CodeNoImage {
+			out[img.Region] = append(out[img.Region], img.Arch)
+		}
+	}
+	return out
 }
 
 // project is the part of the status this controller owns, for the comparison

@@ -700,8 +700,8 @@ func TestImageBuildsAreConditionsAndEvents(t *testing.T) {
 type gateRecorder struct {
 	mu   sync.Mutex
 	gaps map[string]map[string]catalog.Code
-	// noImage is the image status the gate was last told, per class and vendor.
-	noImage map[string][]v1alpha1.ImageStatus
+	// noImage is what the gate was last told, per class and vendor.
+	noImage map[string]map[string][]string
 }
 
 func (g *gateRecorder) SetImageGaps(class, vendor string, gaps map[string]catalog.Code) {
@@ -1399,11 +1399,11 @@ func TestARetryingRegionKeepsTheVendorReady(t *testing.T) {
 	}
 }
 
-func (g *gateRecorder) SetNoImage(class, vendor string, images []v1alpha1.ImageStatus) {
+func (g *gateRecorder) SetNoImage(class, vendor string, noImage map[string][]string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.noImage == nil {
-		g.noImage = map[string][]v1alpha1.ImageStatus{}
+		g.noImage = map[string]map[string][]string{}
 	}
-	g.noImage[class+"/"+vendor] = images
+	g.noImage[class+"/"+vendor] = noImage
 }

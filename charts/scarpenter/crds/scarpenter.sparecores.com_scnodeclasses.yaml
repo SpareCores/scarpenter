@@ -16703,7 +16703,10 @@ spec:
                               ImageVersionMismatch (it is another Flatcar release than the pinned one),
                               ImageVersionUnknown (it does not say which) or a driver's own reason (for
                               example MarketplaceTermsNotAccepted). It becomes the reason of the
-                              ImagesReady condition.
+                              ImagesReady condition. The reason NoImage is different: no image of this
+                              architecture can exist or be built in the region (for example GCE arm64
+                              without an image source). The offerings of its types are unavailable,
+                              and ImagesReady ignores the entry.
                             type: string
                           ref:
                             description: ref is the vendor's image reference (for
