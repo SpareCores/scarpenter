@@ -339,17 +339,19 @@ type RegionSetter interface {
 
 // ImageOwnerGetter is implemented by the vendor blocks that name the account that
 // owns the boot images (AWS imageOwner); empty means the vendor's official owner.
+// The owner is asked for one architecture ("amd64" or "arm64"); a vendor with one
+// owner for both ignores it.
 // +kubebuilder:object:generate=false
 type ImageOwnerGetter interface {
-	GetImageOwner() string
+	GetImageOwner(arch string) string
 }
 
-// ImageOwner returns the image owner the vendor's block names ("" for the
-// vendor's official one).
-func (v VendorBlocks) ImageOwner(vendor string) string {
+// ImageOwner returns the image owner the vendor's block names for the
+// architecture ("" for the vendor's official one).
+func (v VendorBlocks) ImageOwner(vendor, arch string) string {
 	if block, ok := v.Get(vendor); ok {
 		if g, ok := block.(ImageOwnerGetter); ok {
-			return g.GetImageOwner()
+			return g.GetImageOwner(arch)
 		}
 	}
 	return ""

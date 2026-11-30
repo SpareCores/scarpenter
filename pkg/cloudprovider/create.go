@@ -887,7 +887,7 @@ func (c *CloudProvider) image(
 		channel = selector.DefaultChannel // the CRD defaults it; an object built in code may not
 	}
 	key := imageKey{
-		vendor, region, arch, channel, nc.Spec.Flatcar.Version, nc.Spec.Vendors.ImageOwner(vendor), string(enc),
+		vendor, region, arch, channel, nc.Spec.Flatcar.Version, nc.Spec.Vendors.ImageOwner(vendor, arch), string(enc),
 	}
 	now := c.opts.Clock.Now()
 	c.imageMu.Lock()

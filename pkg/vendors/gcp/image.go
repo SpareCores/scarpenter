@@ -129,8 +129,8 @@ func (d *Driver) imageUse(req vendors.ImageRequest) (use vendors.UseRef, err err
 }
 
 // owners are the projects a selector without ids lists: match.owner (self is the
-// controller's project), else the block's imageProject, else the controller's
-// project (the user's own images; the public project is reachable by name only).
+// controller's project), else the imageProjects entry of the architecture, else
+// imageProject, else the controller's project (the user's own images; the public project is reachable by name only).
 func (d *Driver) owners(use vendors.UseRef, owner string) []string {
 	var out []string
 	switch {
@@ -245,7 +245,7 @@ func (d *Driver) defaultImage(ctx context.Context, api ComputeAPI, req vendors.I
 	if project == "" {
 		return nil, "", vendors.NewError(vendors.NotFound, codeImageNotFound, fmt.Errorf(
 			"there is no %s Flatcar image for GCE: Flatcar publishes none and the Spare Cores image project is not "+
-				"configured; set vendors.gcp.imageProject or resources.images.use", req.Arch))
+				"configured; set vendors.gcp.imageProjects, vendors.gcp.imageProject or resources.images.use", req.Arch))
 	}
 	name := imageName(req.Channel, req.Version, req.Arch)
 	im, err := api.GetImage(ctx, &computepb.GetImageRequest{Project: project, Image: name})
@@ -505,14 +505,14 @@ const reportParallel = 8
 // serves every region unless the selector names region keys; resolutions are
 // cached for an hour. A region or architecture without an image is reported not
 // ready with the reason; it does not fail the report. arm64 is NoImage unless
-// the NodeClass has a source for it (imageProject or an images selector) or Spare
-// Cores publishes one: Flatcar publishes no GCE arm64 image, so the entry never
-// makes ImagesReady false, and the offerings of arm64 types are unavailable.
+// the NodeClass has a source for it (imageProjects.arm64, imageProject or an images
+// selector) or Spare Cores publishes one: Flatcar publishes no GCE arm64 image, so
+// the entry never makes ImagesReady false, and the offerings of arm64 types are
+// unavailable.
 func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]v1alpha1.ImageStatus, error) {
 	var regions []string
-	var owner string
 	if b := nc.Spec.Vendors.GCP; b != nil {
-		regions, owner = b.Regions, b.ImageProject
+		regions = b.Regions
 	}
 	if len(regions) == 0 {
 		all, err := d.Regions(ctx)
@@ -536,7 +536,7 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 	)
 	arches := []string{archAMD64, archARM64}
 	_, given, err := selector.ImageUse(nc, d, "", archARM64)
-	noARM := err == nil && !given && owner == "" && SpareCoresImageProject == ""
+	noARM := err == nil && !given && nc.Spec.Vendors.ImageOwner(Vendor, archARM64) == "" && SpareCoresImageProject == ""
 	for _, region := range regions {
 		for _, arch := range arches {
 			if noARM && arch == archARM64 {
@@ -544,7 +544,7 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 				mu.Lock()
 				out = append(out, v1alpha1.ImageStatus{
 					Region: region, Arch: arch, Reason: vendors.CodeNoImage,
-					Message: "no arm64 image source: set imageProject or an images selector",
+					Message: "no arm64 image source: set imageProjects.arm64, imageProject or an images selector",
 				})
 				mu.Unlock()
 				continue
@@ -558,7 +558,8 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 				var img *vendors.Image
 				if err == nil {
 					img, err = d.ResolveImage(ctx, vendors.ImageRequest{
-						Region: region, Arch: arch, Channel: channel, Version: nc.Spec.Flatcar.Version, Owner: owner, Use: use,
+						Region: region, Arch: arch, Channel: channel, Version: nc.Spec.Flatcar.Version,
+						Owner: nc.Spec.Vendors.ImageOwner(Vendor, arch), Use: use,
 					})
 				}
 				mu.Lock()

@@ -265,6 +265,14 @@ func (d *Driver) validateBlock(b *gcpapi.Settings) []error {
 	if b.ImageProject != "" && !projectPattern.MatchString(b.ImageProject) {
 		errs = append(errs, fmt.Errorf("vendors.gcp.imageProject: %q is not a project ID", b.ImageProject))
 	}
+	if p := b.ImageProjects; p != nil {
+		if !projectPattern.MatchString(p.AMD64) {
+			errs = append(errs, fmt.Errorf("vendors.gcp.imageProjects.amd64: %q is not a project ID", p.AMD64))
+		}
+		if !projectPattern.MatchString(p.ARM64) {
+			errs = append(errs, fmt.Errorf("vendors.gcp.imageProjects.arm64: %q is not a project ID", p.ARM64))
+		}
+	}
 	if b.ServiceAccount != "" && !serviceAcctRe.MatchString(b.ServiceAccount) {
 		errs = append(errs, fmt.Errorf("vendors.gcp.serviceAccount: %q is not a service account e-mail", b.ServiceAccount))
 	}

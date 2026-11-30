@@ -315,7 +315,7 @@ func (s *Settings) SetRegions(regions []string) { s.Regions = regions }
 
 // GetImageOwner returns the account that owns the Flatcar images ("" means the
 // account of the credentials).
-func (s *Settings) GetImageOwner() string {
+func (s *Settings) GetImageOwner(_ string) string {
 	if s == nil {
 		return ""
 	}

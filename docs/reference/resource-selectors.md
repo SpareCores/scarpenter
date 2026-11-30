@@ -157,7 +157,7 @@ pinned channel and version, which must equal the image's labels or name
 ([ADR-017](../explanation/DECISIONS.md#adr-017-never-degrade-an-option-silently-accepted-2026-11-05),
 [ADR-021](../explanation/DECISIONS.md#adr-021-flatcar-images-the-image-ladder-accepted-2026-11-10)).
 `select` applies to what is left. An image with the wrong version is not ready; it is never
-booted. `owner` for images defaults to the block's owner field (`imageOwner`, `imageProject`),
+booted. `owner` for images defaults to the block's owner field (`imageOwner`, `imageProject`, `imageProjects`),
 never to "every image the account can see": that would let a stranger's image of the same name win. A
 selector that names `ids` is exact and needs no owner (the version check still applies).
 
@@ -405,7 +405,7 @@ applies every other field client-side. Reference: `https://docs.cloud.google.com
 | `name` | `name = x`; a glob lists and matches client-side; a name without wildcard is also looked up with `images.get` | server+client |
 | `tags` | `labels.<k> = v` ; `labels.<k>:*` for `"*"` | server |
 | `match.architecture` | `architecture` (`X86_64` / `ARM64`), also the request's own architecture | client |
-| `match.owner` | the project listed (`self` is the controller's project; without it `imageProject`, else the controller's project: the public project is reachable by name only; other public projects need list rights) | server (one list per project) |
+| `match.owner` | the project listed (`self` is the controller's project; without it the `imageProjects` entry of the architecture, else `imageProject`, else the controller's project: the public project is reachable by name only; other public projects need list rights) | server (one list per project) |
 | `match.state` | `status` (`READY`, `PENDING`, `FAILED`) | client |
 | `match.includeDeprecated` | `deprecated.state` (`ACTIVE`, `DEPRECATED`, `OBSOLETE`, `DELETED`); how an image with no `deprecated` object compares is unverified | client |
 | `match.description` | `description` | client |

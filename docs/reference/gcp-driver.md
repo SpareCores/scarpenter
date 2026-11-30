@@ -102,13 +102,17 @@ Rung 1 for amd64, rung 2 for arm64 ([ADR-021](../explanation/DECISIONS.md)).
 - **arm64**: Flatcar publishes no GCE arm64 image. Spare Cores publishes them from its own project
   (plan 22), named `flatcar-<channel>-<major>-<minor>-<patch>-arm64`. That project does not exist
   yet (`SpareCoresImageProject` is empty): until it does, arm64 resolves only from
-  `vendors.gcp.imageProject` or an `images` selector. Without either, `status.vendors.gcp.images`
-  has an arm64 entry per region that is not ready with the reason `NoImage`; it does not make
-  `ImagesReady` false, so a NodeClass that names its regions can still be ready, and the arm64
-  offerings are unavailable with the catalog reason `NoImage` (ADR-017: no silent fallback). With either,
+  `vendors.gcp.imageProjects.arm64`, `vendors.gcp.imageProject` or an `images` selector. Without any,
+  `status.vendors.gcp.images` has an arm64 entry per region that is not ready with the reason `NoImage`;
+  it does not make `ImagesReady` false, so a NodeClass that names its regions can still be ready, and the
+  arm64 offerings are unavailable with the catalog reason `NoImage` (ADR-017: no silent fallback). With any,
   arm64 is reported, and a missing image makes `ImagesReady` false.
 - `vendors.gcp.imageProject` replaces the default project for both architectures (rung 3: images the
-  user made, with the same name pattern).
+  user made, with the same name pattern). `vendors.gcp.imageProjects` does it per architecture (keys
+  `amd64` and `arm64`): an entry wins over `imageProject` for its architecture, an architecture
+  without one keeps `imageProject`, else the default. For example, `imageProjects: {arm64: my-images}`
+  boots arm64 from `my-images` and amd64 from `kinvolk-public`. `imageProjects` is a field of the
+  NodeClass block, not a chart value.
 - **Global**: an image serves every region; `ReportImages` resolves per region only because a
   selector may name region keys.
 - **The release check**: the image says its release by its name (the pattern above) or by the labels
@@ -118,8 +122,8 @@ Rung 1 for amd64, rung 2 for arm64 ([ADR-021](../explanation/DECISIONS.md)).
   and images that are not `READY` are not found; `DEPRECATED` ones are (old pinned releases stay).
 - **The `images` kind** ([selectors](resource-selectors.md#gcp)): `ids` and an exact `name` are read
   with `images.get`, `filters: family` with `images.getFromFamily`, everything else (`tags` as labels,
-  a glob `name`, `match`, `expression`) is listed in the owner projects (`match.owner`, else
-  `imageProject`, else the controller's project: the public project is reachable by name only) with
+  a glob `name`, `match`, `expression`) is listed in the owner projects (`match.owner`, else the
+  `imageProjects` entry of the architecture, else `imageProject`, else the controller's project: the public project is reachable by name only) with
   the filter Compute can evaluate and finished by the shared matcher.
 - **Guest OS features** (`GVNIC`, `UEFI_COMPATIBLE`) of `kinvolk-public`'s images are **unverified**:
   the C3, C4 and later series need `GVNIC`; if the images lack it the options are `Supported` removing
@@ -201,9 +205,9 @@ error (`Unsupported`).
 | `storage.localStorage` | `policy` (`ignore`, `mount`, `raid0`), `mountPath`: the local SSDs of types that bundle them |
 | placement profile | `resourcePolicy: {groupPlacement: {collocation: COLLOCATED}}` (compact), `{spread: {availabilityDomainCount}}` or `{use: {name}}` |
 | network profile | `nicType: GVNIC \| VIRTIO_NET`, `tier1: true` |
-| block | `regions`, `project`, `imageProject`, `serviceAccount`, `nestedVirtualization`, `metadata`, `networking`, `resources` |
+| block | `regions`, `project`, `imageProject`, `imageProjects`, `serviceAccount`, `nestedVirtualization`, `metadata`, `networking`, `resources` |
 
-- **Validation** (`ValidateNodeClass`): regions, the project (equals the controller's), the image project,
+- **Validation** (`ValidateNodeClass`): regions, the project (equals the controller's), the image projects,
   the service account e-mail, reserved metadata keys (`user-data`, `ssh-keys`, `enable-oslogin`,
   `block-project-ssh-keys`), tags (label charset, no `scarpenter-` prefix, at most 40), the shape of
   resource references, and disk sizes, IOPS and throughput against the disk table (`pd-balanced` and

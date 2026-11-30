@@ -157,7 +157,8 @@ func PinnedReleases(ctx context.Context, r client.Reader, vendor string) ([]Pin,
 	for i := range list.Items {
 		nc := &list.Items[i]
 		regions, ok := nc.Spec.Vendors.Regions(vendor)
-		if !ok || nc.Spec.Vendors.ImageOwner(vendor) != "" {
+		// "" is the owner that applies to every architecture.
+		if !ok || nc.Spec.Vendors.ImageOwner(vendor, "") != "" {
 			continue
 		}
 		if cfgs, err := options.ResourceConfig(nc, vendor); err != nil || cfgs[string(selector.ImagesKind)].Use != nil {

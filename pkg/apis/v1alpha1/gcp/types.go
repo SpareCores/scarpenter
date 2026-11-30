@@ -29,10 +29,16 @@ type Settings struct {
 	Project string `json:"project,omitempty"`
 
 	// imageProject is the project that owns the Flatcar images. Empty means the
-	// public Flatcar project (amd64) and the Spare Cores project (arm64).
+	// public Flatcar project (amd64); arm64 has no default unless one is set.
 	// +kubebuilder:validation:Pattern=`^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`
 	// +optional
 	ImageProject string `json:"imageProject,omitempty"`
+
+	// imageProjects is the image project per architecture. An entry wins over
+	// imageProject for its architecture; an architecture without one keeps
+	// imageProject, else the default project.
+	// +optional
+	ImageProjects *ImageProjects `json:"imageProjects,omitempty"`
 
 	// storage overrides the built-in storage defaults (pd-balanced, 64 GiB root
 	// disk; Hyperdisk for the series that boot only from it; no extra disks).
@@ -333,11 +339,34 @@ func (s *Settings) GetRegions() []string {
 // SetRegions replaces the region allow-list.
 func (s *Settings) SetRegions(regions []string) { s.Regions = regions }
 
-// GetImageOwner returns the project that owns the Flatcar images ("" means the
-// defaults: the public Flatcar project, and the Spare Cores project for arm64).
-func (s *Settings) GetImageOwner() string {
+// ImageProjects names the project that owns the Flatcar images of each
+// architecture; empty is unset.
+type ImageProjects struct {
+	// amd64 is the project of the amd64 images.
+	// +kubebuilder:validation:Pattern=`^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`
+	// +optional
+	AMD64 string `json:"amd64,omitempty"`
+
+	// arm64 is the project of the arm64 images.
+	// +kubebuilder:validation:Pattern=`^([a-z][-a-z0-9.:]{4,61}[a-z0-9])?$`
+	// +optional
+	ARM64 string `json:"arm64,omitempty"`
+}
+
+// GetImageOwner returns the project that owns the Flatcar images of the
+// architecture: its imageProjects entry, else imageProject ("" means the
+// defaults: the public Flatcar project for amd64, none for arm64).
+func (s *Settings) GetImageOwner(arch string) string {
 	if s == nil {
 		return ""
+	}
+	if p := s.ImageProjects; p != nil {
+		switch {
+		case arch == "amd64" && p.AMD64 != "":
+			return p.AMD64
+		case arch == "arm64" && p.ARM64 != "":
+			return p.ARM64
+		}
 	}
 	return s.ImageProject
 }
