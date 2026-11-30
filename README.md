@@ -5,6 +5,8 @@ launches **any instance type of any supported vendor** into **any conformant
 Kubernetes cluster**, picking the cheapest matching offering from the
 [Spare Cores](https://sparecores.com) catalog.
 
+<p align="center"><img src="docs/images/scarpenter.png" alt="SCarpenter" width="600"></p>
+
 - **No extra infrastructure.** One Deployment in your cluster. It needs the
   Spare Cores Keeper API (the public one takes an API key) and statically
   published artifacts (Flatcar images, Flatcar sysexts, SCarpenter's own image
