@@ -195,7 +195,7 @@ queued with the manager's backoff; every other code, among them `UnauthorizedOpe
 
 | Field | Value |
 |---|---|
-| `ClientToken` | the SHA-256 (64 hex characters) of the NodeClaim's UID (the idempotency key), region, zone, type, capacity type, image, subnet, security groups, placement group and the IPv6 setting; see Idempotency below |
+| `ClientToken` | the SHA-256 (64 hex characters) of the NodeClaim's UID (the idempotency key) and the whole request without user-data; see Idempotency below |
 | `ImageId`, `InstanceType` | the resolved image, the type's `api_reference` |
 | `NetworkInterfaces[0]` | device 0, the chosen subnet, the security groups, `AssociatePublicIpAddress` from `networking.publicIPv4` (default true), `Ipv6AddressCount=1` for `publicIPv6` (never on a type without IPv6, see IPv6 below), ENA Express from a network profile, delete on termination |
 | `BlockDeviceMappings` | the root volume under the image's root device name, then the data volumes as `/dev/sdf`, `/dev/sdg`, ...; all `DeleteOnTermination` |
@@ -217,16 +217,22 @@ use and are never set).
   only with the cluster tag); EC2 refuses tags on the request of an on-demand launch,
   so only spot launches carry them.
 - **Idempotency.** One instance per NodeClaim: before each launch the driver looks up
-  the NodeClaim's instance in the region by its `nodeclaim` tag (not terminated) and
-  returns it, so an earlier attempt whose answer was lost, in whatever zone, type or
-  capacity type, is not launched twice. The `ClientToken` is derived from the
-  NodeClaim's UID and every parameter that differs between attempts (region, zone,
-  type, capacity type, image, subnet, security groups, placement group, IPv6); the
-  user-data is left out, because it changes at every attempt. A retry of the identical
-  request therefore replays (EC2 answers it), and a request for another offering never
-  reuses a token. `IdempotentParameterMismatch` on `RunInstances` is not expected; if
-  EC2 still answers it, the offering is `InvalidOffering` (the token is spent for it)
-  and the next candidate has its own token. A failed create leaves the token unused.
+  the NodeClaim's instance in the region by its `cluster` and `nodeclaim` tags (not
+  terminated) and returns it, so an earlier attempt whose answer was lost, in whatever
+  zone, type or capacity type, is not launched twice. The `ClientToken` is the SHA-256
+  (64 hex characters) of the NodeClaim's UID and the whole `RunInstances` request, without
+  its user-data and its token: a request that differs in anything else (zone, subnet,
+  type, capacity type, image, tags, ...) never reuses a token, and an identical retry
+  replays (EC2 answers it). The user-data is left out because its rendering can change
+  between two Creates of a NodeClaim, and such a retry must still return the instance
+  the first one created. EC2 keeps the token of a failed launch too, so a retry that
+  differs only in the user-data meets `IdempotentParameterMismatch`: the driver looks the
+  NodeClaim's instance up again and returns it, else repeats the call once with a salted
+  token; a second mismatch is `Retryable` and marks no offering.
+  - **Residual risk.** The tag lookup is eventually consistent. If an earlier attempt
+    created an instance in another offering and it is not indexed yet when the next
+    candidate is tried, a second instance can be launched. The engine does not retry the
+    earlier offering first (the window is the few seconds EC2 needs to index tags).
 - **States.** `pending` is `pending`; `running` is `running`; `shutting-down`,
   `stopping` and `stopped` are `terminating`; `terminated` is `terminated`. A
   stopped instance is not coming back and its volumes keep costing, so it is
@@ -414,9 +420,11 @@ Deletion order: placement groups, run groups, NodeClass groups, then the network
   requirement, never dropped silently: a type whose `NetworkInfo.Ipv6Supported` is false
   (m3 and some other old generations) is not offered for such a NodeClass (the catalog
   drops it as `NotLaunchable`, detail "publicIPv6 needs IPv6 addresses, which <type> does
-  not support"), and the launch of one is refused before the call (`Unsupported`, every
-  zone and capacity type). EC2's own answer, `UnsupportedOperation` with "IPv6 addresses
-  are not supported on <type>", maps the same way. A type without the field is taken to
+  not support"), and the launch of one is refused before the call (`InvalidOffering`, for this NodeClass
+  alone, as other NodeClasses may not ask for IPv6). EC2's own answer, `UnsupportedOperation`
+  with "IPv6 addresses are not supported on <type>", is the same error, and the type
+  table learns it (the epoch of the node options changes), so the next catalog build drops
+  the type for the NodeClasses with `publicIPv6`. A type without the field is taken to
   support IPv6; until the type facts are read it is offered.
   - The **managed network** has IPv6: an Amazon-provided `/56` on the VPC, a `/64` per
     subnet (the index of the subnet's `/20`, so a zone added later gets its own),
@@ -532,8 +540,8 @@ checked against a second, independent copy.
 | Class | EC2 codes |
 |---|---|
 | `InsufficientCapacity` | `InsufficientInstanceCapacity`, `InsufficientHostCapacity`, `InsufficientReservedInstanceCapacity`, `InsufficientReservedInstancesCapacity`, `InsufficientCapacityOnHost`, `InsufficientCapacity`, `SpotMaxPriceTooLow`, `UnfulfillableCapacity`, `ReservationCapacityExceeded`, `InsufficientAddressCapacity`, `InsufficientVolumeCapacity` |
-| `Unsupported` | `Unsupported`; `InvalidParameterCombination` naming the type and the zone; `UnsupportedOperation` saying IPv6 addresses are not supported on the type (scope: every zone, both capacity types) |
-| `InvalidOffering` | `UnsupportedOperation` (the type is not supported by the AMI); `IdempotentParameterMismatch` on `RunInstances` |
+| `Unsupported` | `Unsupported`; `InvalidParameterCombination` naming the type and the zone |
+| `InvalidOffering` | `UnsupportedOperation` (the type is not supported by the AMI); `UnsupportedOperation` saying IPv6 addresses are not supported on the type (for the NodeClass alone) |
 | `QuotaExceeded` | `ConcurrentSnapshotLimitExceeded` (pending snapshots of one volume), `VcpuLimitExceeded`, `MaxSpotInstanceCountExceeded`, `InstanceLimitExceeded`, `PendingVerification`, `VolumeLimitExceeded`, `MaxIOPSLimitExceeded`, `ResourceLimitExceeded`, `NetworkInterfaceLimitExceeded`; the region-wide resource limits `VpcLimitExceeded`, `SubnetLimitExceeded`, `InternetGatewayLimitExceeded`, `RouteTableLimitExceeded`, `SecurityGroupLimitExceeded`, `RulesPerSecurityGroupLimitExceeded`, `PlacementGroupLimitExceeded`, `AddressLimitExceeded` |
 | `ZoneUnusable` | `InsufficientFreeAddressesInSubnet` (the subnet's cached free count is dropped); `NoSubnetInZone` |
 | `Retryable` | `RequestLimitExceeded`, `Throttling`, `ThrottlingException`, `ThrottledException`, `EC2ThrottledException`, `RequestThrottled`, `RequestThrottledException`, `TooManyRequestsException`, `PriorRequestNotComplete`, `InternalError`, `ServerInternal`, `InternalFailure`, `ServiceUnavailable`, `Unavailable`, `RequestTimeout`, `RequestExpired`, HTTP 5xx, network errors, the per-call timeout and a canceled context; the dependency codes `DependencyViolation`, `InvalidPlacementGroup.InUse`, `InvalidGroup.InUse`, `IncorrectState`, `IncorrectInstanceState` |

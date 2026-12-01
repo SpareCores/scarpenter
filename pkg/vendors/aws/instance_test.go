@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -19,12 +20,17 @@ import (
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 
 	"github.com/SpareCores/scarpenter/internal/testutil"
+	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
+	awsapi "github.com/SpareCores/scarpenter/pkg/apis/v1alpha1/aws"
 	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1/common"
 	"github.com/SpareCores/scarpenter/pkg/bootstrap"
+	"github.com/SpareCores/scarpenter/pkg/catalog"
+	"github.com/SpareCores/scarpenter/pkg/catalog/model"
 	"github.com/SpareCores/scarpenter/pkg/options"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 	"github.com/SpareCores/scarpenter/pkg/vendors/aws"
 	"github.com/SpareCores/scarpenter/pkg/vendors/aws/fake"
+	"github.com/SpareCores/scarpenter/pkg/vendors/facts"
 )
 
 // resolveSettings resolves the settings of a node like the CloudProvider does:
@@ -211,11 +217,17 @@ func TestClientTokenIsUniquePerRequestAndStableForARetry(t *testing.T) {
 			t.Errorf("a request with another %s got the same token %q", name, got)
 		}
 	}
-	// User-data changes at every attempt and must not change the token.
+	// The user-data is not in the token (the rendering can change between two
+	// Creates); the tags are.
 	retry := base
 	retry.UserData = []byte(`{"ignition":{"version":"3.4.0"},"again":true}`)
 	if got := token(retry); got != want {
 		t.Errorf("a retry with other user-data got another token")
+	}
+	retry = base
+	retry.ExtraTags = map[string]string{"team": "other"}
+	if got := token(retry); got == want {
+		t.Errorf("a request with other tags got the same token")
 	}
 }
 
@@ -288,16 +300,117 @@ func TestAFailedCreateLeavesTheKeyUnused(t *testing.T) {
 	}
 }
 
-func TestTokenMismatchIsAnInvalidOffering(t *testing.T) {
-	// Tokens differ per request, so a mismatch is not normal operation. When it
-	// happens the offering is rejected and the next candidate (another token) is
-	// tried, instead of failing the launch for good.
+func TestRetryWithOtherUserDataOrTagsReturnsTheInstance(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	ctx := context.Background()
+	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
+	first, err := e.d.CreateInstance(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	retry := req
+	retry.UserData = []byte(`{"ignition":{"version":"3.4.0"},"again":true}`)
+	retry.ExtraTags = map[string]string{"team": "other"}
+	got, err := e.d.CreateInstance(ctx, retry)
+	if err != nil || got.Ref != first.Ref {
+		t.Errorf("the retry returned %v, %v; want %s", got, err, first.Ref)
+	}
+	if n := e.acct.Calls("RunInstances"); n != 1 {
+		t.Errorf("%d RunInstances calls, want 1", n)
+	}
+}
+
+// The tag lookup is the first answer; a mismatch looks again, because the tag
+// index is eventually consistent. These two tests make the first lookup miss.
+func TestMismatchWhoseInstanceExistsReturnsIt(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	ctx := context.Background()
+	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
+	first, err := e.d.CreateInstance(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The first lookup finds nothing (not yet indexed); the launch is a mismatch
+	// (other user-data under the same token); the second lookup finds the instance.
+	e.acct.Fail(fake.Failure{Op: "DescribeInstances", Code: "InvalidInstanceID.NotFound"})
+	retry := req
+	retry.UserData = []byte(`{"ignition":{"version":"3.4.0"},"again":true}`)
+	got, err := e.d.CreateInstance(ctx, retry)
+	if err != nil || got.Ref != first.Ref {
+		t.Errorf("a mismatch with the instance existing: %v, %v; want %s", got, err, first.Ref)
+	}
+	if n := len(e.acct.InstanceStates(testRegion)); n != 1 {
+		t.Errorf("%d instances, want 1", n)
+	}
+}
+
+func TestMismatchWithoutAnInstanceRetriesWithASaltedToken(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	ctx := context.Background()
+	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
+	e.acct.Fail(fake.Failure{Op: "RunInstances", Code: "InsufficientInstanceCapacity"})
+	if _, err := e.d.CreateInstance(ctx, req); !vendors.IsClass(err, vendors.InsufficientCapacity) {
+		t.Fatalf("got %v, want InsufficientCapacity", err)
+	}
+	failedToken := deref(runInput(t, e).ClientToken)
+	// The same request with other user-data: the token is the same, EC2 keeps it
+	// for the failed call and answers a mismatch; nothing exists, so the driver
+	// repeats the call with a salted token.
+	retry := req
+	retry.UserData = []byte(`{"ignition":{"version":"3.4.0"},"again":true}`)
+	inst, err := e.d.CreateInstance(ctx, retry)
+	if err != nil || inst == nil {
+		t.Fatalf("the retry: %v, %v", inst, err)
+	}
+	ins := e.acct.Inputs("RunInstances")
+	if len(ins) != 3 {
+		t.Fatalf("%d RunInstances calls, want 3 (failed, mismatch, salted)", len(ins))
+	}
+	// The inputs are recorded by pointer, so the last one shows the salted token;
+	// the second call was answered with the mismatch under the failed call's token.
+	if salted := deref(ins[2].(*ec2.RunInstancesInput).ClientToken); salted == failedToken {
+		t.Errorf("the retry kept the token %q", salted)
+	}
+}
+
+func TestTwoMismatchesAreRetryableAndMarkNoOffering(t *testing.T) {
 	e := newEnv(t, envOptions{})
 	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
-	e.acct.Fail(fake.Failure{Op: "RunInstances", Code: "IdempotentParameterMismatch"})
-	if _, err := e.d.CreateInstance(context.Background(), req); vendors.ClassOf(err) != vendors.InvalidOffering ||
-		vendors.IsClassScoped(err) {
-		t.Errorf("a token mismatch: %v, want InvalidOffering for everyone", err)
+	e.acct.Fail(fake.Failure{Op: "RunInstances", Code: "IdempotentParameterMismatch", Count: -1})
+	_, err := e.d.CreateInstance(context.Background(), req)
+	if !vendors.IsClass(err, vendors.Retryable) {
+		t.Errorf("endless mismatches: %v, want Retryable (no offering is marked)", err)
+	}
+}
+
+func TestTheNodeClaimLookupFiltersOnTheCluster(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	ctx := context.Background()
+	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
+	if _, err := e.d.CreateInstance(ctx, req); err != nil {
+		t.Fatal(err)
+	}
+	// The lookup before the launch is the first DescribeInstances call.
+	calls := e.acct.Inputs("DescribeInstances")
+	if len(calls) == 0 {
+		t.Fatal("no DescribeInstances call")
+	}
+	names := make([]string, 0, 4)
+	for _, f := range calls[0].(*ec2.DescribeInstancesInput).Filters {
+		names = append(names, deref(f.Name))
+	}
+	for _, k := range []vendors.TagKey{vendors.TagCluster, vendors.TagNodeClaim} {
+		if want := "tag:" + e.d.TagKey(k); !slices.Contains(names, want) {
+			t.Errorf("the lookup filters %v lack %s", names, want)
+		}
+	}
+	// A NodeClaim of the same name in another cluster does not find it.
+	other := req
+	other.Tags = maps.Clone(req.Tags)
+	other.Tags[vendors.TagCluster] = "another-cluster"
+	got, err := e.d.CreateInstance(ctx, other)
+	if err != nil || got.Tags[vendors.TagCluster] != "another-cluster" {
+		t.Errorf("a launch of the same NodeClaim name in another cluster: %v, %v; want its own instance", got, err)
 	}
 }
 
@@ -747,14 +860,12 @@ func TestIPv6OnATypeWithoutIPv6IsNotOffered(t *testing.T) {
 		t.Errorf("a type without facts is refused: %q", why)
 	}
 
-	// The launch backstop: no call, and the rejection covers the type everywhere.
+	// The launch backstop: no call, and the rejection is the NodeClass's alone.
 	req := request(testRegion, testZone, "m3.medium", vendors.CapacitySpot)
 	req.Settings = withIPv6
 	_, err := e.d.CreateInstance(ctx, req)
-	if !vendors.IsClass(err, vendors.Unsupported) || !vendors.ScopeOf(err).AllZones || vendors.ScopeOf(err).CapacityType ||
-		!vendors.IsPreLaunch(err) {
-		t.Errorf("IPv6 on m3.medium: %v (scope %+v), want a pre-launch Unsupported of every zone and capacity type",
-			err, vendors.ScopeOf(err))
+	if !vendors.IsClass(err, vendors.InvalidOffering) || !vendors.IsClassScoped(err) {
+		t.Errorf("IPv6 on m3.medium: %v, want a class-scoped InvalidOffering", err)
 	}
 	if n := e.acct.Calls("RunInstances"); n != 0 {
 		t.Errorf("%d RunInstances calls, want none", n)
@@ -767,18 +878,63 @@ func TestIPv6OnATypeWithoutIPv6IsNotOffered(t *testing.T) {
 	}
 }
 
-func TestEC2RefusalOfIPv6CoversTheWholeType(t *testing.T) {
-	// The type facts are not read yet: EC2 refuses, and the error maps to the type
-	// in every zone and for both capacity types.
+// The driver, the facts and the catalog's class together: m3.medium is refused
+// for a NodeClass with publicIPv6 (the catalog drops it as NotLaunchable with
+// this reason, see the catalog tests), and not for one without.
+func TestFactsRefuseTheTypeWithoutIPv6OnlyForAnIPv6Class(t *testing.T) {
 	e := ipv6Env(t)
-	req := request(testRegion, testZone, "m3.medium", vendors.CapacitySpot)
-	req.Settings = resolveSettings(t, e.d, "", common.Networking{PublicIPv6: new(true)}, nil, options.Selection{})
-	_, err := e.d.CreateInstance(context.Background(), req)
-	if !vendors.IsClass(err, vendors.Unsupported) || !vendors.ScopeOf(err).AllZones || vendors.ScopeOf(err).CapacityType {
-		t.Errorf("EC2's IPv6 refusal: %v (scope %+v), want Unsupported of every zone and capacity type", err, vendors.ScopeOf(err))
+	warmTypes(t, e)
+	f := facts.New(facts.Options{Registry: vendors.NewRegistryFrom(e.d)})
+	if err := f.Load(context.Background()); err != nil {
+		t.Fatal(err)
 	}
-	if n := e.acct.Calls("RunInstances"); n != 1 {
-		t.Errorf("%d RunInstances calls, want 1 (EC2 said no)", n)
+	class := func(ipv6 bool) *catalog.Class {
+		c, err := catalog.ClassFromNodeClass(&v1alpha1.SCNodeClass{Spec: v1alpha1.SCNodeClassSpec{
+			Vendors:    v1alpha1.VendorBlocks{AWS: &awsapi.Settings{}},
+			Networking: common.Networking{PublicIPv6: new(ipv6)}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return &c
+	}
+	server := func(name string) *model.Server { return &model.Server{Vendor: "aws", APIReference: name} }
+	if why := f.SettingsRefusal("aws", class(true), server("m3.medium")); !strings.Contains(why, "m3.medium") {
+		t.Errorf("publicIPv6 class, m3.medium: %q, want a reason", why)
+	}
+	if why := f.SettingsRefusal("aws", class(false), server("m3.medium")); why != "" {
+		t.Errorf("class without IPv6, m3.medium: %q", why)
+	}
+	if why := f.SettingsRefusal("aws", class(true), server("m7i.large")); why != "" {
+		t.Errorf("publicIPv6 class, m7i.large: %q", why)
+	}
+}
+
+func TestEC2RefusalOfIPv6TeachesTheTypeTable(t *testing.T) {
+	// The type facts say IPv6 is fine (here m7i.large; EC2 is made to refuse): the
+	// error is the NodeClass's alone, and the type table learns it, so that the
+	// catalog drops the type for the NodeClasses that ask for IPv6 at its next
+	// rebuild (the epoch of the node options moves).
+	e := ipv6Env(t)
+	warmTypes(t, e)
+	s := resolveSettings(t, e.d, "", common.Networking{PublicIPv6: new(true)}, nil, options.Selection{})
+	typ := vendors.CatalogType{APIReference: "m7i.large"}
+	if why := e.d.RefuseSettings(s, typ); why != "" {
+		t.Fatalf("m7i.large is refused before: %q", why)
+	}
+	e.acct.Fail(fake.Failure{Op: "RunInstances", Code: "UnsupportedOperation",
+		Message: "IPv6 addresses are not supported on m7i.large"})
+	before := e.d.NodeOptionsEpoch()
+	req := request(testRegion, testZone, "m7i.large", vendors.CapacitySpot)
+	req.Settings = s
+	_, err := e.d.CreateInstance(context.Background(), req)
+	if !vendors.IsClass(err, vendors.InvalidOffering) || !vendors.IsClassScoped(err) {
+		t.Errorf("EC2's IPv6 refusal: %v, want a class-scoped InvalidOffering", err)
+	}
+	if e.d.NodeOptionsEpoch() == before {
+		t.Error("the epoch of the node options did not move")
+	}
+	if why := e.d.RefuseSettings(s, typ); why == "" {
+		t.Error("the type is still offered to a NodeClass with publicIPv6")
 	}
 }
 

@@ -4,8 +4,9 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
-- AWS: a type that EC2 reports without IPv6 support (m3 and some other old generations) is no longer offered to a NodeClass with `publicIPv6: true` (dropped as `NotLaunchable`), and `UnsupportedOperation: IPv6 addresses are not supported on <type>` now rejects the type in every zone and for both capacity types, instead of one zone at a time.
-- AWS: the `RunInstances` `ClientToken` is derived from the NodeClaim and the zone, type, capacity type, image, subnet, security groups, placement group and IPv6 setting, so retries in another zone, type or capacity type no longer fail with `IdempotentParameterMismatch`. The NodeClaim's instance is looked up by its tag before each launch, and a mismatch that still happens is an `InvalidOffering`, not `Fatal`.
+- AWS: a type that EC2 reports without IPv6 support (m3 and some other old generations) is no longer offered to a NodeClass with `publicIPv6: true` (dropped as `NotLaunchable`). A launch of one, and EC2's `UnsupportedOperation: IPv6 addresses are not supported on <type>`, is an `InvalidOffering` for that NodeClass alone, and the refusal teaches the driver's type table so the next catalog build drops the type.
+- AWS: the `RunInstances` `ClientToken` is derived from the NodeClaim and the whole request (without user-data), so retries in another zone, type or capacity type no longer fail with `IdempotentParameterMismatch`. The NodeClaim's instance is looked up by its cluster and NodeClaim tags before each launch; a mismatch that still happens looks it up again, then retries once with a salted token, and is `Retryable` if it persists (no offering is marked).
+- Alibaba Cloud: the lookup of the NodeClaim's instance before a launch also filters on the cluster tag.
 
 ## 0.7.25 - 2026-12-01
 

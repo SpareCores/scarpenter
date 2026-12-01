@@ -149,8 +149,9 @@ A vendor with a create token (AWS `ClientToken`, Alibaba Cloud `ClientToken`) or
 deterministic instance name (Azure) keeps the replay rule of `CreateInstance` with that. A create
 token is derived from the key and everything else that differs between attempts (zone, type,
 capacity type, image, network), never the key alone: EC2 and ECS refuse a token met with other
-parameters. The AWS and Alibaba Cloud drivers also look the NodeClaim's instance up before each
-create, so that another offering returns the original.
+parameters. The AWS and Alibaba Cloud drivers also look the NodeClaim's instance up (by its cluster and
+NodeClaim tags) before each create, so that another offering returns the original, and again after an
+`IdempotentParameterMismatch`, before one retry with a salted token.
 A vendor without either stores the NodeClaim UID (`CreateRequest.IdempotencyKey`, 36
 lower-case characters, which fits every vendor's value rules) on the instance as the
 logical tag `idempotency-key` (`vendors.IdempotencyTag`) and looks it up before every create

@@ -66,6 +66,21 @@ func (t *typeTable) get(name string) (typeInfo, bool) {
 	return ti, ok
 }
 
+// setNoIPv6 records that EC2 refuses IPv6 addresses on the type, and reports
+// whether that changed the table. A type the table does not know is left alone: an
+// entry without its vCPUs would be taken for facts.
+func (t *typeTable) setNoIPv6(name string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	ti, ok := t.byName[name]
+	if !ok || ti.NoIPv6 {
+		return false
+	}
+	ti.NoIPv6 = true
+	t.byName[name] = ti
+	return true
+}
+
 func (t *typeTable) isFull() bool {
 	t.mu.RLock()
 	defer t.mu.RUnlock()

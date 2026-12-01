@@ -170,10 +170,6 @@ func classify(err error, ec errContext) error {
 			}
 			return vendors.NewError(vendors.Fatal, code, err)
 		}
-		if code == codeUnsupportedOperation && strings.Contains(apiErr.ErrorMessage(), ipv6RefusalText) {
-			// The type has no IPv6, in any zone, for either capacity type.
-			return vendors.NewError(vendors.Unsupported, code, err).AsScoped(vendors.Scope{AllZones: true})
-		}
 		if class, ok := errorClasses[code]; ok {
 			return vendors.NewError(class, code, err)
 		}

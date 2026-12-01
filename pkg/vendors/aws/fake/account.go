@@ -92,7 +92,10 @@ type RegionSpec struct {
 
 // Account is an AWS account: every region and everything in it.
 type Account struct {
-	mu           sync.Mutex
+	mu sync.Mutex
+	// failedTokens are the request hashes of the tokens of failed RunInstances
+	// calls, by region and token.
+	failedTokens map[string]string
 	clock        clock.Clock
 	pageSize     int
 	bigPage      int

@@ -125,18 +125,6 @@ func TestEveryCodeIsClassified(t *testing.T) {
 	}
 }
 
-func TestIPv6RefusalIsUnsupportedForTheWholeType(t *testing.T) {
-	err := classify(apiErr("UnsupportedOperation", "IPv6 addresses are not supported on m3.medium"), errContext{})
-	if sc := vendors.ScopeOf(err); !vendors.IsClass(err, vendors.Unsupported) || !sc.AllZones || sc.CapacityType {
-		t.Errorf("got %v (scope %+v), want Unsupported in every zone for both capacity types", err, sc)
-	}
-	// Any other UnsupportedOperation stays the offering's InvalidOffering.
-	err = classify(apiErr("UnsupportedOperation", "The instance type is not supported with this AMI"), errContext{})
-	if !vendors.IsClass(err, vendors.InvalidOffering) {
-		t.Errorf("another UnsupportedOperation: %v, want InvalidOffering", err)
-	}
-}
-
 func TestFatalCodes(t *testing.T) {
 	// Everything else is Fatal, among them the codes of section 11.5's last row.
 	for _, code := range []string{
