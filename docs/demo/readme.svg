@@ -1,0 +1,573 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1238 908" width="1238" height="908" role="img" aria-label="SCarpenter demo: k9s on top, the shell below">
+<rect width="1238" height="908" rx="10" fill="#0a0b0e"/>
+<rect width="1238" height="30" rx="10" fill="#1b1e24"/><rect y="20" width="1238" height="10" fill="#1b1e24"/>
+<circle cx="20" cy="15" r="6" fill="#ff5f57"/><circle cx="40" cy="15" r="6" fill="#febc2e"/><circle cx="60" cy="15" r="6" fill="#28c840"/>
+<text x="619" y="20" fill="#9aa2ae" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle">SCarpenter: from an empty cluster to nodes on five continents</text>
+<g font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" xml:space="preserve">
+<text x="14.0" y="57.0" fill="#ffaf00">Context:</text>
+<text x="89.6" y="57.0" fill="#eeeeee">demo</text>
+<text x="131.6" y="57.0" fill="#eeeeee">[RW]</text>
+<text x="207.2" y="57.0" fill="#ff00ff">&lt;0&gt;</text>
+<text x="240.8" y="57.0" fill="#eeeeee">all</text>
+<text x="392.0" y="57.0" fill="#0087ff">&lt;a&gt;</text>
+<text x="476.0" y="57.0" fill="#bcbcbc">Attach</text>
+<text x="593.6" y="57.0" fill="#0087ff">&lt;shift-j&gt;</text>
+<text x="677.6" y="57.0" fill="#bcbcbc">Jump</text>
+<text x="719.6" y="57.0" fill="#bcbcbc">Owner</text>
+<text x="795.2" y="57.0" fill="#0087ff">&lt;z&gt;</text>
+<text x="879.2" y="57.0" fill="#bcbcbc">Sanitize</text>
+<text x="1005.2" y="57.0" fill="#ffaf00">____</text>
+<text x="1055.6" y="57.0" fill="#ffaf00">__</text>
+<text x="1080.8" y="57.0" fill="#ffaf00">________</text>
+<text x="14.0" y="74.0" fill="#ffaf00">Cluster:</text>
+<text x="89.6" y="74.0" fill="#eeeeee">demo</text>
+<text x="207.2" y="74.0" fill="#ff00ff">&lt;1&gt;</text>
+<text x="240.8" y="74.0" fill="#eeeeee">default</text>
+<text x="392.0" y="74.0" fill="#0087ff">&lt;ctrl-d&gt;</text>
+<text x="476.0" y="74.0" fill="#bcbcbc">Delete</text>
+<text x="593.6" y="74.0" fill="#0087ff">&lt;ctrl-k&gt;</text>
+<text x="677.6" y="74.0" fill="#bcbcbc">Kill</text>
+<text x="795.2" y="74.0" fill="#0087ff">&lt;s&gt;</text>
+<text x="879.2" y="74.0" fill="#bcbcbc">Shell</text>
+<text x="996.8" y="74.0" fill="#ffaf00">|</text>
+<text x="1038.8" y="74.0" fill="#ffaf00">|/</text>
+<text x="1072.4" y="74.0" fill="#ffaf00">/</text>
+<text x="1106.0" y="74.0" fill="#ffaf00">__</text>
+<text x="1148.0" y="74.0" fill="#ffaf00">\______</text>
+<text x="14.0" y="91.0" fill="#ffaf00">User:</text>
+<text x="89.6" y="91.0" fill="#eeeeee">admin</text>
+<text x="207.2" y="91.0" fill="#ff00ff">&lt;2&gt;</text>
+<text x="240.8" y="91.0" fill="#eeeeee">scarpenter-system</text>
+<text x="392.0" y="91.0" fill="#0087ff">&lt;d&gt;</text>
+<text x="476.0" y="91.0" fill="#bcbcbc">Describe</text>
+<text x="593.6" y="91.0" fill="#0087ff">&lt;l&gt;</text>
+<text x="677.6" y="91.0" fill="#bcbcbc">Logs</text>
+<text x="795.2" y="91.0" fill="#0087ff">&lt;o&gt;</text>
+<text x="879.2" y="91.0" fill="#bcbcbc">Show</text>
+<text x="921.2" y="91.0" fill="#bcbcbc">Node</text>
+<text x="996.8" y="91.0" fill="#ffaf00">|</text>
+<text x="1064.0" y="91.0" fill="#ffaf00">/\____</text>
+<text x="1148.0" y="91.0" fill="#ffaf00">/</text>
+<text x="1173.2" y="91.0" fill="#ffaf00">___/</text>
+<text x="14.0" y="108.0" fill="#ffaf00">K9s</text>
+<text x="47.6" y="108.0" fill="#ffaf00">Rev:</text>
+<text x="89.6" y="108.0" fill="#eeeeee">v0.51.0</text>
+<text x="392.0" y="108.0" fill="#0087ff">&lt;e&gt;</text>
+<text x="476.0" y="108.0" fill="#bcbcbc">Edit</text>
+<text x="593.6" y="108.0" fill="#0087ff">&lt;p&gt;</text>
+<text x="677.6" y="108.0" fill="#bcbcbc">Logs</text>
+<text x="719.6" y="108.0" fill="#bcbcbc">Previous</text>
+<text x="795.2" y="108.0" fill="#0087ff">&lt;y&gt;</text>
+<text x="879.2" y="108.0" fill="#bcbcbc">YAML</text>
+<text x="996.8" y="108.0" fill="#ffaf00">|</text>
+<text x="1038.8" y="108.0" fill="#ffaf00">\</text>
+<text x="1072.4" y="108.0" fill="#ffaf00">\</text>
+<text x="1097.6" y="108.0" fill="#ffaf00">/</text>
+<text x="1139.6" y="108.0" fill="#ffaf00">/\___</text>
+<text x="1198.4" y="108.0" fill="#ffaf00">\</text>
+<text x="14.0" y="125.0" fill="#ffaf00">K8s</text>
+<text x="47.6" y="125.0" fill="#ffaf00">Rev:</text>
+<text x="89.6" y="125.0" fill="#eeeeee">v1.37.2+k3s1</text>
+<text x="392.0" y="125.0" fill="#0087ff">&lt;?&gt;</text>
+<text x="476.0" y="125.0" fill="#bcbcbc">Help</text>
+<text x="593.6" y="125.0" fill="#0087ff">&lt;shift-f&gt;</text>
+<text x="677.6" y="125.0" fill="#bcbcbc">Port-Forward</text>
+<text x="996.8" y="125.0" fill="#ffaf00">|____|\__</text>
+<text x="1080.8" y="125.0" fill="#ffaf00">\/____//____</text>
+<text x="1198.4" y="125.0" fill="#ffaf00">/</text>
+<text x="14.0" y="142.0" fill="#ffaf00">CPU:</text>
+<text x="89.6" y="142.0" fill="#eeeeee">9%</text>
+<text x="1072.4" y="142.0" fill="#ffaf00">\/</text>
+<text x="1181.6" y="142.0" fill="#ffaf00">\/</text>
+<text x="14.0" y="159.0" fill="#ffaf00">MEM:</text>
+<text x="89.6" y="159.0" fill="#eeeeee">25%</text>
+<text x="14.0" y="176.0" fill="#0087ff">┌───────────────────────────────────────────────────────────────</text>
+<text x="560.0" y="176.0" fill="#00ffff">pods</text>
+<text x="593.6" y="176.0" fill="#ff00ff">(all)</text>
+<text x="635.6" y="176.0" fill="#eeeeee">[16]</text>
+<text x="677.6" y="176.0" fill="#0087ff">────────────────────────────────────────────────────────────────┐</text>
+<text x="14.0" y="193.0" fill="#0087ff">│</text>
+<text x="30.8" y="193.0" fill="#eeeeee" font-weight="700">NAMESPACE↑</text>
+<text x="182.0" y="193.0" fill="#eeeeee" font-weight="700">NAME</text>
+<text x="450.8" y="193.0" fill="#eeeeee" font-weight="700">PF</text>
+<text x="476.0" y="193.0" fill="#eeeeee" font-weight="700">READY</text>
+<text x="526.4" y="193.0" fill="#eeeeee" font-weight="700">STATUS</text>
+<text x="677.6" y="193.0" fill="#eeeeee" font-weight="700">RESTARTS</text>
+<text x="770.0" y="193.0" fill="#eeeeee" font-weight="700">CPU</text>
+<text x="820.4" y="193.0" fill="#eeeeee" font-weight="700">MEM</text>
+<text x="854.0" y="193.0" fill="#eeeeee" font-weight="700">IP</text>
+<text x="980.0" y="193.0" fill="#eeeeee" font-weight="700">NODE</text>
+<text x="1114.4" y="193.0" fill="#eeeeee" font-weight="700">AGE</text>
+<text x="1215.2" y="193.0" fill="#0087ff">│</text>
+<text x="14.0" y="210.0" fill="#0087ff">│</text>
+<rect x="22.4" y="197.0" width="1192.8" height="17" fill="#87d7ff"/>
+<text x="30.8" y="210.0" fill="#000000">cloudflared</text>
+<text x="182.0" y="210.0" fill="#000000">cloudflared-5f6b8d9c47-d9wfp</text>
+<text x="450.8" y="210.0" fill="#000000">●</text>
+<text x="476.0" y="210.0" fill="#000000">1/1</text>
+<text x="526.4" y="210.0" fill="#000000">Running</text>
+<text x="736.4" y="210.0" fill="#000000">0</text>
+<text x="786.8" y="210.0" fill="#000000">1</text>
+<text x="828.8" y="210.0" fill="#000000">28</text>
+<text x="854.0" y="210.0" fill="#000000">10.42.0.13</text>
+<text x="980.0" y="210.0" fill="#000000">cp-1</text>
+<text x="1114.4" y="210.0" fill="#000000">9d</text>
+<text x="1215.2" y="210.0" fill="#0087ff">│</text>
+<text x="14.0" y="227.0" fill="#0087ff">│</text>
+<text x="30.8" y="227.0" fill="#87d7ff">cloudflared</text>
+<text x="182.0" y="227.0" fill="#87d7ff">cloudflared-5f6b8d9c47-ngq2c</text>
+<text x="450.8" y="227.0" fill="#87d7ff">●</text>
+<text x="476.0" y="227.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="227.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="227.0" fill="#87d7ff">0</text>
+<text x="786.8" y="227.0" fill="#87d7ff">2</text>
+<text x="828.8" y="227.0" fill="#87d7ff">30</text>
+<text x="854.0" y="227.0" fill="#87d7ff">10.42.0.12</text>
+<text x="980.0" y="227.0" fill="#87d7ff">cp-1</text>
+<text x="1114.4" y="227.0" fill="#87d7ff">9d</text>
+<text x="1215.2" y="227.0" fill="#0087ff">│</text>
+<text x="14.0" y="244.0" fill="#0087ff">│</text>
+<text x="30.8" y="244.0" fill="#87d7ff">default</text>
+<text x="182.0" y="244.0" fill="#87d7ff">hello</text>
+<text x="450.8" y="244.0" fill="#87d7ff">●</text>
+<text x="476.0" y="244.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="244.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="244.0" fill="#87d7ff">0</text>
+<text x="786.8" y="244.0" fill="#87d7ff">1</text>
+<text x="837.2" y="244.0" fill="#87d7ff">4</text>
+<text x="854.0" y="244.0" fill="#87d7ff">10.42.1.5</text>
+<text x="980.0" y="244.0" fill="#87d7ff">general-x7k2p</text>
+<text x="1114.4" y="244.0" fill="#87d7ff">4m47s</text>
+<text x="1215.2" y="244.0" fill="#0087ff">│</text>
+<text x="14.0" y="261.0" fill="#0087ff">│</text>
+<text x="30.8" y="261.0" fill="#87d7ff">default</text>
+<text x="182.0" y="261.0" fill="#87d7ff">ping-in</text>
+<text x="450.8" y="261.0" fill="#87d7ff">●</text>
+<text x="476.0" y="261.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="261.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="261.0" fill="#87d7ff">0</text>
+<text x="786.8" y="261.0" fill="#87d7ff">0</text>
+<text x="837.2" y="261.0" fill="#87d7ff">1</text>
+<text x="854.0" y="261.0" fill="#87d7ff">10.42.3.5</text>
+<text x="980.0" y="261.0" fill="#87d7ff">general-p2v8h</text>
+<text x="1114.4" y="261.0" fill="#87d7ff">2m16s</text>
+<text x="1215.2" y="261.0" fill="#0087ff">│</text>
+<text x="14.0" y="278.0" fill="#0087ff">│</text>
+<text x="30.8" y="278.0" fill="#87d7ff">default</text>
+<text x="182.0" y="278.0" fill="#87d7ff">ping-us</text>
+<text x="450.8" y="278.0" fill="#87d7ff">●</text>
+<text x="476.0" y="278.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="278.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="278.0" fill="#87d7ff">0</text>
+<text x="786.8" y="278.0" fill="#87d7ff">0</text>
+<text x="837.2" y="278.0" fill="#87d7ff">1</text>
+<text x="854.0" y="278.0" fill="#87d7ff">10.42.2.5</text>
+<text x="980.0" y="278.0" fill="#87d7ff">general-q4m9d</text>
+<text x="1114.4" y="278.0" fill="#87d7ff">2m16s</text>
+<text x="1215.2" y="278.0" fill="#0087ff">│</text>
+<text x="14.0" y="295.0" fill="#0087ff">│</text>
+<text x="30.8" y="295.0" fill="#87d7ff">kube-flannel</text>
+<text x="182.0" y="295.0" fill="#87d7ff">kube-flannel-ds-ckcwg</text>
+<text x="450.8" y="295.0" fill="#87d7ff">●</text>
+<text x="476.0" y="295.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="295.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="295.0" fill="#87d7ff">0</text>
+<text x="786.8" y="295.0" fill="#87d7ff">6</text>
+<text x="828.8" y="295.0" fill="#87d7ff">17</text>
+<text x="854.0" y="295.0" fill="#87d7ff">100.64.0.7</text>
+<text x="980.0" y="295.0" fill="#87d7ff">general-x7k2p</text>
+<text x="1114.4" y="295.0" fill="#87d7ff">3m32s</text>
+<text x="1215.2" y="295.0" fill="#0087ff">│</text>
+<text x="14.0" y="312.0" fill="#0087ff">│</text>
+<text x="30.8" y="312.0" fill="#87d7ff">kube-flannel</text>
+<text x="182.0" y="312.0" fill="#87d7ff">kube-flannel-ds-jpfw5</text>
+<text x="450.8" y="312.0" fill="#87d7ff">●</text>
+<text x="476.0" y="312.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="312.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="312.0" fill="#87d7ff">0</text>
+<text x="786.8" y="312.0" fill="#87d7ff">6</text>
+<text x="828.8" y="312.0" fill="#87d7ff">17</text>
+<text x="854.0" y="312.0" fill="#87d7ff">100.64.0.9</text>
+<text x="980.0" y="312.0" fill="#87d7ff">general-p2v8h</text>
+<text x="1114.4" y="312.0" fill="#87d7ff">50s</text>
+<text x="1215.2" y="312.0" fill="#0087ff">│</text>
+<text x="14.0" y="329.0" fill="#0087ff">│</text>
+<text x="30.8" y="329.0" fill="#87d7ff">kube-flannel</text>
+<text x="182.0" y="329.0" fill="#87d7ff">kube-flannel-ds-xcvjc</text>
+<text x="450.8" y="329.0" fill="#87d7ff">●</text>
+<text x="476.0" y="329.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="329.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="329.0" fill="#87d7ff">0</text>
+<text x="786.8" y="329.0" fill="#87d7ff">6</text>
+<text x="828.8" y="329.0" fill="#87d7ff">18</text>
+<text x="854.0" y="329.0" fill="#87d7ff">100.64.0.1</text>
+<text x="980.0" y="329.0" fill="#87d7ff">cp-1</text>
+<text x="1114.4" y="329.0" fill="#87d7ff">12d</text>
+<text x="1215.2" y="329.0" fill="#0087ff">│</text>
+<text x="14.0" y="346.0" fill="#0087ff">│</text>
+<text x="30.8" y="346.0" fill="#87d7ff">kube-flannel</text>
+<text x="182.0" y="346.0" fill="#87d7ff">kube-flannel-ds-xmw94</text>
+<text x="450.8" y="346.0" fill="#87d7ff">●</text>
+<text x="476.0" y="346.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="346.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="346.0" fill="#87d7ff">0</text>
+<text x="786.8" y="346.0" fill="#87d7ff">6</text>
+<text x="828.8" y="346.0" fill="#87d7ff">17</text>
+<text x="854.0" y="346.0" fill="#87d7ff">100.64.0.8</text>
+<text x="980.0" y="346.0" fill="#87d7ff">general-q4m9d</text>
+<text x="1114.4" y="346.0" fill="#87d7ff">78s</text>
+<text x="1215.2" y="346.0" fill="#0087ff">│</text>
+<text x="14.0" y="363.0" fill="#0087ff">│</text>
+<text x="30.8" y="363.0" fill="#87d7ff">kube-system</text>
+<text x="182.0" y="363.0" fill="#87d7ff">coredns-697968c856-drrdk</text>
+<text x="450.8" y="363.0" fill="#87d7ff">●</text>
+<text x="476.0" y="363.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="363.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="363.0" fill="#87d7ff">0</text>
+<text x="786.8" y="363.0" fill="#87d7ff">3</text>
+<text x="828.8" y="363.0" fill="#87d7ff">22</text>
+<text x="854.0" y="363.0" fill="#87d7ff">10.42.0.3</text>
+<text x="980.0" y="363.0" fill="#87d7ff">cp-1</text>
+<text x="1114.4" y="363.0" fill="#87d7ff">12d</text>
+<text x="1215.2" y="363.0" fill="#0087ff">│</text>
+<text x="14.0" y="380.0" fill="#0087ff">│</text>
+<text x="30.8" y="380.0" fill="#87d7ff">kube-system</text>
+<text x="182.0" y="380.0" fill="#87d7ff">kube-proxy-dwrc9</text>
+<text x="450.8" y="380.0" fill="#87d7ff">●</text>
+<text x="476.0" y="380.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="380.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="380.0" fill="#87d7ff">0</text>
+<text x="786.8" y="380.0" fill="#87d7ff">1</text>
+<text x="828.8" y="380.0" fill="#87d7ff">19</text>
+<text x="854.0" y="380.0" fill="#87d7ff">100.64.0.1</text>
+<text x="980.0" y="380.0" fill="#87d7ff">cp-1</text>
+<text x="1114.4" y="380.0" fill="#87d7ff">12d</text>
+<text x="1215.2" y="380.0" fill="#0087ff">│</text>
+<text x="14.0" y="397.0" fill="#0087ff">│</text>
+<text x="30.8" y="397.0" fill="#87d7ff">kube-system</text>
+<text x="182.0" y="397.0" fill="#87d7ff">kube-proxy-dxczj</text>
+<text x="450.8" y="397.0" fill="#87d7ff">●</text>
+<text x="476.0" y="397.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="397.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="397.0" fill="#87d7ff">0</text>
+<text x="786.8" y="397.0" fill="#87d7ff">1</text>
+<text x="828.8" y="397.0" fill="#87d7ff">18</text>
+<text x="854.0" y="397.0" fill="#87d7ff">100.64.0.9</text>
+<text x="980.0" y="397.0" fill="#87d7ff">general-p2v8h</text>
+<text x="1114.4" y="397.0" fill="#87d7ff">50s</text>
+<text x="1215.2" y="397.0" fill="#0087ff">│</text>
+<text x="14.0" y="414.0" fill="#0087ff">│</text>
+<text x="30.8" y="414.0" fill="#87d7ff">kube-system</text>
+<text x="182.0" y="414.0" fill="#87d7ff">kube-proxy-hfxx2</text>
+<text x="450.8" y="414.0" fill="#87d7ff">●</text>
+<text x="476.0" y="414.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="414.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="414.0" fill="#87d7ff">0</text>
+<text x="786.8" y="414.0" fill="#87d7ff">1</text>
+<text x="828.8" y="414.0" fill="#87d7ff">18</text>
+<text x="854.0" y="414.0" fill="#87d7ff">100.64.0.8</text>
+<text x="980.0" y="414.0" fill="#87d7ff">general-q4m9d</text>
+<text x="1114.4" y="414.0" fill="#87d7ff">78s</text>
+<text x="1215.2" y="414.0" fill="#0087ff">│</text>
+<text x="14.0" y="431.0" fill="#0087ff">│</text>
+<text x="30.8" y="431.0" fill="#87d7ff">kube-system</text>
+<text x="182.0" y="431.0" fill="#87d7ff">kube-proxy-mrgwf</text>
+<text x="450.8" y="431.0" fill="#87d7ff">●</text>
+<text x="476.0" y="431.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="431.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="431.0" fill="#87d7ff">0</text>
+<text x="786.8" y="431.0" fill="#87d7ff">1</text>
+<text x="828.8" y="431.0" fill="#87d7ff">18</text>
+<text x="854.0" y="431.0" fill="#87d7ff">100.64.0.7</text>
+<text x="980.0" y="431.0" fill="#87d7ff">general-x7k2p</text>
+<text x="1114.4" y="431.0" fill="#87d7ff">3m32s</text>
+<text x="1215.2" y="431.0" fill="#0087ff">│</text>
+<text x="14.0" y="448.0" fill="#0087ff">│</text>
+<text x="30.8" y="448.0" fill="#87d7ff">kube-system</text>
+<text x="182.0" y="448.0" fill="#87d7ff">metrics-server-7d8f9c6b4-xfk22</text>
+<text x="450.8" y="448.0" fill="#87d7ff">●</text>
+<text x="476.0" y="448.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="448.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="448.0" fill="#87d7ff">0</text>
+<text x="786.8" y="448.0" fill="#87d7ff">5</text>
+<text x="828.8" y="448.0" fill="#87d7ff">25</text>
+<text x="854.0" y="448.0" fill="#87d7ff">10.42.0.4</text>
+<text x="980.0" y="448.0" fill="#87d7ff">cp-1</text>
+<text x="1114.4" y="448.0" fill="#87d7ff">12d</text>
+<text x="1215.2" y="448.0" fill="#0087ff">│</text>
+<text x="14.0" y="465.0" fill="#0087ff">│</text>
+<text x="30.8" y="465.0" fill="#87d7ff">scarpenter-system</text>
+<text x="182.0" y="465.0" fill="#87d7ff">scarpenter-6c9d7f8b5d-xcxxq</text>
+<text x="450.8" y="465.0" fill="#87d7ff">●</text>
+<text x="476.0" y="465.0" fill="#87d7ff">1/1</text>
+<text x="526.4" y="465.0" fill="#87d7ff">Running</text>
+<text x="736.4" y="465.0" fill="#87d7ff">0</text>
+<text x="778.4" y="465.0" fill="#87d7ff">14</text>
+<text x="820.4" y="465.0" fill="#87d7ff">303</text>
+<text x="854.0" y="465.0" fill="#87d7ff">10.42.0.21</text>
+<text x="980.0" y="465.0" fill="#87d7ff">cp-1</text>
+<text x="1114.4" y="465.0" fill="#87d7ff">5m45s</text>
+<text x="1215.2" y="465.0" fill="#0087ff">│</text>
+<text x="14.0" y="482.0" fill="#0087ff">│</text>
+<text x="1215.2" y="482.0" fill="#0087ff">│</text>
+<text x="14.0" y="499.0" fill="#0087ff">│</text>
+<text x="1215.2" y="499.0" fill="#0087ff">│</text>
+<text x="14.0" y="516.0" fill="#0087ff">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<rect x="14.0" y="520.0" width="100.8" height="17" fill="#ffaf00"/>
+<text x="22.4" y="533.0" fill="#000000" font-weight="700">SCarpenter</text>
+<rect x="114.8" y="520.0" width="8.4" height="17" fill="#303030"/>
+<rect x="123.2" y="520.0" width="33.6" height="17" fill="#303030"/>
+<text x="123.2" y="533.0" fill="#ffaf00">7/11</text>
+<rect x="156.8" y="520.0" width="302.4" height="17" fill="#303030"/>
+<text x="173.6" y="533.0" fill="#eeeeee">Two</text>
+<text x="207.2" y="533.0" fill="#eeeeee">ends</text>
+<text x="249.2" y="533.0" fill="#eeeeee">of</text>
+<text x="274.4" y="533.0" fill="#eeeeee">the</text>
+<text x="308.0" y="533.0" fill="#eeeeee">world,</text>
+<text x="366.8" y="533.0" fill="#eeeeee">one</text>
+<text x="400.4" y="533.0" fill="#eeeeee">network</text>
+<rect x="459.2" y="520.0" width="302.4" height="17" fill="#303030"/>
+<rect x="761.6" y="520.0" width="462.0" height="17" fill="#303030"/>
+<text x="761.6" y="533.0" fill="#949494">▲</text>
+<text x="778.4" y="533.0" fill="#949494">k9s:</text>
+<text x="820.4" y="533.0" fill="#949494">what</text>
+<text x="862.4" y="533.0" fill="#949494">the</text>
+<text x="896.0" y="533.0" fill="#949494">cluster</text>
+<text x="963.2" y="533.0" fill="#949494">does</text>
+<text x="1030.4" y="533.0" fill="#949494">▼</text>
+<text x="1047.2" y="533.0" fill="#949494">shell:</text>
+<text x="1106.0" y="533.0" fill="#949494">what</text>
+<text x="1148.0" y="533.0" fill="#949494">you</text>
+<text x="1181.6" y="533.0" fill="#949494">type</text>
+<text x="14.0" y="550.0" fill="#d0d0d0">general-q4m9d</text>
+<text x="148.4" y="550.0" fill="#d0d0d0">upcloud.STARTER-1xCPU-4GB</text>
+<text x="383.6" y="550.0" fill="#d0d0d0">on-demand</text>
+<text x="484.4" y="550.0" fill="#d0d0d0">us-sjo1</text>
+<text x="593.6" y="550.0" fill="#d0d0d0">general-q4m9d</text>
+<text x="728.0" y="550.0" fill="#d0d0d0">Unknown</text>
+<text x="812.0" y="550.0" fill="#d0d0d0">51s</text>
+<text x="14.0" y="567.0" fill="#d0d0d0">general-q4m9d</text>
+<text x="148.4" y="567.0" fill="#d0d0d0">upcloud.STARTER-1xCPU-4GB</text>
+<text x="383.6" y="567.0" fill="#d0d0d0">on-demand</text>
+<text x="484.4" y="567.0" fill="#d0d0d0">us-sjo1</text>
+<text x="593.6" y="567.0" fill="#d0d0d0">general-q4m9d</text>
+<text x="728.0" y="567.0" fill="#d0d0d0">True</text>
+<text x="812.0" y="567.0" fill="#d0d0d0">71s</text>
+<text x="14.0" y="584.0" fill="#d0d0d0">general-p2v8h</text>
+<text x="148.4" y="584.0" fill="#d0d0d0">aws.t4g.medium</text>
+<text x="383.6" y="584.0" fill="#d0d0d0">on-demand</text>
+<text x="484.4" y="584.0" fill="#d0d0d0">ap-south-1a</text>
+<text x="593.6" y="584.0" fill="#d0d0d0">general-p2v8h</text>
+<text x="728.0" y="584.0" fill="#d0d0d0">Unknown</text>
+<text x="812.0" y="584.0" fill="#d0d0d0">79s</text>
+<text x="14.0" y="601.0" fill="#d0d0d0">general-p2v8h</text>
+<text x="148.4" y="601.0" fill="#d0d0d0">aws.t4g.medium</text>
+<text x="383.6" y="601.0" fill="#d0d0d0">on-demand</text>
+<text x="484.4" y="601.0" fill="#d0d0d0">ap-south-1a</text>
+<text x="593.6" y="601.0" fill="#d0d0d0">general-p2v8h</text>
+<text x="728.0" y="601.0" fill="#d0d0d0">True</text>
+<text x="812.0" y="601.0" fill="#d0d0d0">99s</text>
+<text x="14.0" y="618.0" fill="#808080">^C</text>
+<text x="14.0" y="635.0" fill="#87afaf" font-style="italic">#</text>
+<text x="30.8" y="635.0" fill="#87afaf" font-style="italic">Every</text>
+<text x="81.2" y="635.0" fill="#87afaf" font-style="italic">node</text>
+<text x="123.2" y="635.0" fill="#87afaf" font-style="italic">joined</text>
+<text x="182.0" y="635.0" fill="#87afaf" font-style="italic">the</text>
+<text x="215.6" y="635.0" fill="#87afaf" font-style="italic">tailnet</text>
+<text x="282.8" y="635.0" fill="#87afaf" font-style="italic">at</text>
+<text x="308.0" y="635.0" fill="#87afaf" font-style="italic">boot</text>
+<text x="350.0" y="635.0" fill="#87afaf" font-style="italic">(the</text>
+<text x="392.0" y="635.0" fill="#87afaf" font-style="italic">100.64.x.x</text>
+<text x="484.4" y="635.0" fill="#87afaf" font-style="italic">addresses</text>
+<text x="568.4" y="635.0" fill="#87afaf" font-style="italic">of</text>
+<text x="593.6" y="635.0" fill="#87afaf" font-style="italic">the</text>
+<text x="627.2" y="635.0" fill="#87afaf" font-style="italic">node</text>
+<text x="669.2" y="635.0" fill="#87afaf" font-style="italic">pods</text>
+<text x="711.2" y="635.0" fill="#87afaf" font-style="italic">in</text>
+<text x="736.4" y="635.0" fill="#87afaf" font-style="italic">k9s).</text>
+<text x="786.8" y="635.0" fill="#87afaf" font-style="italic">Pod</text>
+<text x="820.4" y="635.0" fill="#87afaf" font-style="italic">traffic</text>
+<text x="887.6" y="635.0" fill="#87afaf" font-style="italic">rides</text>
+<text x="938.0" y="635.0" fill="#87afaf" font-style="italic">flannel</text>
+<text x="1005.2" y="635.0" fill="#87afaf" font-style="italic">over</text>
+<text x="1047.2" y="635.0" fill="#87afaf" font-style="italic">it:</text>
+<text x="1080.8" y="635.0" fill="#87afaf" font-style="italic">from</text>
+<text x="1122.8" y="635.0" fill="#87afaf" font-style="italic">San</text>
+<text x="1156.4" y="635.0" fill="#87afaf" font-style="italic">Jose</text>
+<text x="14.0" y="652.0" fill="#87afaf" font-style="italic">#</text>
+<text x="30.8" y="652.0" fill="#87afaf" font-style="italic">to</text>
+<text x="56.0" y="652.0" fill="#87afaf" font-style="italic">Mumbai,</text>
+<text x="123.2" y="652.0" fill="#87afaf" font-style="italic">no</text>
+<text x="148.4" y="652.0" fill="#87afaf" font-style="italic">VPC</text>
+<text x="182.0" y="652.0" fill="#87afaf" font-style="italic">peering,</text>
+<text x="257.6" y="652.0" fill="#87afaf" font-style="italic">no</text>
+<text x="282.8" y="652.0" fill="#87afaf" font-style="italic">public</text>
+<text x="341.6" y="652.0" fill="#87afaf" font-style="italic">pod</text>
+<text x="375.2" y="652.0" fill="#87afaf" font-style="italic">ports.</text>
+<text x="14.0" y="669.0" fill="#87d787" font-weight="700">$</text>
+<text x="30.8" y="669.0" fill="#d0d0d0">k</text>
+<text x="39.2" y="669.0" fill="#d0d0d0">u</text>
+<text x="47.6" y="669.0" fill="#d0d0d0">b</text>
+<text x="56.0" y="669.0" fill="#d0d0d0">e</text>
+<text x="64.4" y="669.0" fill="#d0d0d0">c</text>
+<text x="72.8" y="669.0" fill="#d0d0d0">t</text>
+<text x="81.2" y="669.0" fill="#d0d0d0">l</text>
+<text x="98.0" y="669.0" fill="#d0d0d0">e</text>
+<text x="106.4" y="669.0" fill="#d0d0d0">x</text>
+<text x="114.8" y="669.0" fill="#d0d0d0">e</text>
+<text x="123.2" y="669.0" fill="#d0d0d0">c</text>
+<text x="140.0" y="669.0" fill="#d0d0d0">p</text>
+<text x="148.4" y="669.0" fill="#d0d0d0">i</text>
+<text x="156.8" y="669.0" fill="#d0d0d0">n</text>
+<text x="165.2" y="669.0" fill="#d0d0d0">g</text>
+<text x="173.6" y="669.0" fill="#d0d0d0">-</text>
+<text x="182.0" y="669.0" fill="#d0d0d0">u</text>
+<text x="190.4" y="669.0" fill="#d0d0d0">s</text>
+<text x="207.2" y="669.0" fill="#d0d0d0">-</text>
+<text x="215.6" y="669.0" fill="#d0d0d0">-</text>
+<text x="232.4" y="669.0" fill="#d0d0d0">p</text>
+<text x="240.8" y="669.0" fill="#d0d0d0">i</text>
+<text x="249.2" y="669.0" fill="#d0d0d0">n</text>
+<text x="257.6" y="669.0" fill="#d0d0d0">g</text>
+<text x="274.4" y="669.0" fill="#d0d0d0">-</text>
+<text x="282.8" y="669.0" fill="#d0d0d0">c</text>
+<text x="299.6" y="669.0" fill="#d0d0d0">4</text>
+<text x="316.4" y="669.0" fill="#d0d0d0">1</text>
+<text x="324.8" y="669.0" fill="#d0d0d0">0</text>
+<text x="333.2" y="669.0" fill="#d0d0d0">.</text>
+<text x="341.6" y="669.0" fill="#d0d0d0">4</text>
+<text x="350.0" y="669.0" fill="#d0d0d0">2</text>
+<text x="358.4" y="669.0" fill="#d0d0d0">.</text>
+<text x="366.8" y="669.0" fill="#d0d0d0">3</text>
+<text x="375.2" y="669.0" fill="#d0d0d0">.</text>
+<text x="383.6" y="669.0" fill="#d0d0d0">5</text>
+<text x="14.0" y="686.0" fill="#d0d0d0">PING</text>
+<text x="56.0" y="686.0" fill="#d0d0d0">10.42.3.5</text>
+<text x="140.0" y="686.0" fill="#d0d0d0">(10.42.3.5):</text>
+<text x="249.2" y="686.0" fill="#d0d0d0">56</text>
+<text x="274.4" y="686.0" fill="#d0d0d0">data</text>
+<text x="316.4" y="686.0" fill="#d0d0d0">bytes</text>
+<text x="14.0" y="703.0" fill="#d0d0d0">64</text>
+<text x="39.2" y="703.0" fill="#d0d0d0">bytes</text>
+<text x="89.6" y="703.0" fill="#d0d0d0">from</text>
+<text x="131.6" y="703.0" fill="#d0d0d0">10.42.3.5:</text>
+<text x="224.0" y="703.0" fill="#d0d0d0">seq=0</text>
+<text x="274.4" y="703.0" fill="#d0d0d0">ttl=62</text>
+<text x="333.2" y="703.0" fill="#d0d0d0">time=231.412</text>
+<text x="442.4" y="703.0" fill="#d0d0d0">ms</text>
+<text x="14.0" y="720.0" fill="#d0d0d0">64</text>
+<text x="39.2" y="720.0" fill="#d0d0d0">bytes</text>
+<text x="89.6" y="720.0" fill="#d0d0d0">from</text>
+<text x="131.6" y="720.0" fill="#d0d0d0">10.42.3.5:</text>
+<text x="224.0" y="720.0" fill="#d0d0d0">seq=1</text>
+<text x="274.4" y="720.0" fill="#d0d0d0">ttl=62</text>
+<text x="333.2" y="720.0" fill="#d0d0d0">time=229.871</text>
+<text x="442.4" y="720.0" fill="#d0d0d0">ms</text>
+<text x="14.0" y="737.0" fill="#d0d0d0">64</text>
+<text x="39.2" y="737.0" fill="#d0d0d0">bytes</text>
+<text x="89.6" y="737.0" fill="#d0d0d0">from</text>
+<text x="131.6" y="737.0" fill="#d0d0d0">10.42.3.5:</text>
+<text x="224.0" y="737.0" fill="#d0d0d0">seq=2</text>
+<text x="274.4" y="737.0" fill="#d0d0d0">ttl=62</text>
+<text x="333.2" y="737.0" fill="#d0d0d0">time=230.204</text>
+<text x="442.4" y="737.0" fill="#d0d0d0">ms</text>
+<text x="14.0" y="754.0" fill="#d0d0d0">64</text>
+<text x="39.2" y="754.0" fill="#d0d0d0">bytes</text>
+<text x="89.6" y="754.0" fill="#d0d0d0">from</text>
+<text x="131.6" y="754.0" fill="#d0d0d0">10.42.3.5:</text>
+<text x="224.0" y="754.0" fill="#d0d0d0">seq=3</text>
+<text x="274.4" y="754.0" fill="#d0d0d0">ttl=62</text>
+<text x="333.2" y="754.0" fill="#d0d0d0">time=230.918</text>
+<text x="442.4" y="754.0" fill="#d0d0d0">ms</text>
+<text x="14.0" y="771.0" fill="#d0d0d0">---</text>
+<text x="47.6" y="771.0" fill="#d0d0d0">10.42.3.5</text>
+<text x="131.6" y="771.0" fill="#d0d0d0">ping</text>
+<text x="173.6" y="771.0" fill="#d0d0d0">statistics</text>
+<text x="266.0" y="771.0" fill="#d0d0d0">---</text>
+<text x="14.0" y="788.0" fill="#d0d0d0">4</text>
+<text x="30.8" y="788.0" fill="#d0d0d0">packets</text>
+<text x="98.0" y="788.0" fill="#d0d0d0">transmitted,</text>
+<text x="207.2" y="788.0" fill="#d0d0d0">4</text>
+<text x="224.0" y="788.0" fill="#d0d0d0">packets</text>
+<text x="291.2" y="788.0" fill="#d0d0d0">received,</text>
+<text x="375.2" y="788.0" fill="#d0d0d0">0%</text>
+<text x="400.4" y="788.0" fill="#d0d0d0">packet</text>
+<text x="459.2" y="788.0" fill="#d0d0d0">loss</text>
+<text x="14.0" y="805.0" fill="#d0d0d0">round-trip</text>
+<text x="106.4" y="805.0" fill="#d0d0d0">min/avg/max</text>
+<text x="207.2" y="805.0" fill="#d0d0d0">=</text>
+<text x="224.0" y="805.0" fill="#d0d0d0">229.871/230.601/231.412</text>
+<text x="425.6" y="805.0" fill="#d0d0d0">ms</text>
+<text x="14.0" y="822.0" fill="#87d787" font-weight="700">$</text>
+<text x="30.8" y="822.0" fill="#d0d0d0">k</text>
+<text x="39.2" y="822.0" fill="#d0d0d0">u</text>
+<text x="47.6" y="822.0" fill="#d0d0d0">b</text>
+<text x="56.0" y="822.0" fill="#d0d0d0">e</text>
+<text x="64.4" y="822.0" fill="#d0d0d0">c</text>
+<text x="72.8" y="822.0" fill="#d0d0d0">t</text>
+<text x="81.2" y="822.0" fill="#d0d0d0">l</text>
+<text x="98.0" y="822.0" fill="#d0d0d0">e</text>
+<text x="106.4" y="822.0" fill="#d0d0d0">x</text>
+<text x="114.8" y="822.0" fill="#d0d0d0">e</text>
+<text x="123.2" y="822.0" fill="#d0d0d0">c</text>
+<text x="140.0" y="822.0" fill="#d0d0d0">p</text>
+<text x="148.4" y="822.0" fill="#d0d0d0">i</text>
+<text x="156.8" y="822.0" fill="#d0d0d0">n</text>
+<text x="165.2" y="822.0" fill="#d0d0d0">g</text>
+<text x="173.6" y="822.0" fill="#d0d0d0">-</text>
+<text x="182.0" y="822.0" fill="#d0d0d0">i</text>
+<text x="190.4" y="822.0" fill="#d0d0d0">n</text>
+<text x="207.2" y="822.0" fill="#d0d0d0">-</text>
+<text x="215.6" y="822.0" fill="#d0d0d0">-</text>
+<text x="232.4" y="822.0" fill="#d0d0d0">t</text>
+<text x="240.8" y="822.0" fill="#d0d0d0">r</text>
+<text x="249.2" y="822.0" fill="#d0d0d0">a</text>
+<text x="257.6" y="822.0" fill="#d0d0d0">c</text>
+<text x="266.0" y="822.0" fill="#d0d0d0">e</text>
+<text x="274.4" y="822.0" fill="#d0d0d0">r</text>
+<text x="282.8" y="822.0" fill="#d0d0d0">o</text>
+<text x="291.2" y="822.0" fill="#d0d0d0">u</text>
+<text x="299.6" y="822.0" fill="#d0d0d0">t</text>
+<text x="308.0" y="822.0" fill="#d0d0d0">e</text>
+<text x="324.8" y="822.0" fill="#d0d0d0">-</text>
+<text x="333.2" y="822.0" fill="#d0d0d0">n</text>
+<text x="350.0" y="822.0" fill="#d0d0d0">1</text>
+<text x="358.4" y="822.0" fill="#d0d0d0">0</text>
+<text x="366.8" y="822.0" fill="#d0d0d0">.</text>
+<text x="375.2" y="822.0" fill="#d0d0d0">4</text>
+<text x="383.6" y="822.0" fill="#d0d0d0">2</text>
+<text x="392.0" y="822.0" fill="#d0d0d0">.</text>
+<text x="400.4" y="822.0" fill="#d0d0d0">2</text>
+<text x="408.8" y="822.0" fill="#d0d0d0">.</text>
+<text x="417.2" y="822.0" fill="#d0d0d0">5</text>
+<text x="14.0" y="839.0" fill="#d0d0d0">traceroute</text>
+<text x="106.4" y="839.0" fill="#d0d0d0">to</text>
+<text x="131.6" y="839.0" fill="#d0d0d0">10.42.2.5</text>
+<text x="215.6" y="839.0" fill="#d0d0d0">(10.42.2.5),</text>
+<text x="324.8" y="839.0" fill="#d0d0d0">30</text>
+<text x="350.0" y="839.0" fill="#d0d0d0">hops</text>
+<text x="392.0" y="839.0" fill="#d0d0d0">max,</text>
+<text x="434.0" y="839.0" fill="#d0d0d0">46</text>
+<text x="459.2" y="839.0" fill="#d0d0d0">byte</text>
+<text x="501.2" y="839.0" fill="#d0d0d0">packets</text>
+<text x="22.4" y="856.0" fill="#d0d0d0">1</text>
+<text x="47.6" y="856.0" fill="#d0d0d0">10.42.2.0</text>
+<text x="140.0" y="856.0" fill="#d0d0d0">231.077</text>
+<text x="207.2" y="856.0" fill="#d0d0d0">ms</text>
+<text x="240.8" y="856.0" fill="#d0d0d0">230.553</text>
+<text x="308.0" y="856.0" fill="#d0d0d0">ms</text>
+<text x="341.6" y="856.0" fill="#d0d0d0">230.880</text>
+<text x="408.8" y="856.0" fill="#d0d0d0">ms</text>
+<text x="22.4" y="873.0" fill="#d0d0d0">2</text>
+<text x="47.6" y="873.0" fill="#d0d0d0">10.42.2.5</text>
+<text x="140.0" y="873.0" fill="#d0d0d0">231.304</text>
+<text x="207.2" y="873.0" fill="#d0d0d0">ms</text>
+<text x="240.8" y="873.0" fill="#d0d0d0">230.716</text>
+<text x="308.0" y="873.0" fill="#d0d0d0">ms</text>
+<text x="341.6" y="873.0" fill="#d0d0d0">231.112</text>
+<text x="408.8" y="873.0" fill="#d0d0d0">ms</text>
+<rect x="14.0" y="877.0" width="8.4" height="17" fill="#d0d0d0"/>
+</g>
+<rect width="1238" height="908" rx="10" fill="#000" opacity=".25"/>
+<g transform="translate(619 528)"><rect x="-300" y="-52" width="600" height="104" rx="52" fill="#f5a524"/><path d="M-240 -24 L-198 0 L-240 24 Z" fill="#111"/><text x="28" y="12" fill="#111" font-family="system-ui, sans-serif" font-size="38" font-weight="600" text-anchor="middle">Watch the demo · 10 min</text></g>
+</svg>

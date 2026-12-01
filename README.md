@@ -7,6 +7,16 @@ Kubernetes cluster**, picking the cheapest matching offering from the
 
 <p align="center"><img src="docs/images/scarpenter.png" alt="SCarpenter" width="600"></p>
 
+[![SCarpenter demo: k9s on top shows the cluster, the shell below shows the commands](docs/demo/readme.svg)](https://sparecores.github.io/scarpenter/demo/#play)
+
+From an empty k3s cluster to nodes on five continents in about ten minutes:
+install SCarpenter, get the cheapest 4 GiB node of six clouds for a pod, run pods
+in California and India that reach each other over the tailnet, publish a web app
+through a Cloudflare Tunnel, spread one Deployment over six clouds and survive one
+of them going dark, and time a website from the cheapest node of every continent.
+Click to play it full screen, with chapters and notes. It is a scripted re-enactment, not a recording
+([`hack/demo/`](hack/demo/screenplay.py)).
+
 - **No extra infrastructure.** One Deployment in your cluster. It needs the
   Spare Cores Keeper API (the public one takes an API key) and statically
   published artifacts (Flatcar images, Flatcar sysexts, SCarpenter's own image

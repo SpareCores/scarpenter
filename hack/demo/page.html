@@ -1,0 +1,215 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* asciinema-player 3.8.0 (Apache-2.0), inlined. */
+{{PLAYER_CSS}}
+</style>
+<style>
+:root {
+  --bg: #0d0f13; --surface: #161a21; --fg: #e8eaee; --muted: #9aa2ae; --line: #2a303a;
+  --accent: #f5a524; --accent-soft: #2c2312; --ext: #e0b25c; --term: #0a0b0e;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { background: var(--bg); color: var(--fg); margin: 0; }
+body { font: 400 15px/1.55 var(--font-body); }
+a { color: var(--accent); text-underline-offset: 3px; }
+kbd { font: 500 12px var(--font-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; padding: 0 5px; background: var(--surface); }
+button { font: inherit; color: inherit; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The landing view */
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 48px; display: grid; gap: 22px; }
+h1 { font: 600 clamp(24px, 3.4vw, 34px)/1.15 var(--font-body); margin: 0; text-wrap: balance; }
+h1 span { color: var(--accent); }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 70ch; }
+.poster { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+  background: var(--term); cursor: pointer; aspect-ratio: 1238 / 908; }
+.poster img { display: block; width: 100%; height: 100%; object-fit: contain; opacity: .55; transition: opacity .2s; }
+.poster:hover img { opacity: .75; }
+.poster .play { position: absolute; inset: 0; display: grid; place-items: center; }
+.poster .play b { display: inline-flex; align-items: center; gap: 12px; background: var(--accent); color: #111; font-weight: 600; font-size: 18px;
+  padding: 14px 26px; border-radius: 999px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.poster .play b::before { content: ""; border-left: 16px solid #111; border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+.chapters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.chapters button { width: 100%; text-align: left; display: flex; gap: 10px; align-items: baseline; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; cursor: pointer; font-size: 14px; }
+.chapters button:hover { border-color: var(--accent); }
+.chapters button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.chapters .t { font: 400 12px var(--font-mono); color: var(--muted); min-width: 3.2em; font-variant-numeric: tabular-nums; }
+.fine { color: var(--muted); font-size: 13px; margin: 0; max-width: 90ch; }
+
+/* The full-screen player */
+dialog { border: 0; padding: 0; margin: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; background: var(--bg); color: var(--fg); }
+dialog::backdrop { background: rgba(0,0,0,.85); }
+.shell { height: 100%; display: grid; grid-template-rows: auto 1fr auto auto; }
+.top { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.top strong { font-weight: 600; }
+.top .keys { color: var(--muted); font-size: 13px; margin-left: auto; }
+.top .close { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+.top .close:hover { border-color: var(--accent); }
+.stage { min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; background: var(--term); }
+.stage > div { width: 100%; height: 100%; }
+.stage .ap-wrapper, .stage .ap-player { background: var(--term); }
+.caption { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; padding: 10px 16px; border-top: 1px solid var(--line);
+  background: var(--surface); min-height: 3.2em; }
+.caption .chap { font: 500 12px/1.5 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--accent); padding-top: 2px; white-space: nowrap; }
+.caption .ext { display: none; font: 500 11px/1.5 var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: #111; background: var(--ext);
+  border-radius: 3px; padding: 1px 6px; margin-right: 8px; }
+.caption.external .ext { display: inline-block; }
+.caption .toggle { color: var(--muted); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+.caption .toggle input { accent-color: var(--accent); margin: 0; }
+.caption.off .chap, .caption.off .text { visibility: hidden; }
+.strip { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px 10px; border-top: 1px solid var(--line); }
+.strip button { flex: none; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 13px; }
+.strip button:hover { border-color: var(--accent); }
+.strip button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+@media (max-width: 700px) { .top .keys { display: none; } .caption { grid-template-columns: 1fr; gap: 4px; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><span>SCarpenter</span>: from an empty cluster to nodes on five continents</h1>
+    <p class="lede">Install SCarpenter into a k3s cluster, let a pod pick the cheapest 4&nbsp;GiB node of six clouds, put
+      pods in California and India that talk over the tailnet, publish a web app through a Cloudflare Tunnel,
+      spread one Deployment over six clouds and lose one of them, and time a website from every continent.
+      k9s on top shows what the cluster does; the shell below shows what you type.</p>
+  </header>
+
+  <button class="poster" type="button" id="open" aria-label="Play the demo full screen">
+    <img src="poster.svg" alt="">
+    <span class="play"><b>Play the demo</b></span>
+  </button>
+
+  <ol class="chapters" id="chapters" aria-label="Chapters"></ol>
+
+  <p class="fine">A scripted re-enactment, not a recording: no cluster or cloud was used to make it. The commands,
+    manifests and chart values are the real ones; the instance types and prices are those the Spare Cores data had for
+    these selectors in December 2026; names, addresses and digests are made up. Steps outside SCarpenter (the cluster,
+    the tailnet, cloud accounts, the Cloudflare tunnels, powering off a server to play an outage) are marked as done separately. In a terminal of at least
+    144&times;50: <code>asciinema play demo.cast</code>.
+    <a href="https://github.com/SpareCores/scarpenter">Repository</a> ·
+    <a href="https://github.com/SpareCores/scarpenter/blob/main/docs/how-to-guides/install.md">Install guide</a></p>
+</div>
+
+<dialog id="dlg" aria-label="SCarpenter demo player">
+  <div class="shell">
+    <div class="top">
+      <strong>SCarpenter demo</strong>
+      <span class="keys"><kbd>Space</kbd> pause · <kbd>←</kbd><kbd>→</kbd> 5&nbsp;s · <kbd>[</kbd><kbd>]</kbd> chapters · <kbd>N</kbd> notes · <kbd>F</kbd> full screen · <kbd>Esc</kbd> close</span>
+      <button class="close" type="button" id="close">Close</button>
+    </div>
+    <div class="stage"><div id="player"></div></div>
+    <div class="caption" id="caption" aria-live="polite">
+      <span class="chap" id="cap-chap">Notes</span>
+      <span class="text"><span class="ext">Done separately</span><span id="cap-text">Notes on what is happening, and why, appear here.</span></span>
+      <label class="toggle"><input type="checkbox" id="notes" checked> Notes</label>
+    </div>
+    <nav class="strip" id="strip" aria-label="Chapters"></nav>
+  </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/asciinema-player@3.8.0/dist/bundle/asciinema-player.min.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  let data = { chapters: [], notes: [] };
+  try { data = await (await fetch("annotations.json")).json(); } catch (e) { /* captions are optional */ }
+
+  const dlg = $("dlg");
+  let player = null;
+  let pendingSeek = null;
+
+  function ensurePlayer() {
+    if (player) return;
+    player = AsciinemaPlayer.create("demo.cast", $("player"), {
+      fit: "both",
+      terminalFontFamily: '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace',
+      preload: true,
+      autoPlay: true,
+      startAt: pendingSeek === null ? 0 : pendingSeek + 0.01,
+    });
+  }
+  function open(at) {
+    pendingSeek = at ?? null;
+    if (!dlg.open) dlg.showModal();
+    if (player && at != null) { player.seek(at + 0.01).then(() => player.play()); }
+    else if (player) { player.play(); }
+    ensurePlayer();
+    if (location.hash !== "#play") history.replaceState(null, "", "#play");
+  }
+  function close() {
+    if (player) player.pause();
+    if (dlg.open) dlg.close();
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  $("open").addEventListener("click", () => open());
+  $("close").addEventListener("click", close);
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
+
+  // Chapters: on the landing page and in the player's strip.
+  const lists = [];
+  for (const [host, cls] of [[$("chapters"), "li"], [$("strip"), null]]) {
+    lists.push(data.chapters.map((c) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      if (cls) {
+        b.innerHTML = '<span class="t"></span><span></span>';
+        b.firstChild.textContent = fmt(c.start);
+        b.lastChild.textContent = c.label;
+        const li = document.createElement("li"); li.appendChild(b); host.appendChild(li);
+      } else {
+        b.textContent = c.label; host.appendChild(b);
+      }
+      b.addEventListener("click", () => open(c.start));
+      return b;
+    }));
+  }
+
+  // Notes.
+  const caption = $("caption"), toggle = $("notes");
+  let show = true;
+  try { show = localStorage.getItem("scarpenter-demo-notes") !== "off"; } catch (e) {}
+  const setShow = (v) => {
+    show = v; toggle.checked = v; caption.classList.toggle("off", !v);
+    try { localStorage.setItem("scarpenter-demo-notes", v ? "on" : "off"); } catch (e) {}
+  };
+  setShow(show);
+  toggle.addEventListener("change", () => setShow(toggle.checked));
+  document.addEventListener("keydown", (e) => {
+    if (!dlg.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "n" || e.key === "N") setShow(!show);
+  });
+
+  let lastNote = -2, lastChap = -2;
+  setInterval(async () => {
+    if (!player || !dlg.open) return;
+    let t;
+    try { t = await Promise.resolve(player.getCurrentTime()); } catch (e) { return; }
+    if (typeof t !== "number") return;
+    let ci = -1;
+    data.chapters.forEach((c, i) => { if (t >= c.start - 0.05) ci = i; });
+    if (ci !== lastChap) {
+      lastChap = ci;
+      lists.forEach((bs) => bs.forEach((b, i) => b.setAttribute("aria-current", i === ci ? "true" : "false")));
+      const cur = lists[1][ci];
+      if (cur) cur.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    }
+    let ni = -1;
+    data.notes.forEach((n, i) => { if (t >= n.start - 0.05) ni = i; });
+    if (ni !== lastNote) {
+      lastNote = ni;
+      const n = data.notes[ni];
+      $("cap-chap").textContent = n ? n.chapter : "Notes";
+      $("cap-text").textContent = n ? n.text : "Notes on what is happening, and why, appear here.";
+      caption.classList.toggle("external", !!(n && n.external));
+    }
+  }, 250);
+
+  if (location.hash === "#play") open();
+  window.addEventListener("hashchange", () => { if (location.hash === "#play") open(); });
+})();
+</script>
