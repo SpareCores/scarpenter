@@ -6,6 +6,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package hcloud
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -221,8 +222,8 @@ func (p *Project) cachedRootDisk(apiReference string) (int64, bool) {
 
 // FindImage resolves the Flatcar snapshot of a pinned release by the label
 // convention (os=flatcar, flatcar-channel, flatcar-version) and the
-// architecture: exactly one. None is NotFound (code ImageNotFound), several are
-// Fatal (ImageAmbiguous). Snapshots are global in the project, so there is no
+// architecture (see pickSnapshot). None is NotFound (code ImageNotFound); several
+// that cannot be told apart are Fatal (ImageAmbiguous). Snapshots are global in the project, so there is no
 // location. TODO(plan 14): replaced by the images kind's selector.
 func (p *Project) FindImage(ctx context.Context, region, arch, channel, version string) (*hc.Image, error) {
 	ha, ok := ImageArch(arch)
@@ -240,40 +241,126 @@ func (p *Project) FindImage(ctx context.Context, region, arch, channel, version 
 	if err != nil {
 		return nil, classify(err)
 	}
-	// A snapshot bigger than the smallest type's disk does not boot on every type:
-	// it counts as missing, so the driver builds one that does.
-	small, err := p.smallestType(ctx, ha, region)
+	disk, err := p.imageDisk(ctx, ha)
 	if err != nil {
 		return nil, err
 	}
-	if small != nil {
-		imgs = slices.DeleteFunc(imgs, func(im *hc.Image) bool { return im.DiskSize > float32(small.Disk) })
+	local, err := p.smallestDisk(ctx, ha, region)
+	if err != nil {
+		return nil, err
 	}
-	switch len(imgs) {
-	case 0:
+	im, err := pickSnapshot(imgs, disk, local, arch, channel, version)
+	if err != nil {
+		return nil, err
+	}
+	if im == nil {
 		return nil, vendors.NewError(vendors.NotFound, CodeImageNotFound, fmt.Errorf(
 			"no available Flatcar snapshot (%s) for %s %s; create it with hcloud-upload-image and the labels of the convention",
 			arch, channel, version))
-	case 1:
-		return imgs[0], nil
 	}
-	return nil, vendors.NewError(vendors.Fatal, CodeImageAmbiguous, fmt.Errorf(
-		"%d Flatcar snapshots (%s) carry the labels for %s %s; exactly one is required", len(imgs), arch, channel, version))
+	return im, nil
 }
 
-// smallestType is the type of the architecture launchable in the location with
-// the smallest disk (the name breaks a tie); nil when there is none.
-func (p *Project) smallestType(ctx context.Context, ha hc.Architecture, location string) (*hc.ServerType, error) {
+// pickSnapshot chooses among the snapshots of a release (newest first). Without
+// a known size (disk 0: no type is sold, or the API listed no locations) it
+// takes exactly one. Otherwise a snapshot must fit every type: its disk is at
+// most disk, the smallest sold anywhere (see imageDisk). With none, the
+// snapshots with the smallest disk that still fits every type sold in the region
+// (at most local) stand in until the right-sized one exists. Among the
+// candidates, the one labelled image-disk=<their disk> wins; if none is, the
+// newest when SCarpenter made them all (leftovers of other sizes); several
+// others are ambiguous (Fatal). Nil: none.
+func pickSnapshot(imgs []*hc.Image, disk, local int, arch, channel, version string) (*hc.Image, error) {
+	ambiguous := func(n int) error {
+		return vendors.NewError(vendors.Fatal, CodeImageAmbiguous, fmt.Errorf(
+			"%d Flatcar snapshots (%s) carry the labels for %s %s; exactly one is required", n, arch, channel, version))
+	}
+	if disk == 0 {
+		switch len(imgs) {
+		case 0:
+			return nil, nil
+		case 1:
+			return imgs[0], nil
+		}
+		return nil, ambiguous(len(imgs))
+	}
+	fit := func(max int) []*hc.Image {
+		return slices.DeleteFunc(slices.Clone(imgs), func(im *hc.Image) bool { return im.DiskSize > float32(max) })
+	}
+	c, size := fit(disk), disk
+	if len(c) == 0 {
+		c = fit(local)
+		if len(c) == 0 {
+			return nil, nil
+		}
+		size = int(slices.MinFunc(c, func(a, b *hc.Image) int { return cmp.Compare(a.DiskSize, b.DiskSize) }).DiskSize)
+		c = slices.DeleteFunc(c, func(im *hc.Image) bool { return int(im.DiskSize) != size })
+	}
+	want := strconv.Itoa(size)
+	m := slices.DeleteFunc(slices.Clone(c), func(im *hc.Image) bool { return im.Labels[LabelImageDisk] != want })
+	switch {
+	case len(m) > 0:
+		c = m
+	case !slices.ContainsFunc(c, func(im *hc.Image) bool { return im.Labels[LabelImageDisk] == "" }):
+		return c[0], nil // only leftovers of other sizes: the newest
+	}
+	if len(c) > 1 {
+		return nil, ambiguous(len(c))
+	}
+	return c[0], nil
+}
+
+// imageDisk is the disk size of the snapshots of an architecture: the smallest
+// disk among its types sold (not past their deprecation) in any location. A
+// snapshot is project-wide, so one size serves every location, and stock does
+// not move it. 0: no type of the architecture is sold.
+func (p *Project) imageDisk(ctx context.Context, ha hc.Architecture) (int, error) {
+	return p.smallestDisk(ctx, ha, "")
+}
+
+// smallestDisk is imageDisk for the types sold in one location ("": any).
+func (p *Project) smallestDisk(ctx context.Context, ha hc.Architecture, location string) (int, error) {
+	types, err := p.ServerTypes(ctx)
+	if err != nil {
+		return 0, err
+	}
+	disk := 0
+	for _, t := range types {
+		if t.Architecture != ha || (disk != 0 && t.Disk >= disk) {
+			continue
+		}
+		for _, l := range t.Locations {
+			if l.Location != nil && (location == "" || l.Location.Name == location) &&
+				Supported(t, l.Location.Name, p.clock.Now()) {
+				disk = t.Disk
+				break
+			}
+		}
+	}
+	return disk, nil
+}
+
+// buildType is the type of the build server in the location: one with exactly
+// the image disk of the architecture (the name breaks a tie), in stock when
+// inStock, else merely sold there. Nil when there is none.
+func (p *Project) buildType(
+	ctx context.Context, ha hc.Architecture, location string, inStock bool,
+) (*hc.ServerType, error) {
+	disk, err := p.imageDisk(ctx, ha)
+	if err != nil || disk == 0 {
+		return nil, err
+	}
 	types, err := p.ServerTypes(ctx)
 	if err != nil {
 		return nil, err
 	}
+	ok := Supported
+	if inStock {
+		ok = Launchable
+	}
 	var best *hc.ServerType
 	for _, t := range types {
-		if t.Architecture != ha || !Launchable(t, location, p.clock.Now()) {
-			continue
-		}
-		if best == nil || t.Disk < best.Disk || t.Disk == best.Disk && t.Name < best.Name {
+		if t.Architecture == ha && t.Disk == disk && ok(t, location, p.clock.Now()) && (best == nil || t.Name < best.Name) {
 			best = t
 		}
 	}

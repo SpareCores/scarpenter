@@ -4,6 +4,9 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- GCE: `vendors.gcp.imageProjects` with only one architecture set (for example `{arm64: my-images}`) no longer fails validation of the whole vendor; an empty or absent architecture falls back to `imageProject`, then the default.
+- hcloud: a Flatcar snapshot now has one size per architecture in every location: the smallest disk among the types sold in any location, independent of stock and of the lookup region. Before, a snapshot built in a location whose smallest type has a bigger disk (for example ash, 40 GB, against the EU's 20 GB) was rejected in the other regions of the NodeClass and stayed `ImageBuilding` ("the snapshot N is available"). A snapshot left over from an earlier size no longer causes `ImageAmbiguous` (the one labelled with the current size wins), and a region keeps using an older, bigger snapshot that fits all its types until the right-sized one is built. The build server runs where such a type is in stock, else where it is only sold, so arm64 builds no longer fail with "no arm server type is launchable in any location" when the API reports the arm types out of stock.
+
 ## 0.7.24 - 2026-11-30
 
 - Offerings of an architecture that has no image and cannot get one (GCE arm64 without an image source, hcloud with building off, AWS with image copies off, no `imageOwner` and no images selector) are now unavailable with the reason `NoImage`, instead of being offered and failing at launch. GCE now reports an explicit arm64 `NoImage` entry in the image status; `ImagesReady` ignores it.

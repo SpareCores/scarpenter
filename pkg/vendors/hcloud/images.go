@@ -36,7 +36,7 @@ const (
 	LabelFlatcarVersion = "flatcar-version"
 )
 
-type imageKey struct{ arch, channel, version, use string }
+type imageKey struct{ region, arch, channel, version, use string }
 
 type cachedImage struct {
 	image vendors.Image
@@ -58,7 +58,7 @@ func (d *Driver) ResolveImage(ctx context.Context, req vendors.ImageRequest) (*v
 		return nil, vendors.Errorf(vendors.Fatal, "unsupported architecture %q (amd64 and arm64 are)", req.Arch)
 	}
 	enc, _ := json.Marshal(req.Use)
-	key := imageKey{req.Arch, req.Channel, req.Version, string(enc)}
+	key := imageKey{req.Region, req.Arch, req.Channel, req.Version, string(enc)}
 	d.mu.Lock()
 	if c, ok := d.images[key]; ok && d.clock.Now().Before(c.until) {
 		d.mu.Unlock()

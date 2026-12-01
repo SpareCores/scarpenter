@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -50,11 +51,7 @@ func (u *fakeUploader) Upload(ctx context.Context, o hcloudimages.UploadOptions)
 	u.mu.Lock()
 	u.calls = append(u.calls, o)
 	u.mu.Unlock()
-	typ := "cx23"
-	if o.Architecture == hc.ArchitectureARM {
-		typ = "cax11"
-	}
-	s := u.f.AddForeignServer("fsn1", typ, o.Labels)
+	s := u.f.AddForeignServer(o.Location.Name, o.ServerType.Name, o.Labels)
 	k := u.f.AddSSHKey(fmt.Sprintf("build-%d", s.ID), o.Labels)
 	if err := <-u.release; err != nil {
 		return nil, err
@@ -89,8 +86,13 @@ type buildEnv struct {
 
 func newBuildEnv(t *testing.T, opts ...hcloud.Option) *buildEnv {
 	t.Helper()
+	return newBuildEnvWith(t, nil, opts...)
+}
+
+func newBuildEnvWith(t *testing.T, fakeOpts []fake.Option, opts ...hcloud.Option) *buildEnv {
+	t.Helper()
 	clk := clocktesting.NewFakeClock(time.Date(2026, 11, 21, 12, 0, 0, 0, time.UTC))
-	f := fake.New(fake.WithClock(clk))
+	f := fake.New(append([]fake.Option{fake.WithClock(clk)}, fakeOpts...)...)
 	up := newFakeUploader(f)
 	d := hcloud.New(append([]hcloud.Option{
 		hcloud.WithAPI(f), hcloud.WithUploader(up), hcloud.WithRegisterer(nopRegisterer{}),
@@ -407,7 +409,7 @@ func TestBuildLocationFallsBackToAnyLocation(t *testing.T) {
 func TestNoArmAnywhereIsAClearError(t *testing.T) {
 	e := newBuildEnv(t)
 	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
-		e.f.SetAvailable("cax11", loc, false)
+		e.f.SetDeprecation("cax11", loc, e.clk.Now().Add(-time.Hour), e.clk.Now().Add(-time.Minute))
 	}
 	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash"}
 	e.report(t)
@@ -485,4 +487,296 @@ func TestClassesShareTheRunningArmBuild(t *testing.T) {
 		t.Errorf("%d uploads, want 1", n)
 	}
 	e.up.release <- nil
+}
+
+// TestOutOfStockArmIsStillBuiltInASupportedLocation: the API's available is a
+// stock indicator, so when every location that sells the arm type reports it
+// out of stock the build still starts in the first of them (a failure there
+// rotates to the next one).
+func TestOutOfStockArmIsStillBuiltInASupportedLocation(t *testing.T) {
+	e := newBuildEnv(t)
+	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+		e.f.SetAvailable("cax11", loc, false)
+	}
+	got := buildLocations(t, e, "ash")
+	if got[hc.ArchitectureARM] != "fsn1" {
+		t.Errorf("arm build location %q, want fsn1 (sold, out of stock)", got[hc.ArchitectureARM])
+	}
+}
+
+// TestInStockLocationWinsOverOutOfStock: a location with the arm type in stock
+// is preferred over an earlier one that only sells it.
+func TestInStockLocationWinsOverOutOfStock(t *testing.T) {
+	e := newBuildEnv(t)
+	e.f.SetAvailable("cax11", "fsn1", false)
+	got := buildLocations(t, e, "fsn1", "nbg1")
+	if got[hc.ArchitectureARM] != "nbg1" {
+		t.Errorf("arm build location %q, want nbg1", got[hc.ArchitectureARM])
+	}
+}
+
+// TestFoundSnapshotIsNotReportedStuck: a snapshot that exists but that a cached
+// lookup miss hid is reported as building once, then resolved by the next
+// report, not described as building forever.
+func TestFoundSnapshotIsNotReportedStuck(t *testing.T) {
+	e := newBuildEnv(t)
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"fsn1"}
+	req := vendors.ImageRequest{Region: "fsn1", Arch: "amd64", Channel: "stable", Version: "4800.0.0"}
+	if _, err := e.d.ResolveImage(context.Background(), req); err == nil {
+		t.Fatal("no snapshot yet")
+	}
+	e.f.AddImage(hc.ArchitectureX86, map[string]string{
+		hcloud.LabelOS: "flatcar", hcloud.LabelFlatcarChannel: "stable", hcloud.LabelFlatcarVersion: "4800.0.0",
+		hcloud.LabelImageDisk: "40",
+	})
+	first := e.report(t)["amd64"]
+	if first.Ready || !strings.Contains(first.Message, "is available") {
+		t.Fatalf("first report: %+v", first)
+	}
+	if second := e.report(t)["amd64"]; !second.Ready {
+		t.Errorf("second report: %+v", second)
+	}
+}
+
+// mixedDiskTypes: the EU sells cpx02 (20 GB) and cpx11 (40 GB), ash and hil
+// only cpx11, and arm is cax11 in the EU.
+func mixedDiskTypes() []*hc.ServerType {
+	locs := fake.DefaultLocations()
+	mk := func(id int64, name string, disk int, arch hc.Architecture, in ...string) *hc.ServerType {
+		t := &hc.ServerType{
+			ID: id, Name: name, Cores: 2, Memory: 4, Disk: disk, Architecture: arch, StorageType: hc.StorageTypeLocal,
+		}
+		for _, l := range locs {
+			if slices.Contains(in, l.Name) {
+				t.Locations = append(t.Locations, hc.ServerTypeLocation{Location: l, Available: true})
+			}
+		}
+		return t
+	}
+	return []*hc.ServerType{
+		mk(1, "cpx02", 20, hc.ArchitectureX86, "fsn1", "nbg1", "hel1"),
+		mk(2, "cpx11", 40, hc.ArchitectureX86, "fsn1", "nbg1", "hel1", "ash", "hil"),
+		mk(4, "cax11", 40, hc.ArchitectureARM, "fsn1", "nbg1", "hel1"),
+	}
+}
+
+// reportAll is the image status of every region and architecture.
+func (e *buildEnv) reportAll(t *testing.T) []v1alpha1.ImageStatus {
+	t.Helper()
+	st, err := e.d.ReportImages(context.Background(), e.nc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st
+}
+
+func (e *buildEnv) allReady(t *testing.T) bool {
+	t.Helper()
+	st := e.reportAll(t)
+	for _, s := range st {
+		if !s.Ready {
+			return false
+		}
+	}
+	return len(st) == 4
+}
+
+// TestMixedSmallestDisksShareOneSnapshot: the smallest amd64 type has 20 GB in
+// the EU and 40 GB in ash. The snapshot has the 20 GB of the smallest type sold
+// anywhere, is built where that type is in stock (not in the class's first
+// region ash), and every region reports it Ready, round after round.
+func TestMixedSmallestDisksShareOneSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	e.reportAll(t)
+	e.waitUploads(t, 1)
+	e.up.release <- nil
+	e.waitFor(t, "arm64 building", func(map[string]v1alpha1.ImageStatus) bool { return len(e.up.uploads()) == 2 })
+	e.up.release <- nil
+	e.waitFor(t, "ready", func(map[string]v1alpha1.ImageStatus) bool { return e.allReady(t) })
+	for _, o := range e.up.uploads() {
+		if o.Location.Name != "fsn1" {
+			t.Errorf("%s build in %s, want fsn1 (ash sells no 20 GB type)", o.Architecture, o.Location.Name)
+		}
+		if o.Architecture == hc.ArchitectureX86 && (o.ServerType.Name != "cpx02" || o.Labels[hcloud.LabelImageDisk] != "20") {
+			t.Errorf("amd64 build type %s, disk label %s", o.ServerType.Name, o.Labels[hcloud.LabelImageDisk])
+		}
+	}
+	for i := range 4 {
+		if !e.allReady(t) {
+			t.Fatalf("round %d: %+v", i, e.reportAll(t))
+		}
+		e.clk.Step(6 * time.Minute)
+	}
+	if n := len(e.up.uploads()); n != 2 {
+		t.Errorf("%d uploads, want 2", n)
+	}
+}
+
+// TestStockChangeBuildsNoSecondSnapshot: the snapshot size follows the types
+// that are sold, not the stock, so the smallest type going out of stock and
+// back neither rebuilds nor makes two snapshots.
+func TestStockChangeBuildsNoSecondSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	e.reportAll(t)
+	e.waitUploads(t, 1)
+	e.up.release <- nil
+	e.waitFor(t, "arm64 building", func(map[string]v1alpha1.ImageStatus) bool { return len(e.up.uploads()) == 2 })
+	e.up.release <- nil
+	e.waitFor(t, "ready", func(map[string]v1alpha1.ImageStatus) bool { return e.allReady(t) })
+	for _, stock := range []bool{false, true} {
+		for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+			e.f.SetAvailable("cpx02", loc, stock)
+		}
+		e.clk.Step(2 * time.Hour)
+		e.f.Tick()
+		if !e.allReady(t) {
+			t.Fatalf("in stock %v: %+v", stock, e.reportAll(t))
+		}
+	}
+	if n := len(e.up.uploads()); n != 2 {
+		t.Errorf("%d uploads, want 2", n)
+	}
+	for _, s := range e.reportAll(t) {
+		if s.Reason == hcloud.CodeImageAmbiguous {
+			t.Errorf("ambiguous: %+v", s)
+		}
+	}
+}
+
+func flatcarLabels(disk string) map[string]string {
+	return map[string]string{
+		hcloud.LabelOS: "flatcar", hcloud.LabelFlatcarChannel: "stable", hcloud.LabelFlatcarVersion: "4800.0.0",
+		hcloud.LabelImageDisk: disk,
+	}
+}
+
+func (e *buildEnv) amd64Ref(t *testing.T, region string) string {
+	t.Helper()
+	img, err := e.d.ResolveImage(context.Background(), vendors.ImageRequest{
+		Region: region, Arch: "amd64", Channel: "stable", Version: "4800.0.0",
+	})
+	if err != nil {
+		t.Fatalf("%s: %v", region, err)
+	}
+	return img.Ref
+}
+
+// TestRetiredSmallestTypeKeepsOneSnapshot: a 40 GB leftover sits next to the
+// 20 GB snapshot; when the 20 GB type is retired the size rises to 40 and the
+// snapshot labelled 40 wins instead of an ImageAmbiguous in every region.
+func TestRetiredSmallestTypeKeepsOneSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	big := e.f.AddImage(hc.ArchitectureX86, flatcarLabels("40"))
+	small := e.f.AddImage(hc.ArchitectureX86, flatcarLabels("20"))
+	e.f.AddImage(hc.ArchitectureARM, flatcarLabels("40"))
+	if got := e.amd64Ref(t, "fsn1"); got != fmt.Sprint(small.ID) {
+		t.Fatalf("fsn1 uses %s, want the 20 GB snapshot %d", got, small.ID)
+	}
+	for _, loc := range []string{"fsn1", "nbg1", "hel1"} {
+		e.f.SetDeprecation("cpx02", loc, e.clk.Now().Add(-time.Hour), e.clk.Now().Add(-time.Minute))
+	}
+	e.clk.Step(2 * time.Hour)
+	if !e.allReady(t) {
+		t.Fatalf("after the retirement: %+v", e.reportAll(t))
+	}
+	for _, r := range []string{"ash", "fsn1"} {
+		if got := e.amd64Ref(t, r); got != fmt.Sprint(big.ID) {
+			t.Errorf("%s uses %s, want the 40 GB snapshot %d", r, got, big.ID)
+		}
+	}
+}
+
+// TestBiggerSnapshotServesWhileTheRightOneBuilds: after an upgrade the old
+// 40 GB snapshot keeps serving the regions whose smallest type has 40 GB while
+// the 20 GB one is built for the EU, and the new one wins once it exists.
+func TestBiggerSnapshotServesWhileTheRightOneBuilds(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash", "fsn1"}
+	old := e.f.AddImage(hc.ArchitectureX86, flatcarLabels("40"))
+	e.f.AddImage(hc.ArchitectureARM, flatcarLabels("40"))
+	st := e.reportAll(t)
+	e.waitUploads(t, 1)
+	for _, s := range st {
+		if s.Arch == "amd64" && s.Region == "ash" && !s.Ready {
+			t.Errorf("ash amd64 not served by the old snapshot: %+v", s)
+		}
+	}
+	if got := e.amd64Ref(t, "ash"); got != fmt.Sprint(old.ID) {
+		t.Errorf("ash uses %s, want the old snapshot %d", got, old.ID)
+	}
+	e.up.release <- nil
+	e.waitFor(t, "ready", func(map[string]v1alpha1.ImageStatus) bool { return e.allReady(t) })
+	if got := e.amd64Ref(t, "ash"); got == fmt.Sprint(old.ID) {
+		t.Errorf("ash still uses the 40 GB snapshot after the 20 GB one was built")
+	}
+}
+
+// TestPickSnapshot: the choice among the snapshots of a release (newest first).
+func TestPickSnapshot(t *testing.T) {
+	img := func(id int64, disk float32, label string) *hc.Image {
+		im := &hc.Image{ID: id, DiskSize: disk, Labels: map[string]string{}}
+		if label != "" {
+			im.Labels[hcloud.LabelImageDisk] = label
+		}
+		return im
+	}
+	for _, tc := range []struct {
+		name        string
+		imgs        []*hc.Image
+		disk, local int
+		want        int64 // 0: none
+		ambiguous   bool
+	}{
+		{"unknown size, one", []*hc.Image{img(1, 40, "")}, 0, 0, 1, false},
+		{"unknown size, none", nil, 0, 0, 0, false},
+		{"unknown size, two", []*hc.Image{img(1, 40, ""), img(2, 20, "")}, 0, 0, 0, true},
+		{"unlabelled snapshots that fit", []*hc.Image{img(1, 20, ""), img(2, 20, "")}, 40, 40, 0, true},
+		{"two of the current size", []*hc.Image{img(1, 20, "20"), img(2, 20, "20")}, 20, 20, 0, true},
+		{"the current size wins", []*hc.Image{img(1, 20, "20"), img(2, 40, "40")}, 40, 40, 2, false},
+		{"only leftovers: the newest", []*hc.Image{img(1, 20, "20"), img(2, 30, "30")}, 40, 40, 1, false},
+		{"too big, no stand-in", []*hc.Image{img(1, 40, "40")}, 20, 20, 0, false},
+		{"stand-in: the smallest that fits the region", []*hc.Image{img(1, 80, "80"), img(2, 40, "40")}, 20, 80, 2, false},
+		{"stand-in: the region's smallest type is smaller", []*hc.Image{img(1, 40, "40")}, 20, 20, 0, false},
+	} {
+		got, err := hcloud.PickSnapshot(tc.imgs, tc.disk, tc.local, "amd64", "stable", "4800.0.0")
+		switch {
+		case tc.ambiguous:
+			if vendors.CodeOf(err) != hcloud.CodeImageAmbiguous || !strings.Contains(err.Error(), "stable 4800.0.0") {
+				t.Errorf("%s: %v, want ImageAmbiguous", tc.name, err)
+			}
+		case err != nil:
+			t.Errorf("%s: %v", tc.name, err)
+		case tc.want == 0 && got != nil || tc.want != 0 && (got == nil || got.ID != tc.want):
+			t.Errorf("%s: got %v, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestClassOnlyInAshKeepsTheBiggerSnapshot: every region of the class has a
+// 40 GB smallest type, so the old 40 GB snapshot serves them and no build starts.
+func TestClassOnlyInAshKeepsTheBiggerSnapshot(t *testing.T) {
+	e := newBuildEnvWith(t, []fake.Option{fake.WithServerTypes(mixedDiskTypes())})
+	e.nc.Spec.Vendors.HCloud.Regions = []string{"ash"}
+	e.f.AddImage(hc.ArchitectureX86, flatcarLabels("40"))
+	e.f.AddImage(hc.ArchitectureARM, flatcarLabels("40"))
+	if !e.reportAllReady(t) {
+		t.Fatalf("%+v", e.reportAll(t))
+	}
+	if n := len(e.up.uploads()); n != 0 {
+		t.Errorf("%d uploads, want none", n)
+	}
+}
+
+func (e *buildEnv) reportAllReady(t *testing.T) bool {
+	t.Helper()
+	st := e.reportAll(t)
+	for _, s := range st {
+		if !s.Ready {
+			return false
+		}
+	}
+	return len(st) == 2
 }

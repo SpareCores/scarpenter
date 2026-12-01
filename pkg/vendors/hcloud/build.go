@@ -126,7 +126,7 @@ func (d *Driver) ensureImage(ctx context.Context, k buildKey, regions []string) 
 		b.failed[k] = f
 		return failedError(k, f)
 	}
-	busy, err := d.buildingElsewhere(ctx, k, location)
+	busy, err := d.buildingElsewhere(ctx, k)
 	if err != nil {
 		return err
 	}
@@ -143,11 +143,12 @@ func building(k buildKey, format string, args ...any) error {
 		"building the Flatcar snapshot %s: %s", k, fmt.Sprintf(format, args...)))
 }
 
-// buildLocation is where the build server of an architecture runs: the first of
-// the regions where one of its server types can be launched, else the first
-// location of the project where one can (Hetzner sells arm types only in some
-// locations, and a snapshot works in all of them). The location where the last
-// build failed is skipped when another one qualifies. False: none qualifies.
+// buildLocation is where the build server of an architecture runs: the first
+// of the regions, else of the project's locations, where a server type with the
+// image disk of the architecture is in stock; failing that, where one is only
+// sold (the API's available is an indicator, not a guarantee). The location
+// where the last build failed is used only when no other one qualifies at the
+// same level. False: none qualifies.
 func (d *Driver) buildLocation(
 	ctx context.Context, arch string, regions []string, failedAt string,
 ) (string, bool, error) {
@@ -160,37 +161,42 @@ func (d *Driver) buildLocation(
 	for _, r := range all {
 		candidates = append(candidates, r.Name)
 	}
-	retry := false
-	for _, loc := range candidates {
-		st, err := d.p.smallestType(ctx, ha, loc)
-		if err != nil {
-			return "", false, err
+	for _, inStock := range []bool{true, false} {
+		retry := false
+		for _, loc := range candidates {
+			st, err := d.p.buildType(ctx, ha, loc, inStock)
+			if err != nil {
+				return "", false, err
+			}
+			switch {
+			case st == nil:
+			case loc == failedAt:
+				retry = true
+			default:
+				return loc, true, nil
+			}
 		}
-		switch {
-		case st == nil:
-		case loc == failedAt:
-			retry = true
-		default:
-			return loc, true, nil
+		if retry {
+			return failedAt, true, nil
 		}
 	}
-	return failedAt, retry, nil
+	return failedAt, false, nil
 }
 
 // buildingElsewhere says why the snapshot need not be built here: a snapshot
 // of the release in any status (being created, or made since the lookup), or
 // the build server of another controller. Empty: build it.
-func (d *Driver) buildingElsewhere(ctx context.Context, k buildKey, location string) (string, error) {
+func (d *Driver) buildingElsewhere(ctx context.Context, k buildKey) (string, error) {
 	ha, _ := ImageArch(k.arch)
-	st, err := d.p.smallestType(ctx, ha, location)
+	disk, err := d.p.imageDisk(ctx, ha)
 	if err != nil {
 		return "", err
 	}
 	sel := k.selector()
-	if st != nil {
+	if disk > 0 {
 		// Only a snapshot of the size built now counts; an older, bigger one is
 		// what the build replaces.
-		sel += fmt.Sprintf(",%s=%d", LabelImageDisk, st.Disk)
+		sel += fmt.Sprintf(",%s=%d", LabelImageDisk, disk)
 	}
 	imgs, err := d.api.Images(ctx, hc.ImageListOpts{
 		ListOpts:     hc.ListOpts{LabelSelector: sel},
@@ -201,6 +207,9 @@ func (d *Driver) buildingElsewhere(ctx context.Context, k buildKey, location str
 		return "", classify(err)
 	}
 	if len(imgs) > 0 {
+		// A snapshot made since the lookup (or hidden by its cached miss): drop the
+		// miss so the next report resolves it.
+		d.forgetImage(k)
 		return fmt.Sprintf("the snapshot %d is %s", imgs[0].ID, imgs[0].Status), nil
 	}
 	servers, err := d.api.Servers(ctx, hc.ServerListOpts{
@@ -251,7 +260,10 @@ func (d *Driver) runBuild(k buildKey, location string) {
 
 func (d *Driver) uploadOptions(ctx context.Context, k buildKey, location string) (hcloudimages.UploadOptions, error) {
 	ha, _ := ImageArch(k.arch)
-	st, err := d.p.smallestType(ctx, ha, location)
+	st, err := d.p.buildType(ctx, ha, location, true)
+	if err == nil && st == nil {
+		st, err = d.p.buildType(ctx, ha, location, false)
+	}
 	if err != nil {
 		return hcloudimages.UploadOptions{}, err
 	}

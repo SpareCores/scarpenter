@@ -140,22 +140,33 @@ func NetworkHasSubnetIn(n *hc.Network, zone hc.NetworkZone) bool {
 	})
 }
 
-// Launchable reports whether the type's entry for the location says it can be
-// launched now: available, and not past the end of its deprecation.
-func Launchable(t *hc.ServerType, location string, now time.Time) bool {
+// Supported reports whether the type is sold in the location and not past the
+// end of its deprecation. The API lists a supported location even when the type
+// is out of stock there.
+func Supported(t *hc.ServerType, location string, now time.Time) bool {
+	_, ok := supportedEntry(t, location, now)
+	return ok
+}
+
+func supportedEntry(t *hc.ServerType, location string, now time.Time) (hc.ServerTypeLocation, bool) {
 	for _, l := range t.Locations {
 		if l.Location == nil || l.Location.Name != location {
 			continue
 		}
-		if !l.Available {
-			return false
-		}
 		if l.Deprecation != nil && !l.Deprecation.UnavailableAfter.IsZero() && !now.Before(l.Deprecation.UnavailableAfter) {
-			return false
+			return l, false
 		}
-		return true
+		return l, true
 	}
-	return false
+	return hc.ServerTypeLocation{}, false
+}
+
+// Launchable reports whether the type's entry for the location says it can be
+// launched now: supported, and available (in stock; the API calls this an
+// indicator, not a guarantee).
+func Launchable(t *hc.ServerType, location string, now time.Time) bool {
+	l, ok := supportedEntry(t, location, now)
+	return ok && l.Available
 }
 
 // LaunchableTypes maps the API reference of each type launchable in the

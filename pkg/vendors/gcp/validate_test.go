@@ -63,6 +63,8 @@ func TestValidateNodeClass(t *testing.T) {
 	bad("another project", nodeClass(&gcpapi.Settings{Project: "other-project"}), "not the project of the controller")
 	bad("an image project", nodeClass(&gcpapi.Settings{ImageProject: "x"}), "not a project ID")
 	ok("image projects", nodeClass(&gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{ARM64: "my-images", AMD64: "kinvolk-public"}}))
+	ok("arm64 image project only", nodeClass(&gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{ARM64: "flatcar-images"}}))
+	ok("amd64 image project only", nodeClass(&gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{AMD64: "flatcar-images"}}))
 	bad("an image project of an architecture", nodeClass(&gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{ARM64: "X"}}), "not a project ID")
 	bad("a service account", nodeClass(&gcpapi.Settings{ServiceAccount: "me@example.com"}), "service account e-mail")
 	bad("a reserved metadata key", nodeClass(&gcpapi.Settings{Metadata: map[string]string{"user-data": "x"}}), "reserved")
