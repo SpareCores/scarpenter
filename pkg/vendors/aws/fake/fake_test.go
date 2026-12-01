@@ -72,14 +72,18 @@ func TestClientTokenIdempotency(t *testing.T) {
 	if code(err) != "IdempotentParameterMismatch" {
 		t.Errorf("a replay with another zone: %v", err)
 	}
-	// A failed call does not consume the token.
+	// A failed call keeps the token, as EC2 does: a request with other parameters
+	// under it is a mismatch, an identical one is not.
 	a2, c2, _ := newAccount(t)
 	a2.Fail(fake.Failure{Op: "RunInstances", Code: "InsufficientInstanceCapacity"})
 	if _, err := run(t, c2, token); code(err) != "InsufficientInstanceCapacity" {
 		t.Fatalf("got %v", err)
 	}
-	if _, err := run(t, c2, func(in *ec2.RunInstancesInput) { token(in); in.Placement.AvailabilityZone = new("us-east-1b") }); err != nil {
-		t.Errorf("a token after a failed call: %v", err)
+	if _, err := run(t, c2, func(in *ec2.RunInstancesInput) { token(in); in.Placement.AvailabilityZone = new("us-east-1b") }); code(err) != "IdempotentParameterMismatch" {
+		t.Errorf("another zone under the token of a failed call: %v", err)
+	}
+	if _, err := run(t, c2, token); err != nil {
+		t.Errorf("the identical request after a failed call: %v", err)
 	}
 }
 

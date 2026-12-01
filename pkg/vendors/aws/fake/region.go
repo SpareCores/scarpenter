@@ -27,6 +27,9 @@ type InstanceType struct {
 	ENAExpress bool
 	Burstable  bool
 	NonNitro   bool
+	// NoIPv6 is a type without IPv6 addresses (NetworkInfo.Ipv6Supported false:
+	// m3); RunInstances refuses an interface that asks for one.
+	NoIPv6 bool
 	// LocalDisks of NVMe instance store, DiskGB each.
 	LocalDisks int32
 	DiskGB     int64

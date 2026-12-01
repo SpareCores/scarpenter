@@ -240,14 +240,19 @@ func (a *Account) terminate(r *region, i *instance) {
 // RunInstances implements EC2API.
 func (e *EC2) RunInstances(ctx context.Context, in *ec2.RunInstancesInput, _ ...func(*ec2.Options),
 ) (*ec2.RunInstancesOutput, error) {
+	hash := hashInput(in)
 	r, err := e.begin(ctx, "RunInstances", in)
 	if err != nil {
+		e.a.rememberFailedToken(e.region, deref(in.ClientToken), hash)
 		return nil, err
 	}
 	defer e.end()
 	a := e.a
-	hash := hashInput(in)
 	if tok := deref(in.ClientToken); tok != "" {
+		if h, ok := a.failedTokens[e.region+"/"+tok]; ok && h != hash {
+			return nil, apiError("IdempotentParameterMismatch",
+				"Client token "+tok+" was used with different parameters")
+		}
 		if prev, ok := r.tokens[tok]; ok {
 			if prev.tokenHash != hash {
 				return nil, apiError("IdempotentParameterMismatch",
@@ -258,6 +263,7 @@ func (e *EC2) RunInstances(ctx context.Context, in *ec2.RunInstancesInput, _ ...
 	}
 	inst, err := a.validateRun(r, in)
 	if err != nil {
+		a.noteFailedToken(e.region, deref(in.ClientToken), hash)
 		return nil, err
 	}
 	inst.token, inst.tokenHash = deref(in.ClientToken), hash
@@ -267,6 +273,30 @@ func (e *EC2) RunInstances(ctx context.Context, in *ec2.RunInstancesInput, _ ...
 	r.insts = append(r.insts, inst)
 	a.noteLaunch(r, inst.ami)
 	return &ec2.RunInstancesOutput{Instances: []types.Instance{inst.toSDK()}}, nil
+}
+
+// rememberFailedToken records the token of a launch that failed: EC2 keeps it, and
+// a later request with other parameters under it is a mismatch.
+func (a *Account) rememberFailedToken(region, token, hash string) {
+	if token == "" {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.noteFailedToken(region, token, hash)
+}
+
+// noteFailedToken is rememberFailedToken with the account locked.
+func (a *Account) noteFailedToken(region, token, hash string) {
+	if token == "" {
+		return
+	}
+	if a.failedTokens == nil {
+		a.failedTokens = map[string]string{}
+	}
+	if _, ok := a.failedTokens[region+"/"+token]; !ok {
+		a.failedTokens[region+"/"+token] = hash
+	}
 }
 
 // validateRun applies the checks of the service in its order and builds the
@@ -281,6 +311,9 @@ func (a *Account) validateRun(r *region, in *ec2.RunInstancesInput) (*instance, 
 	typ, ok := a.typeOf(string(in.InstanceType))
 	if !ok {
 		return nil, apiError("InvalidInstanceType", fmt.Sprintf("The instance type '%s' does not exist", in.InstanceType))
+	}
+	if typ.NoIPv6 && len(in.NetworkInterfaces) > 0 && deref(in.NetworkInterfaces[0].Ipv6AddressCount) > 0 {
+		return nil, apiError("UnsupportedOperation", fmt.Sprintf("IPv6 addresses are not supported on %s", in.InstanceType))
 	}
 	spotMarket := in.InstanceMarketOptions != nil && in.InstanceMarketOptions.MarketType == types.MarketTypeSpot
 	for _, ts := range in.TagSpecifications {

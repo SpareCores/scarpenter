@@ -106,6 +106,14 @@ type DefaultRouteFacts interface {
 	DefaultSupported(vendor string, class *Class, srv *model.Server) bool
 }
 
+// SettingsFacts is an optional extension of Facts: why the driver cannot host the
+// type with the class's resolved settings, whatever profile is selected (AWS:
+// publicIPv6 on a type without IPv6); empty when it can. A type it refuses is
+// dropped (reason NotLaunchable, the detail is why).
+type SettingsFacts interface {
+	SettingsRefusal(vendor string, class *Class, srv *model.Server) string
+}
+
 // VirtualGPUFacts is an optional extension of Facts: the vendors that sell
 // virtual GPUs (vGPU slices that need a GRID driver) say which of their types
 // they are. Such a type is dropped from the catalog (reason GPUVirtual).

@@ -664,6 +664,16 @@ type SettingsChecker interface {
 	SupportsSettings(s VendorSettings, it CatalogType) bool
 }
 
+// SettingsRefuser is an optional extension of NodeOptions: whether the settings
+// the NodeClass resolves to (no profile selected) cannot be honoured by the type
+// at all, whatever profile is selected (AWS: publicIPv6 on a type without IPv6).
+// The reason is why; empty means the type can host them. The catalog drops such a
+// type as NotLaunchable with the reason as detail. A driver whose answer can
+// change at runtime must bump NodeOptionsEpoch (EpochReporter).
+type SettingsRefuser interface {
+	RefuseSettings(s VendorSettings, it CatalogType) (reason string)
+}
+
 // NetworkAwareOptions is the optional capability of a driver whose supported
 // profiles depend on the NodeClass's resolved networking (the isolation): the
 // catalog asks SupportedFor, with the networking of the NodeClass for the

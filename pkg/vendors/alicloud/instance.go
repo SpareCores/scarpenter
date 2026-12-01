@@ -259,7 +259,7 @@ func (c *Cloud) CreateInstance(
 	ctx context.Context, req vendors.CreateRequest, lr LaunchResources,
 ) (*vendors.Instance, error) {
 	nodeClaim := req.Tags[vendors.TagNodeClaim]
-	byClaim := map[vendors.TagKey]string{vendors.TagNodeClaim: nodeClaim}
+	byClaim := map[vendors.TagKey]string{vendors.TagCluster: c.cluster, vendors.TagNodeClaim: nodeClaim}
 	if nodeClaim != "" {
 		if inst, err := c.FindInstance(ctx, req.Region, byClaim); err == nil {
 			return inst, nil

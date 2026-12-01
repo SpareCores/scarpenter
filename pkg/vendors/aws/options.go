@@ -75,6 +75,24 @@ func (d *Driver) Supported(it vendors.CatalogType, _ string, p vendors.Profiles)
 	return out
 }
 
+// RefuseSettings implements vendors.SettingsRefuser: publicIPv6 asks for an IPv6
+// address on the node, which EC2 refuses on a type without IPv6 (m3 and some other
+// old generations). SCarpenter never drops the address silently (ADR-017), so the
+// type is not offered; until the type's facts are known it is.
+func (d *Driver) RefuseSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
+	if ti, known := d.types.get(it.APIReference); known && wantsIPv6(s) && ti.NoIPv6 {
+		return noIPv6Reason(it.APIReference)
+	}
+	return ""
+}
+
+// wantsIPv6 says the settings ask for a public IPv6 address.
+func wantsIPv6(s vendors.VendorSettings) bool { return boolOr(s.Networking.PublicIPv6, false) }
+
+func noIPv6Reason(instanceType string) string {
+	return "publicIPv6 needs IPv6 addresses, which " + instanceType + " does not support"
+}
+
 func supportsStorage(block json.RawMessage, ti typeInfo, known bool) bool {
 	st, err := decodeStorage(block)
 	if err != nil {

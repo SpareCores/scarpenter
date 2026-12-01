@@ -65,7 +65,7 @@
     }
   ],
   "CapacityReservationSpecification": null,
-  "ClientToken": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "ClientToken": "7cdbc48659369e9eb829d192dff6e5855fcd84bea4d7b8d525ee8e3ecd4f6c7d",
   "CpuOptions": null,
   "CreditSpecification": null,
   "DisableApiStop": null,

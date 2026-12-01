@@ -380,7 +380,7 @@ was given.
 | `IncompletePrice` | offering | the price delta is incomplete and `pricing.allowIncomplete` is false | zone ID, capacity type |
 | `GPUManufacturer`, `GPUModelUnknown`, `GPUFractional`, `GPUArch`, `GPUNoDriverBranch`, `GPUNVSwitch`, `GPUVirtual` | type | [GPU types](#gpu-types) | |
 | `StorageIncompatible` | type | the driver says the type cannot host the class's default storage and no storage profile makes it work (Vultr: a diskless plan) | |
-| `NotLaunchable` | offering, or type | the driver's offering lister says the type cannot launch in the zone (offering level, detail: the zone ID); or the driver cannot launch the type at all, whatever the zone and the stock (type level, detail: why; Vultr: the plan families it does not support, the free plan, IPv6-only plans) | zone ID, or the reason |
+| `NotLaunchable` | offering, or type | the driver's offering lister says the type cannot launch in the zone (offering level, detail: the zone ID); or the driver cannot launch the type at all, whatever the zone and the stock (type level, detail: why; Vultr: the plan families it does not support, the free plan, IPv6-only plans), or cannot host the class's resolved settings on the type whatever the profile (AWS: `publicIPv6` on a type without IPv6) | zone ID, or the reason |
 | `NoOffering` | type | every offering of the type was removed above | the dominant earlier code |
 | `UnavailableCache` | offering | a live entry of the unavailable-offerings cache | its class (`InsufficientCapacity`, `Interrupted`, `Unsupported`, `QuotaExceeded`, `DailyLimit`, `ZoneUnusable`, `InvalidOffering`, `RegionUnreachable`) and its expiry |
 | `QuotaGate` | offering | the quota is known and has no headroom | the limiting bucket, the headroom and the need |

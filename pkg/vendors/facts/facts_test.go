@@ -345,3 +345,38 @@ func TestSettingsCheckerDecidesTheDefaultRouteAndTheProfiles(t *testing.T) {
 		t.Errorf("the big class supports %v", got)
 	}
 }
+
+// refuser is a driver with vendors.SettingsRefuser: it refuses root disks of
+// 100 GiB or more on every type.
+type refuser struct{ *driver }
+
+func (r refuser) RefuseSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
+	if r.RootDiskBytes(s) >= 100<<30 {
+		return "no " + it.APIReference + " with a big disk"
+	}
+	return ""
+}
+
+func TestSettingsRefuserDecidesFromTheResolvedSettings(t *testing.T) {
+	f := facts.New(facts.Options{Registry: vendors.NewRegistryFrom(refuser{&driver{}})})
+	if err := f.Load(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	small, err := catalog.ClassFromNodeClass(nodeClass("64Gi"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	big, err := catalog.ClassFromNodeClass(nodeClass("100Gi"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := f.SettingsRefusal("aws", &small, srv); got != "" {
+		t.Errorf("the small class is refused: %q", got)
+	}
+	if got := f.SettingsRefusal("aws", &big, srv); got == "" {
+		t.Error("the big class is not refused")
+	}
+	if got := f.SettingsRefusal("gcp", &big, srv); got != "" {
+		t.Errorf("a vendor without a driver refuses: %q", got)
+	}
+}

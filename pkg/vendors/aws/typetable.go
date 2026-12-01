@@ -26,6 +26,10 @@ type typeInfo struct {
 	ENAExpress bool
 	Burstable  bool
 	Nitro      bool
+	// NoIPv6 says DescribeInstanceTypes reports the type as not supporting IPv6
+	// addresses (NetworkInfo.Ipv6Supported false: m3 and some other old
+	// generations). A type without the field is taken to support them.
+	NoIPv6 bool
 	// Strategies are the supported placement group strategies.
 	Strategies []string
 	// LocalNVMe says the type has instance store disks that appear as NVMe
@@ -60,6 +64,21 @@ func (t *typeTable) get(name string) (typeInfo, bool) {
 	defer t.mu.RUnlock()
 	ti, ok := t.byName[name]
 	return ti, ok
+}
+
+// setNoIPv6 records that EC2 refuses IPv6 addresses on the type, and reports
+// whether that changed the table. A type the table does not know is left alone: an
+// entry without its vCPUs would be taken for facts.
+func (t *typeTable) setNoIPv6(name string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	ti, ok := t.byName[name]
+	if !ok || ti.NoIPv6 {
+		return false
+	}
+	ti.NoIPv6 = true
+	t.byName[name] = ti
+	return true
 }
 
 func (t *typeTable) isFull() bool {
@@ -105,6 +124,9 @@ func (t *typeTable) add(infos []types.InstanceTypeInfo) bool {
 		}
 		if in.NetworkInfo != nil && in.NetworkInfo.EnaSrdSupported != nil {
 			ti.ENAExpress = *in.NetworkInfo.EnaSrdSupported
+		}
+		if in.NetworkInfo != nil && in.NetworkInfo.Ipv6Supported != nil {
+			ti.NoIPv6 = !*in.NetworkInfo.Ipv6Supported
 		}
 		ti.Nitro = in.Hypervisor == types.InstanceTypeHypervisorNitro
 		if in.PlacementGroupInfo != nil {

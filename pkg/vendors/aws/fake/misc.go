@@ -185,7 +185,7 @@ func (t InstanceType) info() types.InstanceTypeInfo {
 		BurstablePerformanceSupported: new(t.Burstable),
 		VCpuInfo:                      &types.VCpuInfo{DefaultVCpus: new(t.VCPUs), DefaultCores: new(max(t.VCPUs/2, 1)), DefaultThreadsPerCore: new(min(t.VCPUs, 2))},
 		ProcessorInfo:                 &types.ProcessorInfo{SupportedArchitectures: []types.ArchitectureType{arch}},
-		NetworkInfo:                   &types.NetworkInfo{EnaSrdSupported: new(t.ENAExpress)},
+		NetworkInfo:                   &types.NetworkInfo{EnaSrdSupported: new(t.ENAExpress), Ipv6Supported: new(!t.NoIPv6)},
 		PlacementGroupInfo:            &types.PlacementGroupInfo{SupportedStrategies: strategies},
 		SupportedInRegion:             new(true),
 		InstanceStorageSupported:      new(t.LocalDisks > 0),
