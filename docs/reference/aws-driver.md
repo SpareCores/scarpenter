@@ -195,9 +195,9 @@ queued with the manager's backoff; every other code, among them `UnauthorizedOpe
 
 | Field | Value |
 |---|---|
-| `ClientToken` | the NodeClaim's UID (the idempotency key) |
+| `ClientToken` | the SHA-256 (64 hex characters) of the NodeClaim's UID (the idempotency key), region, zone, type, capacity type, image, subnet, security groups, placement group and the IPv6 setting; see Idempotency below |
 | `ImageId`, `InstanceType` | the resolved image, the type's `api_reference` |
-| `NetworkInterfaces[0]` | device 0, the chosen subnet, the security groups, `AssociatePublicIpAddress` from `networking.publicIPv4` (default true), `Ipv6AddressCount=1` for `publicIPv6`, ENA Express from a network profile, delete on termination |
+| `NetworkInterfaces[0]` | device 0, the chosen subnet, the security groups, `AssociatePublicIpAddress` from `networking.publicIPv4` (default true), `Ipv6AddressCount=1` for `publicIPv6` (never on a type without IPv6, see IPv6 below), ENA Express from a network profile, delete on termination |
 | `BlockDeviceMappings` | the root volume under the image's root device name, then the data volumes as `/dev/sdf`, `/dev/sdg`, ...; all `DeleteOnTermination` |
 | `Placement` | the zone, the placement group's name, `Tenancy=dedicated` from a placement profile |
 | `MetadataOptions` | `HttpTokens=required`, `HttpPutResponseHopLimit=1`, endpoint enabled, tags in metadata off (overridable in `aws.metadataOptions`, except with `instanceMetadata.access: HostOnly`, which needs `required` and 1 and is rejected otherwise; a Pod-network consumer of IMDS needs `Open` and hop limit 2) |
@@ -216,12 +216,17 @@ use and are never set).
 - **Spot requests** are tagged like the instance (IAM allows `RunInstances` on them
   only with the cluster tag); EC2 refuses tags on the request of an on-demand launch,
   so only spot launches carry them.
-- **Idempotency.** A replay of the same request returns the original instance
-  (EC2 answers it). A replay with other parameters (another zone, type or capacity
-  type) is refused by EC2 with `IdempotentParameterMismatch`; the driver resolves
-  it to the instance the token created (`DescribeInstances` by `client-token`,
-  also when that instance is terminated). A failed create leaves the token
-  unused.
+- **Idempotency.** One instance per NodeClaim: before each launch the driver looks up
+  the NodeClaim's instance in the region by its `nodeclaim` tag (not terminated) and
+  returns it, so an earlier attempt whose answer was lost, in whatever zone, type or
+  capacity type, is not launched twice. The `ClientToken` is derived from the
+  NodeClaim's UID and every parameter that differs between attempts (region, zone,
+  type, capacity type, image, subnet, security groups, placement group, IPv6); the
+  user-data is left out, because it changes at every attempt. A retry of the identical
+  request therefore replays (EC2 answers it), and a request for another offering never
+  reuses a token. `IdempotentParameterMismatch` on `RunInstances` is not expected; if
+  EC2 still answers it, the offering is `InvalidOffering` (the token is spent for it)
+  and the next candidate has its own token. A failed create leaves the token unused.
 - **States.** `pending` is `pending`; `running` is `running`; `shutting-down`,
   `stopping` and `stopped` are `terminating`; `terminated` is `terminated`. A
   stopped instance is not coming back and its volumes keep costing, so it is
@@ -298,7 +303,8 @@ Keeper's anonymous `/table/storage` rows, which give GB and MB/s: gp3 70369 GB,
 **`Supported`** per instance type (facts from `DescribeInstanceTypes`, read at
 runtime, so nothing is guessed from names): local storage needs instance store
 disks that appear as NVMe devices; `io2` above 64000 IOPS needs a Nitro type; ENA
-Express needs a type that supports it; a placement group of a strategy needs a
+Express needs a type that supports it; `publicIPv6` needs a type that supports IPv6
+(not a profile: the catalog drops the type, see IPv6 below); a placement group of a strategy needs a
 type that supports the strategy (burstable types have no cluster groups); a group
 by name and `tenancy: dedicated` are accepted. Until the table is read a profile
 that depends on it is not offered, and the epoch of the node options changes when
@@ -404,7 +410,14 @@ Deletion order: placement groups, run groups, NodeClass groups, then the network
 - **Public IPv4** is the default (`AssociatePublicIpAddress` on the primary
   interface), because nodes need egress and the default VPC and the managed network
   have an internet gateway and no NAT.
-- **IPv6.** `publicIPv6: true` requests one address (`Ipv6AddressCount=1`).
+- **IPv6.** `publicIPv6: true` requests one address (`Ipv6AddressCount=1`). It is a
+  requirement, never dropped silently: a type whose `NetworkInfo.Ipv6Supported` is false
+  (m3 and some other old generations) is not offered for such a NodeClass (the catalog
+  drops it as `NotLaunchable`, detail "publicIPv6 needs IPv6 addresses, which <type> does
+  not support"), and the launch of one is refused before the call (`Unsupported`, every
+  zone and capacity type). EC2's own answer, `UnsupportedOperation` with "IPv6 addresses
+  are not supported on <type>", maps the same way. A type without the field is taken to
+  support IPv6; until the type facts are read it is offered.
   - The **managed network** has IPv6: an Amazon-provided `/56` on the VPC, a `/64` per
     subnet (the index of the subnet's `/20`, so a zone added later gets its own),
     and a `::/0` route to the internet gateway. Subnets do not assign addresses on
@@ -519,8 +532,8 @@ checked against a second, independent copy.
 | Class | EC2 codes |
 |---|---|
 | `InsufficientCapacity` | `InsufficientInstanceCapacity`, `InsufficientHostCapacity`, `InsufficientReservedInstanceCapacity`, `InsufficientReservedInstancesCapacity`, `InsufficientCapacityOnHost`, `InsufficientCapacity`, `SpotMaxPriceTooLow`, `UnfulfillableCapacity`, `ReservationCapacityExceeded`, `InsufficientAddressCapacity`, `InsufficientVolumeCapacity` |
-| `Unsupported` | `Unsupported`; `InvalidParameterCombination` naming the type and the zone |
-| `InvalidOffering` | `UnsupportedOperation` (the type is not supported by the AMI) |
+| `Unsupported` | `Unsupported`; `InvalidParameterCombination` naming the type and the zone; `UnsupportedOperation` saying IPv6 addresses are not supported on the type (scope: every zone, both capacity types) |
+| `InvalidOffering` | `UnsupportedOperation` (the type is not supported by the AMI); `IdempotentParameterMismatch` on `RunInstances` |
 | `QuotaExceeded` | `ConcurrentSnapshotLimitExceeded` (pending snapshots of one volume), `VcpuLimitExceeded`, `MaxSpotInstanceCountExceeded`, `InstanceLimitExceeded`, `PendingVerification`, `VolumeLimitExceeded`, `MaxIOPSLimitExceeded`, `ResourceLimitExceeded`, `NetworkInterfaceLimitExceeded`; the region-wide resource limits `VpcLimitExceeded`, `SubnetLimitExceeded`, `InternetGatewayLimitExceeded`, `RouteTableLimitExceeded`, `SecurityGroupLimitExceeded`, `RulesPerSecurityGroupLimitExceeded`, `PlacementGroupLimitExceeded`, `AddressLimitExceeded` |
 | `ZoneUnusable` | `InsufficientFreeAddressesInSubnet` (the subnet's cached free count is dropped); `NoSubnetInZone` |
 | `Retryable` | `RequestLimitExceeded`, `Throttling`, `ThrottlingException`, `ThrottledException`, `EC2ThrottledException`, `RequestThrottled`, `RequestThrottledException`, `TooManyRequestsException`, `PriorRequestNotComplete`, `InternalError`, `ServerInternal`, `InternalFailure`, `ServiceUnavailable`, `Unavailable`, `RequestTimeout`, `RequestExpired`, HTTP 5xx, network errors, the per-call timeout and a canceled context; the dependency codes `DependencyViolation`, `InvalidPlacementGroup.InUse`, `InvalidGroup.InUse`, `IncorrectState`, `IncorrectInstanceState` |

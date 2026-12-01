@@ -8,10 +8,14 @@ package aws
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -70,11 +74,16 @@ func resourcesOf(p *vendors.Prepared) launchResources {
 	return lr
 }
 
-// CreateInstance implements vendors.Driver: one RunInstances call with the
-// NodeClaim's UID as ClientToken. A replay of the token returns the original
-// instance whatever else the request says: EC2 answers a replay with other
-// parameters with IdempotentParameterMismatch, which resolves to the instance
-// the token created.
+// CreateInstance implements vendors.Driver: one instance per NodeClaim, whatever
+// the offering. Before each launch the NodeClaim's instance in the region is
+// looked up by its tag and returned if it exists (an earlier attempt whose answer
+// was lost may have created it in another zone or type). The RunInstances call
+// carries a ClientToken derived from the NodeClaim's UID and everything else that
+// distinguishes the request (clientToken): a retry of the same request replays,
+// and a request for another offering never reuses the token. EC2 answers a token
+// that met other parameters with IdempotentParameterMismatch, which is
+// InvalidOffering: the token is spent for this offering and the next candidate
+// has its own.
 func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) (*vendors.Instance, error) {
 	if len(req.UserData) > MaxUserData {
 		return nil, vendors.NewError(vendors.Fatal, codeUserDataTooLarge, fmt.Errorf(
@@ -85,19 +94,29 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	if err != nil {
 		return nil, err
 	}
+	if claim := req.Tags[vendors.TagNodeClaim]; claim != "" {
+		inst, err := d.FindInstance(ctx, req.Region, map[vendors.TagKey]string{vendors.TagNodeClaim: claim})
+		if err == nil {
+			return inst, nil
+		}
+		if !vendors.IsClass(err, vendors.NotFound) {
+			return nil, err
+		}
+	}
 	in, err := d.runInput(ctx, req)
 	if err != nil {
 		return nil, err
 	}
 	out, err := cl.EC2.RunInstances(ctx, in)
 	if err != nil {
-		if isCode(err, "IdempotentParameterMismatch") && req.IdempotencyKey != "" {
-			if inst, ferr := d.byToken(ctx, req.Region, req.IdempotencyKey); ferr == nil {
-				return inst, nil
-			}
-		}
 		if isCode(err, "InsufficientFreeAddressesInSubnet") && in.NetworkInterfaces != nil {
 			d.forgetSubnet(deref(in.NetworkInterfaces[0].SubnetId))
+		}
+		if isCode(err, codeIdempotentMismatch) {
+			// The token met other parameters (the tokens differ per request, so
+			// this is not normal operation): it is spent for this offering, and
+			// the next candidate has its own. CopyImage treats the code otherwise.
+			return nil, vendors.NewError(vendors.InvalidOffering, codeIdempotentMismatch, err)
 		}
 		return nil, classify(err, errContext{instanceType: req.InstanceType, zone: req.Zone})
 	}
@@ -115,19 +134,25 @@ func deref[T any](p *T) T {
 	return *p
 }
 
-// byToken finds the instance a ClientToken created, whatever its state.
-func (d *Driver) byToken(ctx context.Context, region, token string) (*vendors.Instance, error) {
-	insts, err := d.describeInstances(ctx, region, &ec2.DescribeInstancesInput{
-		Filters: []ec2types.Filter{{Name: aws.String("client-token"), Values: []string{token}}},
-	})
-	if err != nil {
-		return nil, err
+// clientToken is the ClientToken of a launch: the hex SHA-256 (64 characters, the
+// limit of the token) of the idempotency key and of everything of the request that
+// differs between attempts of one NodeClaim: region, zone, type, capacity type,
+// image, subnet, security groups, placement group and the IPv6 setting. The same
+// request always gets the same token, so a retry after a lost answer replays; a
+// request that differs in any of them never shares one. User-data is not in it: it
+// changes at every attempt (join tokens), and a replay must not.
+func clientToken(req vendors.CreateRequest, in *ec2.RunInstancesInput) string {
+	nif := in.NetworkInterfaces[0]
+	groups := slices.Sorted(slices.Values(nif.Groups))
+	parts := []string{req.IdempotencyKey, req.Region, req.Zone, req.InstanceType, req.CapacityType, req.Image.Ref,
+		deref(nif.SubnetId), strings.Join(groups, ","), deref(in.Placement.GroupName),
+		strconv.Itoa(int(deref(nif.Ipv6AddressCount)))}
+	h := sha256.New()
+	for _, p := range parts {
+		// A length prefix keeps the fields from running into each other.
+		_, _ = fmt.Fprintf(h, "%d:%s|", len(p), p)
 	}
-	if len(insts) == 0 {
-		return nil, vendors.Errorf(vendors.NotFound, "no instance has the client token %s", token)
-	}
-	// A token names one instance.
-	return toInstance(region, insts[0]), nil
+	return hex.EncodeToString(h.Sum(nil))
 }
 
 // runInput builds the RunInstances call (overview section 11.4).
@@ -159,7 +184,13 @@ func (d *Driver) runInput(ctx context.Context, req vendors.CreateRequest) (*ec2.
 		AssociatePublicIpAddress: aws.Bool(boolOr(req.Settings.Networking.PublicIPv4, true)),
 		DeleteOnTermination:      aws.Bool(true),
 	}
-	if boolOr(req.Settings.Networking.PublicIPv6, false) {
+	if wantsIPv6(req.Settings) {
+		// EC2 refuses an IPv6 address on some types, in every zone; the request
+		// is not sent, as the catalog does not offer the type (RefuseSettings).
+		if ti, known := d.types.get(req.InstanceType); known && ti.NoIPv6 {
+			return nil, vendors.AsPreLaunch(vendors.NewError(vendors.Unsupported, codeIPv6NotSupported,
+				errors.New(noIPv6Reason(req.InstanceType))).AsScoped(vendors.Scope{AllZones: true}))
+		}
 		nif.Ipv6AddressCount = aws.Int32(1)
 	}
 	net, err := decodeNetwork(req.Settings.Network)
@@ -204,7 +235,7 @@ func (d *Driver) runInput(ctx context.Context, req vendors.CreateRequest) (*ec2.
 		},
 	}
 	if req.IdempotencyKey != "" {
-		in.ClientToken = aws.String(req.IdempotencyKey)
+		in.ClientToken = aws.String(clientToken(req, in))
 	}
 	if req.CapacityType == vendors.CapacitySpot {
 		// The IAM policy allows RunInstances on the spot request only with the

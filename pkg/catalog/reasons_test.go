@@ -112,6 +112,20 @@ func (f noDefaultFacts) DefaultSupported(_ string, _ *catalog.Class, srv *model.
 	return srv.APIReference != f.apiReference
 }
 
+// noSettingsFacts says that the driver cannot host the class's settings on one
+// type, whatever profile is selected.
+type noSettingsFacts struct {
+	catalog.StaticFacts
+	apiReference string
+}
+
+func (f noSettingsFacts) SettingsRefusal(_ string, _ *catalog.Class, srv *model.Server) string {
+	if srv.APIReference == f.apiReference {
+		return "publicIPv6 needs IPv6"
+	}
+	return ""
+}
+
 // noTypeFacts says that one type cannot be launched at all.
 type noTypeFacts struct {
 	catalog.StaticFacts
@@ -205,6 +219,10 @@ func TestBuildReasons(t *testing.T) {
 		"StorageIncompatible: the default route cannot host the type, no profile helps": {
 			facts: noDefaultFacts{syntheticFacts(), "big"},
 			want:  map[string]catalog.Reason{"v.big": {Code: catalog.StorageIncompatible}},
+		},
+		"NotLaunchable: the driver cannot host the class's settings on the type": {
+			facts: noSettingsFacts{syntheticFacts(), "big"},
+			want:  map[string]catalog.Reason{"v.big": {Code: catalog.NotLaunchable, Detail: "publicIPv6 needs IPv6"}},
 		},
 		"NotLaunchable: the driver cannot launch the type at all": {
 			facts: noTypeFacts{syntheticFacts(), "big"},

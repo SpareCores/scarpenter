@@ -4,6 +4,9 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- AWS: a type that EC2 reports without IPv6 support (m3 and some other old generations) is no longer offered to a NodeClass with `publicIPv6: true` (dropped as `NotLaunchable`), and `UnsupportedOperation: IPv6 addresses are not supported on <type>` now rejects the type in every zone and for both capacity types, instead of one zone at a time.
+- AWS: the `RunInstances` `ClientToken` is derived from the NodeClaim and the zone, type, capacity type, image, subnet, security groups, placement group and IPv6 setting, so retries in another zone, type or capacity type no longer fail with `IdempotentParameterMismatch`. The NodeClaim's instance is looked up by its tag before each launch, and a mismatch that still happens is an `InvalidOffering`, not `Fatal`.
+
 ## 0.7.25 - 2026-12-01
 
 - GCE: `vendors.gcp.imageProjects` with only one architecture set (for example `{arm64: my-images}`) no longer fails validation of the whole vendor; an empty or absent architecture falls back to `imageProject`, then the default.

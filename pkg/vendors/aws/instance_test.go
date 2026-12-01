@@ -162,22 +162,67 @@ func TestIdempotentCreateReturnsTheOriginal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := deref(runInput(t, e).ClientToken); got != req.IdempotencyKey {
-		t.Errorf("ClientToken %q, want the idempotency key %q", got, req.IdempotencyKey)
+	if got := deref(runInput(t, e).ClientToken); len(got) != 64 || got == req.IdempotencyKey {
+		t.Errorf("ClientToken %q, want 64 hex characters derived from the key", got)
 	}
 	again, err := e.d.CreateInstance(ctx, req)
 	if err != nil || again.Ref != first.Ref {
 		t.Fatalf("a replay returned %v, %v; want %s", again, err, first.Ref)
 	}
-	if n := e.acct.Calls("RunInstances"); n != 2 {
-		t.Errorf("%d RunInstances calls, want 2 (EC2 answers an identical replay itself)", n)
+	if n := len(e.acct.InstanceStates(testRegion)); n != 1 {
+		t.Errorf("%d instances, want 1", n)
 	}
 }
 
-func TestIdempotentParameterMismatchResolvesToTheOriginalInstance(t *testing.T) {
-	// EC2 refuses a replay of a ClientToken with other parameters (another zone,
-	// type or capacity type) with IdempotentParameterMismatch. The contract says
-	// the replay returns the original instance (plan 04 review).
+// The ClientToken is the same for a retry of the identical request and differs
+// as soon as the zone, type, capacity type, image, IPv6 setting or the
+// NodeClaim differ: EC2 refuses a token met with other parameters.
+func TestClientTokenIsUniquePerRequestAndStableForARetry(t *testing.T) {
+	base := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
+	// token launches the request in a fresh account and returns the token sent.
+	token := func(req vendors.CreateRequest) string {
+		t.Helper()
+		r := fake.DefaultRegion(testRegion, "use1")
+		r.DefaultVPCIPv6 = true
+		e := newEnv(t, envOptions{regions: []fake.RegionSpec{r}})
+		if _, err := e.d.CreateInstance(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+		return deref(runInput(t, e).ClientToken)
+	}
+	want := token(base)
+	if got := token(base); got != want {
+		t.Errorf("the identical request got another token: %q, %q", want, got)
+	}
+	for name, mutate := range map[string]func(*vendors.CreateRequest){
+		"zone":          func(r *vendors.CreateRequest) { r.Zone = "us-east-1b" },
+		"type":          func(r *vendors.CreateRequest) { r.InstanceType = "m7i.xlarge" },
+		"capacity type": func(r *vendors.CreateRequest) { r.CapacityType = vendors.CapacitySpot },
+		"image":         func(r *vendors.CreateRequest) { r.Image.Ref = "ami-0000000000other" },
+		"nodeclaim":     func(r *vendors.CreateRequest) { r.IdempotencyKey += "-2" },
+		"ipv6": func(r *vendors.CreateRequest) {
+			r.Settings = resolveSettings(t, newEnv(t, envOptions{}).d, "", common.Networking{PublicIPv6: new(true)}, nil,
+				options.Selection{})
+		},
+	} {
+		other := base
+		mutate(&other)
+		if got := token(other); got == want {
+			t.Errorf("a request with another %s got the same token %q", name, got)
+		}
+	}
+	// User-data changes at every attempt and must not change the token.
+	retry := base
+	retry.UserData = []byte(`{"ignition":{"version":"3.4.0"},"again":true}`)
+	if got := token(retry); got != want {
+		t.Errorf("a retry with other user-data got another token")
+	}
+}
+
+func TestAnotherOfferingOfTheNodeClaimReturnsTheOriginalInstance(t *testing.T) {
+	// An earlier attempt whose answer was lost may have created the instance in
+	// another zone, type or capacity type: the lookup by the NodeClaim finds it,
+	// so the retry does not launch a second one.
 	for name, mutate := range map[string]func(*vendors.CreateRequest){
 		"zone":          func(r *vendors.CreateRequest) { r.Zone = "us-east-1b" },
 		"type":          func(r *vendors.CreateRequest) { r.InstanceType = "m7i.xlarge" },
@@ -203,11 +248,14 @@ func TestIdempotentParameterMismatchResolvesToTheOriginalInstance(t *testing.T) 
 			if n := len(e.acct.InstanceStates(testRegion)); n != 1 {
 				t.Errorf("%d instances, want 1", n)
 			}
+			if n := e.acct.Calls("RunInstances"); n != 1 {
+				t.Errorf("%d RunInstances calls, want 1", n)
+			}
 		})
 	}
 }
 
-func TestMismatchOfATerminatedOriginalStillResolves(t *testing.T) {
+func TestATerminatedInstanceOfTheNodeClaimDoesNotCount(t *testing.T) {
 	e := newEnv(t, envOptions{})
 	ctx := context.Background()
 	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
@@ -220,8 +268,8 @@ func TestMismatchOfATerminatedOriginalStillResolves(t *testing.T) {
 	}
 	req.Zone = "us-east-1b"
 	got, err := e.d.CreateInstance(ctx, req)
-	if err != nil || got.Ref != first.Ref || !got.Gone() {
-		t.Errorf("replay of a terminated instance: %+v, %v; want the original, gone", got, err)
+	if err != nil || got.Ref == first.Ref || got.Gone() {
+		t.Errorf("after the first instance terminated: %+v, %v; want a new instance", got, err)
 	}
 }
 
@@ -240,12 +288,16 @@ func TestAFailedCreateLeavesTheKeyUnused(t *testing.T) {
 	}
 }
 
-func TestMismatchWithoutAnOriginalIsFatal(t *testing.T) {
+func TestTokenMismatchIsAnInvalidOffering(t *testing.T) {
+	// Tokens differ per request, so a mismatch is not normal operation. When it
+	// happens the offering is rejected and the next candidate (another token) is
+	// tried, instead of failing the launch for good.
 	e := newEnv(t, envOptions{})
 	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
 	e.acct.Fail(fake.Failure{Op: "RunInstances", Code: "IdempotentParameterMismatch"})
-	if _, err := e.d.CreateInstance(context.Background(), req); vendors.ClassOf(err) != vendors.Fatal {
-		t.Errorf("a mismatch for a token no instance has: %v", err)
+	if _, err := e.d.CreateInstance(context.Background(), req); vendors.ClassOf(err) != vendors.InvalidOffering ||
+		vendors.IsClassScoped(err) {
+		t.Errorf("a token mismatch: %v, want InvalidOffering for everyone", err)
 	}
 }
 
@@ -662,6 +714,71 @@ func TestPublicIPv6NeedsASubnetWithIPv6(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// noIPv6Types has m3.medium, which EC2 reports without IPv6 support.
+var noIPv6Types = []fake.InstanceType{{Name: "m7i.large", VCPUs: 2}, {Name: "m3.medium", VCPUs: 1, NoIPv6: true}}
+
+func ipv6Env(t *testing.T) *env {
+	t.Helper()
+	r := fake.DefaultRegion(testRegion, "use1")
+	r.DefaultVPCIPv6 = true
+	return newEnv(t, envOptions{types: noIPv6Types, regions: []fake.RegionSpec{r}})
+}
+
+func TestIPv6OnATypeWithoutIPv6IsNotOffered(t *testing.T) {
+	ctx := context.Background()
+	e := ipv6Env(t)
+	warmTypes(t, e)
+	withIPv6 := resolveSettings(t, e.d, "", common.Networking{PublicIPv6: new(true)}, nil, options.Selection{})
+	withoutIPv6 := resolveSettings(t, e.d, "", common.Networking{PublicIPv6: new(false)}, nil, options.Selection{})
+	m3 := vendors.CatalogType{APIReference: "m3.medium"}
+	if why := e.d.RefuseSettings(withIPv6, m3); !strings.Contains(why, "m3.medium") {
+		t.Errorf("the catalog reason for publicIPv6 on m3.medium is %q, want one that names the type", why)
+	}
+	if why := e.d.RefuseSettings(withoutIPv6, m3); why != "" {
+		t.Errorf("without publicIPv6 the type is refused: %q", why)
+	}
+	if why := e.d.RefuseSettings(withIPv6, vendors.CatalogType{APIReference: "m7i.large"}); why != "" {
+		t.Errorf("a type with IPv6 is refused: %q", why)
+	}
+	if why := e.d.RefuseSettings(withIPv6, vendors.CatalogType{APIReference: "unknown.type"}); why != "" {
+		t.Errorf("a type without facts is refused: %q", why)
+	}
+
+	// The launch backstop: no call, and the rejection covers the type everywhere.
+	req := request(testRegion, testZone, "m3.medium", vendors.CapacitySpot)
+	req.Settings = withIPv6
+	_, err := e.d.CreateInstance(ctx, req)
+	if !vendors.IsClass(err, vendors.Unsupported) || !vendors.ScopeOf(err).AllZones || vendors.ScopeOf(err).CapacityType ||
+		!vendors.IsPreLaunch(err) {
+		t.Errorf("IPv6 on m3.medium: %v (scope %+v), want a pre-launch Unsupported of every zone and capacity type",
+			err, vendors.ScopeOf(err))
+	}
+	if n := e.acct.Calls("RunInstances"); n != 0 {
+		t.Errorf("%d RunInstances calls, want none", n)
+	}
+
+	// Without publicIPv6 the type launches.
+	req.Settings = withoutIPv6
+	if _, err := e.d.CreateInstance(ctx, req); err != nil {
+		t.Errorf("m3.medium without publicIPv6: %v", err)
+	}
+}
+
+func TestEC2RefusalOfIPv6CoversTheWholeType(t *testing.T) {
+	// The type facts are not read yet: EC2 refuses, and the error maps to the type
+	// in every zone and for both capacity types.
+	e := ipv6Env(t)
+	req := request(testRegion, testZone, "m3.medium", vendors.CapacitySpot)
+	req.Settings = resolveSettings(t, e.d, "", common.Networking{PublicIPv6: new(true)}, nil, options.Selection{})
+	_, err := e.d.CreateInstance(context.Background(), req)
+	if !vendors.IsClass(err, vendors.Unsupported) || !vendors.ScopeOf(err).AllZones || vendors.ScopeOf(err).CapacityType {
+		t.Errorf("EC2's IPv6 refusal: %v (scope %+v), want Unsupported of every zone and capacity type", err, vendors.ScopeOf(err))
+	}
+	if n := e.acct.Calls("RunInstances"); n != 1 {
+		t.Errorf("%d RunInstances calls, want 1 (EC2 said no)", n)
 	}
 }
 

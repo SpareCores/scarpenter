@@ -282,6 +282,9 @@ func (a *Account) validateRun(r *region, in *ec2.RunInstancesInput) (*instance, 
 	if !ok {
 		return nil, apiError("InvalidInstanceType", fmt.Sprintf("The instance type '%s' does not exist", in.InstanceType))
 	}
+	if typ.NoIPv6 && len(in.NetworkInterfaces) > 0 && deref(in.NetworkInterfaces[0].Ipv6AddressCount) > 0 {
+		return nil, apiError("UnsupportedOperation", fmt.Sprintf("IPv6 addresses are not supported on %s", in.InstanceType))
+	}
 	spotMarket := in.InstanceMarketOptions != nil && in.InstanceMarketOptions.MarketType == types.MarketTypeSpot
 	for _, ts := range in.TagSpecifications {
 		if ts.ResourceType == types.ResourceTypeSpotInstancesRequest && !spotMarket {

@@ -32,6 +32,12 @@ const (
 	codeUserDataTooLarge = "UserDataTooLarge"
 	codeInvalidSettings  = "InvalidSettings"
 	codeSecurityGroupVPC = "SecurityGroupNotInVPC"
+	// codeIdempotentMismatch is EC2's answer to a ClientToken reused with other
+	// parameters.
+	codeIdempotentMismatch = "IdempotentParameterMismatch"
+	// codeIPv6NotSupported is the driver's refusal of an IPv6 address on a type
+	// without IPv6, found before the call.
+	codeIPv6NotSupported = "IPv6NotSupported"
 )
 
 // errorClasses maps the EC2 and Service Quotas error codes to the driver's
@@ -57,7 +63,7 @@ var errorClasses = map[string]vendors.Class{
 	// The type or the configuration does not exist where it was asked for.
 	"Unsupported": vendors.Unsupported,
 	// The type is not supported by the AMI: the operator can fix it.
-	"UnsupportedOperation": vendors.InvalidOffering,
+	codeUnsupportedOperation: vendors.InvalidOffering,
 	// Region-wide limits. The vCPU and spot limits are the quota the tracker
 	// reads; the resource limits are the ones sc-inspector treats as blocking
 	// every instance type of the region.
@@ -126,6 +132,13 @@ var errorClasses = map[string]vendors.Class{
 // type and the zone of the call (the type does not exist there).
 const codeInvalidParameterCombination = "InvalidParameterCombination"
 
+// EC2 answers an IPv6 address on a type without IPv6 with UnsupportedOperation and
+// the message "IPv6 addresses are not supported on <type>".
+const (
+	codeUnsupportedOperation = "UnsupportedOperation"
+	ipv6RefusalText          = "IPv6 addresses are not supported on"
+)
+
 // errContext is what the classification of one call knows about it.
 type errContext struct {
 	instanceType, zone string
@@ -156,6 +169,10 @@ func classify(err error, ec errContext) error {
 				return vendors.NewError(vendors.Unsupported, code, err)
 			}
 			return vendors.NewError(vendors.Fatal, code, err)
+		}
+		if code == codeUnsupportedOperation && strings.Contains(apiErr.ErrorMessage(), ipv6RefusalText) {
+			// The type has no IPv6, in any zone, for either capacity type.
+			return vendors.NewError(vendors.Unsupported, code, err).AsScoped(vendors.Scope{AllZones: true})
 		}
 		if class, ok := errorClasses[code]; ok {
 			return vendors.NewError(class, code, err)

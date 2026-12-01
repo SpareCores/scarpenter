@@ -766,6 +766,20 @@ func (f *Facts) DefaultSupported(vendor string, class *catalog.Class, srv *model
 	return !ok || sc.SupportsSettings(s, catalogType(vendor, srv))
 }
 
+// SettingsRefusal implements catalog.SettingsFacts: why the driver cannot host
+// the type with the class's resolved default settings (vendors.SettingsRefuser).
+func (f *Facts) SettingsRefusal(vendor string, class *catalog.Class, srv *model.Server) string {
+	no := f.nodeOptions(vendor)
+	sr, ok := no.(vendors.SettingsRefuser)
+	if !ok {
+		return ""
+	}
+	if s, ok := f.defaultsFor(vendor, class, no); ok {
+		return sr.RefuseSettings(s, catalogType(vendor, srv))
+	}
+	return ""
+}
+
 func (f *Facts) profileComplete(no vendors.NodeOptions, in options.Input, kind, name string, ct vendors.CatalogType,
 	region, zone string) bool {
 	s, err := options.Resolve(no, in, selectionOf(kind, name))

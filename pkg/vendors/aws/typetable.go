@@ -26,6 +26,10 @@ type typeInfo struct {
 	ENAExpress bool
 	Burstable  bool
 	Nitro      bool
+	// NoIPv6 says DescribeInstanceTypes reports the type as not supporting IPv6
+	// addresses (NetworkInfo.Ipv6Supported false: m3 and some other old
+	// generations). A type without the field is taken to support them.
+	NoIPv6 bool
 	// Strategies are the supported placement group strategies.
 	Strategies []string
 	// LocalNVMe says the type has instance store disks that appear as NVMe
@@ -105,6 +109,9 @@ func (t *typeTable) add(infos []types.InstanceTypeInfo) bool {
 		}
 		if in.NetworkInfo != nil && in.NetworkInfo.EnaSrdSupported != nil {
 			ti.ENAExpress = *in.NetworkInfo.EnaSrdSupported
+		}
+		if in.NetworkInfo != nil && in.NetworkInfo.Ipv6Supported != nil {
+			ti.NoIPv6 = !*in.NetworkInfo.Ipv6Supported
 		}
 		ti.Nitro = in.Hypervisor == types.InstanceTypeHypervisorNitro
 		if in.PlacementGroupInfo != nil {

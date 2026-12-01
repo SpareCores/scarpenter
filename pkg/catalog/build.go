@@ -138,7 +138,7 @@ func (c *Catalog) buildVendor(snap *snapshot, class *Class, vendor string) *vend
 			vb.drops = append(vb.drops, typeDrop{vendor, srv.APIReference, Reason{Code: code, Detail: detail}})
 		}
 		prices := vd.prices[srv.ID]
-		if code, detail := typeRefusal(facts, vendor, srv, prices); code != "" {
+		if code, detail := typeRefusal(facts, vendor, class, srv, prices); code != "" {
 			drop(code, detail)
 			continue
 		}
@@ -371,14 +371,19 @@ func (c *Catalog) offeringsOf(vd *vendorData, srv *model.Server, prices []model.
 }
 
 // typeRefusal is why the type is dropped before any offering is looked at: no
-// price, or the driver cannot launch the type at all (facts that cannot say
+// price, or the driver cannot launch the type at all or host the class's settings on it (facts that cannot say
 // launch it). The code is empty when the type stays.
-func typeRefusal(facts Facts, vendor string, srv *model.Server, prices []model.Price) (Code, string) {
+func typeRefusal(facts Facts, vendor string, class *Class, srv *model.Server, prices []model.Price) (Code, string) {
 	if len(prices) == 0 {
 		return NoPrice, ""
 	}
 	if tf, ok := facts.(TypeFacts); ok {
 		if launchable, why := tf.TypeLaunchable(vendor, srv); !launchable {
+			return NotLaunchable, why
+		}
+	}
+	if sf, ok := facts.(SettingsFacts); ok {
+		if why := sf.SettingsRefusal(vendor, class, srv); why != "" {
 			return NotLaunchable, why
 		}
 	}

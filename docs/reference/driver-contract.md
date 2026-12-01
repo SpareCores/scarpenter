@@ -48,7 +48,7 @@ for `status.vendors.<vendor>.images` and `ImagesReady`; a driver without it
 resolves images at launch with `ResolveImage` and counts as ready; the [AWS
 driver](aws-driver.md) implements it), `NodeOptions` and `ManagedResources` (below),
 `TypeChecker` (an extension of `NodeOptions`: whether the driver launches a type at all; the catalog drops the
-others as `NotLaunchable`), `EpochReporter`, `QuotaReporter`, `OfferingLister`, `ZoneChecker`, `BillingDescriber` (below), `InstanceMetadata` ([Metadata
+others as `NotLaunchable`), `SettingsRefuser` (an extension of `NodeOptions`: why the type cannot host the NodeClass's resolved settings whatever profile is selected, AWS `publicIPv6` on a type without IPv6; the catalog drops the type as `NotLaunchable` with the reason), `EpochReporter`, `QuotaReporter`, `OfferingLister`, `ZoneChecker`, `BillingDescriber` (below), `InstanceMetadata` ([Metadata
 endpoints](#metadata-endpoints)), `LeftoverCollector` (the garbage collector asks it, per region after the
 instance sweep, to delete what a failed or interrupted launch made besides the instance; it selects only by SCarpenter's tags, labels or recorded IDs, never by attachment, and it lists first and
 asks `nodeClaimExists` after, so a launch in flight keeps its resources; see
@@ -146,7 +146,11 @@ capability so that the hook is tested without a cloud.
 ## The idempotency label
 
 A vendor with a create token (AWS `ClientToken`, Alibaba Cloud `ClientToken`) or a
-deterministic instance name (Azure) keeps the replay rule of `CreateInstance` with that.
+deterministic instance name (Azure) keeps the replay rule of `CreateInstance` with that. A create
+token is derived from the key and everything else that differs between attempts (zone, type,
+capacity type, image, network), never the key alone: EC2 and ECS refuse a token met with other
+parameters. The AWS and Alibaba Cloud drivers also look the NodeClaim's instance up before each
+create, so that another offering returns the original.
 A vendor without either stores the NodeClaim UID (`CreateRequest.IdempotencyKey`, 36
 lower-case characters, which fits every vendor's value rules) on the instance as the
 logical tag `idempotency-key` (`vendors.IdempotencyTag`) and looks it up before every create
@@ -155,7 +159,7 @@ original instance, and a failed create leaves the key unused. The key is read ba
 `vendors.IdempotencyKeyOf`. A driver that writes the label sets the fixture's
 `StoresIdempotencyKey`, and the suite then requires that the key round-trips through
 `GetInstance`, `FindInstance` and the tag filter of `ListInstances`, and that a failed create
-leaves no instance with it. The AWS driver does not write it (it has the client token).
+leaves no instance with it. The AWS driver does not write it (it has the client token and the `nodeclaim` tag).
 
 ## Instance states
 
