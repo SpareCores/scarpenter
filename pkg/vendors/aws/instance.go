@@ -218,7 +218,7 @@ func (d *Driver) runInput(ctx context.Context, req vendors.CreateRequest) (*ec2.
 		})
 	}
 	nif := ec2types.InstanceNetworkInterfaceSpecification{
-		DeviceIndex: aws.Int32(0), SubnetId: aws.String(subnetID), Groups: lr.groups,
+		DeviceIndex: aws.Int32(0), SubnetId: aws.String(subnetID), Groups: slices.Sorted(slices.Values(lr.groups)),
 		AssociatePublicIpAddress: aws.Bool(boolOr(req.Settings.Networking.PublicIPv4, true)),
 		DeleteOnTermination:      aws.Bool(true),
 	}

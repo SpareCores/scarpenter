@@ -231,6 +231,37 @@ func TestClientTokenIsUniquePerRequestAndStableForARetry(t *testing.T) {
 	}
 }
 
+func TestClientTokenIsStableAcrossTheOrderOfTheSecurityGroups(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	ctx := context.Background()
+	sg2, err := e.acct.EC2(testRegion).CreateSecurityGroup(ctx, &ec2.CreateSecurityGroupInput{
+		GroupName: new("second"), Description: new("second"), VpcId: new(defaultVPC(t, e, testRegion))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups := []string{defaultSecurityGroup(t, e), *sg2.GroupId}
+	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
+	e.acct.Fail(fake.Failure{Op: "RunInstances", Code: "InsufficientInstanceCapacity", Count: 2})
+	for _, ids := range [][]string{groups, {groups[1], groups[0]}} {
+		req.Prepared = &vendors.Prepared{}
+		for _, id := range ids {
+			req.Prepared.Resources = append(req.Prepared.Resources, vendors.ResourceRef{Kind: aws.KindSecurityGroups, ID: id})
+		}
+		if _, err := e.d.CreateInstance(ctx, req); !vendors.IsClass(err, vendors.InsufficientCapacity) {
+			t.Fatalf("got %v", err)
+		}
+	}
+	ins := e.acct.Inputs("RunInstances")
+	if len(ins) != 2 {
+		t.Fatalf("%d RunInstances calls, want 2", len(ins))
+	}
+	t1, t2 := ins[0].(*ec2.RunInstancesInput), ins[1].(*ec2.RunInstancesInput)
+	if deref(t1.ClientToken) != deref(t2.ClientToken) || !slices.Equal(t1.NetworkInterfaces[0].Groups, t2.NetworkInterfaces[0].Groups) {
+		t.Errorf("the order of the groups changed the request: %q %v, %q %v", deref(t1.ClientToken),
+			t1.NetworkInterfaces[0].Groups, deref(t2.ClientToken), t2.NetworkInterfaces[0].Groups)
+	}
+}
+
 func TestAnotherOfferingOfTheNodeClaimReturnsTheOriginalInstance(t *testing.T) {
 	// An earlier attempt whose answer was lost may have created the instance in
 	// another zone, type or capacity type: the lookup by the NodeClaim finds it,
