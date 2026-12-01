@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- A failed quota or launchable-types refresh is now logged (error level, with the vendor, region, kind of refresh and the vendor's error), so the `scarpenter_quota_refresh_errors_total` alert can be traced in the logs. A repeated identical error is logged at most every 15 minutes, a changed error at once, and the recovery once at info.
+
 ## 0.7.26 - 2026-12-01
 
 - AWS: a type that EC2 reports without IPv6 support (m3 and some other old generations) is no longer offered to a NodeClass with `publicIPv6: true` (dropped as `NotLaunchable`). A launch of one, and EC2's `UnsupportedOperation: IPv6 addresses are not supported on <type>`, is an `InvalidOffering` for that NodeClass alone, and the refusal teaches the driver's type table so the next catalog build drops the type.
