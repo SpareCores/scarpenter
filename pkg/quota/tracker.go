@@ -136,7 +136,7 @@ func (f *failLog) recovered() bool {
 // bound keeps a response body from being logged whole.
 func errorText(err error) string {
 	var words []string
-	for _, w := range strings.FieldsSeq(err.Error()) {
+	for w := range strings.FieldsSeq(err.Error()) {
 		if strings.Trim(w, "-") != "" {
 			words = append(words, w)
 		}
