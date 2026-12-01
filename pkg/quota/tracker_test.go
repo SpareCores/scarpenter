@@ -515,6 +515,50 @@ func TestLaunchableRefreshErrorIsLogged(t *testing.T) {
 	}
 }
 
+func TestAWSErrorsDifferingInRequestIDAreSuppressed(t *testing.T) {
+	e := setup(t, nil)
+	var lines []string
+	ctx := logCtx(&lines)
+	fail := func(id string) {
+		e.drv.set(func() {
+			e.drv.err = &vendors.Error{Class: vendors.Retryable, Code: "RequestLimitExceeded",
+				Err: errors.New("api error RequestLimitExceeded: Request limit exceeded. RequestID: " + id)}
+		})
+		_ = e.tr.Refresh(ctx)
+	}
+	failed := func() int { return count(lines, `"region"="r1"`, `"refresh"="usage"`, "quota refresh failed") }
+	fail("aaaa-1111")
+	e.clk.Step(2 * time.Minute)
+	fail("bbbb-2222")
+	if failed() != 1 {
+		t.Errorf("errors of the same class and code are one failure: %v", lines)
+	}
+	if count(lines, "aaaa-1111") == 0 {
+		t.Errorf("the full text is logged: %v", lines)
+	}
+}
+
+func TestAzureResponseErrorKeepsTheMessage(t *testing.T) {
+	e := setup(t, nil)
+	var lines []string
+	ctx := logCtx(&lines)
+	e.drv.set(func() {
+		e.drv.err = errors.New("GET https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/westindia/usages\n" +
+			"--------------------------------------------------------------------------------\n" +
+			"RESPONSE 403: 403 Forbidden\nERROR CODE: AuthorizationFailed\n" +
+			"--------------------------------------------------------------------------------\n" +
+			`{"error":{"code":"AuthorizationFailed","message":"The client does not have authorization to perform action Microsoft.Compute/locations/usages/read over scope /subscriptions/00000000-0000-0000-0000-000000000000 or the scope is invalid."}}` + "\n" +
+			"--------------------------------------------------------------------------------\n")
+	})
+	_ = e.tr.Refresh(ctx)
+	if count(lines, "does not have authorization to perform action") == 0 {
+		t.Errorf("the ARM message must survive: %v", lines)
+	}
+	if count(lines, "----") != 0 {
+		t.Errorf("separator lines are dropped: %v", lines)
+	}
+}
+
 func errorCount(t *testing.T, reg *prometheus.Registry, region string) float64 {
 	t.Helper()
 	mfs, err := reg.Gather()
