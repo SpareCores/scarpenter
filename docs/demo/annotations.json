@@ -1,0 +1,408 @@
+{
+ "duration": 615.885,
+ "chapters": [
+  {
+   "start": 1.0,
+   "label": "1. An empty cluster"
+  },
+  {
+   "start": 24.746,
+   "label": "2. Add the credentials"
+  },
+  {
+   "start": 56.397,
+   "label": "3. Install SCarpenter"
+  },
+  {
+   "start": 91.402,
+   "label": "4. The controller starts"
+  },
+  {
+   "start": 135.983,
+   "label": "5. The cheapest 4 GiB node, anywhere"
+  },
+  {
+   "start": 173.049,
+   "label": "6. What was created"
+  },
+  {
+   "start": 217.178,
+   "label": "7. Two ends of the world, one network"
+  },
+  {
+   "start": 289.817,
+   "label": "8. Public, through a Cloudflare Tunnel"
+  },
+  {
+   "start": 356.159,
+   "label": "9. One app, six clouds"
+  },
+  {
+   "start": 521.031,
+   "label": "10. Is my website fast everywhere?"
+  },
+  {
+   "start": 576.653,
+   "label": "11. Clean up"
+  }
+ ],
+ "notes": [
+  {
+   "start": 1.6,
+   "end": 3.88,
+   "chapter": "1. An empty cluster",
+   "text": "A k3s cluster with a single control-plane node and no worker nodes. SCarpenter works with any conformant control plane (k3s, kubeadm, RKE2): nodes join through standard kubelet TLS bootstrap.",
+   "external": false
+  },
+  {
+   "start": 3.88,
+   "end": 21.306,
+   "chapter": "1. An empty cluster",
+   "text": "Done separately, before the demo: the cluster, the tailnet its API server is reachable on (Tailscale or Headscale), a CNI and kube-proxy running as DaemonSets so they also run on remote nodes, and a Cloudflare Tunnel served by the cloudflared pods. These are cluster prerequisites, not part of SCarpenter.",
+   "external": true
+  },
+  {
+   "start": 21.306,
+   "end": 25.346,
+   "chapter": "1. An empty cluster",
+   "text": "No Karpenter, no SCarpenter yet. Watch the pods in k9s above.",
+   "external": false
+  },
+  {
+   "start": 25.346,
+   "end": 31.306,
+   "chapter": "2. Add the credentials",
+   "text": "SCarpenter reads everything secret from Kubernetes Secrets that the Helm chart only references: the vendors' API credentials, the API key of the Spare Cores Keeper API (the catalog of instance types, regions and prices) and the tailnet auth key new nodes join with.",
+   "external": false
+  },
+  {
+   "start": 31.306,
+   "end": 51.037,
+   "chapter": "2. Add the credentials",
+   "text": "Done separately: creating the cloud accounts or projects, the least-privilege roles and the API keys (each provider's set-up guide lists the permissions), the Keeper API key and the tailnet auth key. Here they arrive as one manifest exported from a secret store; its values never show on screen.",
+   "external": true
+  },
+  {
+   "start": 51.037,
+   "end": 56.997,
+   "chapter": "2. Add the credentials",
+   "text": "Six vendors: AWS, Google Cloud, Hetzner Cloud, OVHcloud, UpCloud and Vultr. Only names are listed, no values.",
+   "external": false
+  },
+  {
+   "start": 56.997,
+   "end": 87.282,
+   "chapter": "3. Install SCarpenter",
+   "text": "The Helm values: the cluster's name (tagged on every vendor resource), the API server address the nodes use (its tailnet address here), the kubelet client CA source that k3s needs, and for each vendor which Secret holds its credentials. Nothing secret is in this file.",
+   "external": false
+  },
+  {
+   "start": 87.282,
+   "end": 92.002,
+   "chapter": "3. Install SCarpenter",
+   "text": "The chart installs the CRDs (SCNodeClass, Karpenter's NodePool and NodeClaim), RBAC and one Deployment.",
+   "external": false
+  },
+  {
+   "start": 92.002,
+   "end": 111.288,
+   "chapter": "4. The controller starts",
+   "text": "One Deployment in the cluster and no other infrastructure: the controller links Karpenter core, so pending pods, disruption, expiry and drift work as in Karpenter. Its pod appears in k9s above.",
+   "external": false
+  },
+  {
+   "start": 111.288,
+   "end": 129.983,
+   "chapter": "4. The controller starts",
+   "text": "An SCNodeClass says how nodes are built (the Flatcar and Kubernetes versions, the tailscale network template and its auth key) and which vendors it may use; with no regions listed, every region of each vendor. The NodePool says what may be launched: here any instance type, on-demand only.",
+   "external": false
+  },
+  {
+   "start": 129.983,
+   "end": 136.583,
+   "chapter": "4. The controller starts",
+   "text": "Ready: the catalog (instance types, regions, live prices) comes from the Spare Cores Keeper API, not from tables in the code.",
+   "external": false
+  },
+  {
+   "start": 136.583,
+   "end": 151.849,
+   "chapter": "5. The cheapest 4 GiB node, anywhere",
+   "text": "A single pod whose only wish is a node with at least 4 GiB of memory (memory-mib > 4095), in any of the six clouds, in any region. Every instance type carries its catalog facts as labels, so pods and NodePools can select on them.",
+   "external": false
+  },
+  {
+   "start": 151.849,
+   "end": 156.009,
+   "chapter": "5. The cheapest 4 GiB node, anywhere",
+   "text": "Karpenter compared every offering of the six vendors that fits the pod, with real prices from Spare Cores, and launched the cheapest: UpCloud's STARTER-1xCPU-4GB in Frankfurt, about $0.017 an hour. If the vendor had no capacity, the next offering would be tried.",
+   "external": false
+  },
+  {
+   "start": 156.009,
+   "end": 173.649,
+   "chapter": "5. The cheapest 4 GiB node, anywhere",
+   "text": "Time-lapse while the server boots Flatcar and joins: about a minute and a half in real life.",
+   "external": false
+  },
+  {
+   "start": 173.649,
+   "end": 183.097,
+   "chapter": "6. What was created",
+   "text": "A Flatcar node from UpCloud joined through kubelet TLS bootstrap; the pod runs on it.",
+   "external": false
+  },
+  {
+   "start": 183.097,
+   "end": 206.978,
+   "chapter": "6. What was created",
+   "text": "The node carries the facts of its offering as labels, from the Spare Cores catalog:",
+   "external": false
+  },
+  {
+   "start": 206.978,
+   "end": 217.778,
+   "chapter": "6. What was created",
+   "text": "USD per hour, recorded at launch. In k9s: the new node, then its pods.",
+   "external": false
+  },
+  {
+   "start": 217.778,
+   "end": 233.915,
+   "chapter": "7. Two ends of the world, one network",
+   "text": "Two pods, one that must run in California and one in India (the state and country labels of the offerings). SCarpenter picks the cheapest offering in each place, whichever vendor it belongs to.",
+   "external": false
+  },
+  {
+   "start": 233.915,
+   "end": 256.475,
+   "chapter": "7. Two ends of the world, one network",
+   "text": "California: UpCloud's San Jose region is the cheapest there. India: an AWS t4g.medium in Mumbai, an arm64 Graviton instance; the same Flatcar image line and the multi-arch busybox image work on it.",
+   "external": false
+  },
+  {
+   "start": 256.475,
+   "end": 284.697,
+   "chapter": "7. Two ends of the world, one network",
+   "text": "Every node joined the tailnet at boot with the auth key from the SCNodeClass; the 100.64.x.x addresses in k9s are the nodes' tailnet addresses. Pod traffic rides flannel over the tailnet, so a pod in San Jose reaches a pod in Mumbai directly: no VPC peering, no VPN gateways, no public ports.",
+   "external": false
+  },
+  {
+   "start": 284.697,
+   "end": 290.417,
+   "chapter": "7. Two ends of the world, one network",
+   "text": "Two hops: the remote node's flannel interface, then the pod. The ~230 ms is the distance, not overhead.",
+   "external": false
+  },
+  {
+   "start": 290.417,
+   "end": 294.497,
+   "chapter": "8. Public, through a Cloudflare Tunnel",
+   "text": "Done separately, in Cloudflare: the tunnel itself, its credentials (mounted into the cloudflared pods) and a wildcard DNS record, *.demo.example.com, that points at the tunnel.",
+   "external": true
+  },
+  {
+   "start": 294.497,
+   "end": 313.979,
+   "chapter": "8. Public, through a Cloudflare Tunnel",
+   "text": "A web app and a Service. It needs no public IP and no load balancer.",
+   "external": false
+  },
+  {
+   "start": 313.979,
+   "end": 317.139,
+   "chapter": "8. Public, through a Cloudflare Tunnel",
+   "text": "The web pod fits on the Frankfurt node next to hello, so no new node is needed.",
+   "external": false
+  },
+  {
+   "start": 317.139,
+   "end": 342.822,
+   "chapter": "8. Public, through a Cloudflare Tunnel",
+   "text": "Point a hostname at the Service in cloudflared's configuration, then restart it.",
+   "external": false
+  },
+  {
+   "start": 342.822,
+   "end": 351.119,
+   "chapter": "8. Public, through a Cloudflare Tunnel",
+   "text": "From anywhere on the internet:",
+   "external": false
+  },
+  {
+   "start": 351.119,
+   "end": 356.759,
+   "chapter": "8. Public, through a Cloudflare Tunnel",
+   "text": "The request went from the internet to Cloudflare, through the tunnel to a cloudflared pod on cp-1 (the RemoteAddr above), then over the tailnet to the web pod on the UpCloud node in Frankfurt. The node has no inbound port open for it.",
+   "external": false
+  },
+  {
+   "start": 356.759,
+   "end": 360.919,
+   "chapter": "9. One app, six clouds",
+   "text": "What if a whole cloud provider goes down? Spread one ordinary Deployment over every vendor, the way you would spread it over zones: a topology spread constraint on the vendor label. minDomains: 6 makes the scheduler wait for all six vendors instead of stacking replicas on the first nodes that come up.",
+   "external": false
+  },
+  {
+   "start": 360.919,
+   "end": 365.199,
+   "chapter": "9. One app, six clouds",
+   "text": "Done separately, in Cloudflare: a second, remotely managed tunnel named edge, whose public hostname edge.demo.example.com points at http://localhost:80, and its token stored in the Secret edge-tunnel.",
+   "external": true
+  },
+  {
+   "start": 365.199,
+   "end": 377.466,
+   "chapter": "9. One app, six clouds",
+   "text": "Each replica runs cloudflared next to the app, all with the same tunnel token, so every cloud has its own connector. Per Cloudflare's docs, each replica opens four connections to at least two Cloudflare data centers, and Cloudflare forwards each request to the geographically closest replica.",
+   "external": false
+  },
+  {
+   "start": 377.466,
+   "end": 386.304,
+   "chapter": "9. One app, six clouds",
+   "text": "The AWS replica fits on the Mumbai node that is already running. The other five need nodes.",
+   "external": false
+  },
+  {
+   "start": 386.304,
+   "end": 391.834,
+   "chapter": "9. One app, six clouds",
+   "text": "Each new node is the cheapest fitting offering of its own cloud. Google Cloud's row has no type yet:",
+   "external": false
+  },
+  {
+   "start": 391.834,
+   "end": 405.338,
+   "chapter": "9. One app, six clouds",
+   "text": "Google Cloud answered ZONE_RESOURCE_POOL_EXHAUSTED for e2-medium in us-central1-a. SCarpenter marked that offering unavailable (for 3 minutes by default, for every class) and the same launch tried the next candidate: the same type and price in us-central1-b. No human, no retry loop of your own.",
+   "external": false
+  },
+  {
+   "start": 405.338,
+   "end": 438.305,
+   "chapter": "9. One app, six clouds",
+   "text": "Time-lapse while five servers in five countries boot.",
+   "external": false
+  },
+  {
+   "start": 438.305,
+   "end": 443.945,
+   "chapter": "9. One app, six clouds",
+   "text": "Six clouds, five continents, one Deployment. No federation layer, no per-cloud node groups.",
+   "external": false
+  },
+  {
+   "start": 443.945,
+   "end": 459.587,
+   "chapter": "9. One app, six clouds",
+   "text": "From a laptop in Europe: which replica answers?",
+   "external": false
+  },
+  {
+   "start": 459.587,
+   "end": 462.697,
+   "chapter": "9. One app, six clouds",
+   "text": "Cloudflare forwards each request to the geographically closest replica (Cloudflare's tunnel availability docs): for a visitor in Europe, the replica on the Hetzner node in Helsinki.",
+   "external": false
+  },
+  {
+   "start": 462.697,
+   "end": 475.147,
+   "chapter": "9. One app, six clouds",
+   "text": "Done separately, to play an outage: the Hetzner server in Helsinki is powered off in Hetzner's console. Nothing in the cluster is told about it.",
+   "external": true
+  },
+  {
+   "start": 475.147,
+   "end": 477.967,
+   "chapter": "9. One app, six clouds",
+   "text": "The Helsinki connector's connections are gone, and when a connection fails Cloudflare retries with other replicas (its docs give no guarantee which one; here OVHcloud in Beauharnois). Expect a short hiccup: Cloudflare does not document how fast it notices that a host vanished. Replicas are for failover, not load balancing.",
+   "external": false
+  },
+  {
+   "start": 477.967,
+   "end": 487.587,
+   "chapter": "9. One app, six clouds",
+   "text": "Kubernetes notices too, after the node-monitor grace period (50 s by default):",
+   "external": false
+  },
+  {
+   "start": 487.587,
+   "end": 492.867,
+   "chapter": "9. One app, six clouds",
+   "text": "Kubernetes noticed after node-monitor-grace-period (50 s by default): the node is NotReady and its pods are no longer ready, so in-cluster Services stop sending them traffic too. For health checks and steering policies (latency, geography, failover pools) Cloudflare Load Balancing can sit in front: one tunnel per cloud, one pool per tunnel; its monitor checks that cloudflared is reachable, not the app behind it.",
+   "external": false
+  },
+  {
+   "start": 492.867,
+   "end": 510.211,
+   "chapter": "9. One app, six clouds",
+   "text": "Clean up: delete the Deployment, and the NodeClaim of the dead server, which SCarpenter deletes at Hetzner.",
+   "external": false
+  },
+  {
+   "start": 510.211,
+   "end": 521.631,
+   "chapter": "9. One app, six clouds",
+   "text": "Karpenter consolidates the empty nodes; time-lapse.",
+   "external": false
+  },
+  {
+   "start": 521.631,
+   "end": 525.711,
+   "chapter": "10. Is my website fast everywhere?",
+   "text": "A website that has nothing to do with this cluster, hosted in Nuremberg: can people reach it from everywhere, and how slow is it far away? Instead of a monitoring service, run a probe from the cheapest node of every continent, and let the nodes go when the probes are done.",
+   "external": false
+  },
+  {
+   "start": 525.711,
+   "end": 543.863,
+   "chapter": "10. Is my website fast everywhere?",
+   "text": "The probe: one pod per continent, curl timings, then a table with the city and vendor of each node.",
+   "external": false
+  },
+  {
+   "start": 543.863,
+   "end": 564.553,
+   "chapter": "10. Is my website fast everywhere?",
+   "text": "Three probes fit on the nodes that already run (Frankfurt, Mumbai, San Jose), which costs nothing extra. For Africa, Oceania and South America SCarpenter launches the cheapest node of each continent: a 1 GiB Vultr instance in Johannesburg, an UpCloud plan in Sydney, a Vultr instance in Santiago.",
+   "external": false
+  },
+  {
+   "start": 564.553,
+   "end": 569.153,
+   "chapter": "10. Is my website fast everywhere?",
+   "text": "The site answers on every continent. Connect time is about one round trip; TLS adds one more and the first byte another plus the server's time. Sydney waits 0.8 s for the first byte, Frankfurt 33 ms: a case for a CDN or a copy of the site in Asia-Pacific.",
+   "external": false
+  },
+  {
+   "start": 569.153,
+   "end": 577.253,
+   "chapter": "10. Is my website fast everywhere?",
+   "text": "The three extra nodes are empty again; Karpenter removes them (time-lapse).",
+   "external": false
+  },
+  {
+   "start": 577.253,
+   "end": 605.405,
+   "chapter": "11. Clean up",
+   "text": "Delete the workloads; Karpenter removes the nodes that became empty, and SCarpenter deletes the servers.",
+   "external": false
+  },
+  {
+   "start": 605.405,
+   "end": 608.645,
+   "chapter": "11. Clean up",
+   "text": "The Frankfurt node stays: hello and web still run on it.",
+   "external": false
+  },
+  {
+   "start": 608.645,
+   "end": 615.885,
+   "chapter": "11. Clean up",
+   "text": "Docs, set-up guides for each cloud, and the API: github.com/SpareCores/scarpenter",
+   "external": false
+  }
+ ]
+}
