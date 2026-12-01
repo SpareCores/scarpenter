@@ -441,6 +441,14 @@ Deletion order: placement groups, run groups, NodeClass groups, then the network
     zone; a region where no zone qualifies is not ready), and a launch is refused for
     that zone before the call. Where both kinds of subnet exist in a zone the one with
     an IPv6 block is preferred.
+  - Subnets that `use` or the opt-in tag bring should have `AssignIpv6AddressOnCreation`
+    off. When it is on, EC2 gives every instance an IPv6 address, even for a NodeClass
+    without `publicIPv6`, and refuses the types without IPv6 with the error above in every
+    zone. `Ipv6AddressCount=0` in the launch does not override the subnet setting. Such a
+    refusal is an `InvalidOffering` for that NodeClass alone. The catalog drops the type
+    only for NodeClasses with `publicIPv6`, so a NodeClass without it keeps being offered
+    the type and its launches keep failing. Turn the subnet setting off: the launch asks
+    for IPv6 itself when the NodeClass wants it.
   - Security group rules take IPv4 and IPv6 CIDRs (an `icmp` rule with an IPv6 CIDR
     is ICMPv6); the serving certificate approver compares IPv6 addresses by value.
 - **No public IPv4** (`publicIPv4: false`) is refused (`VendorReady=False`, reason
