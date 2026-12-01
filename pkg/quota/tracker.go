@@ -22,11 +22,13 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"k8s.io/utils/clock"
+	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	"github.com/SpareCores/scarpenter/pkg/catalog"
 	"github.com/SpareCores/scarpenter/pkg/unavailable"
@@ -49,6 +51,11 @@ const (
 	tickInterval = time.Second
 	labelRegion  = "region"
 	labelVendor  = "vendor"
+	// errorLogInterval is how often a refresh that keeps failing with the same
+	// error is logged again.
+	errorLogInterval = 15 * time.Minute
+	// maxErrorLen bounds the vendor error text in a log line.
+	maxErrorLen = 1000
 	// maxParallel bounds the concurrent driver calls of one tick.
 	maxParallel = 8
 )
@@ -96,6 +103,75 @@ type state struct {
 	launchNext  time.Time
 	launchTried time.Time // first launchable-types attempt scheduled
 	launchTypes map[string][]string
+	// usageFail and launchFail throttle the log of failed refreshes.
+	usageFail, launchFail failLog
+}
+
+// failLog remembers the last logged failure of one kind of refresh.
+type failLog struct {
+	key string // empty: the refresh is not failing
+	at  time.Time
+}
+
+// failed reports whether a failure with the key is to be logged: it is new or
+// changed, or the last line of it is older than errorLogInterval.
+func (f *failLog) failed(now time.Time, key string) bool {
+	if key == f.key && now.Sub(f.at) < errorLogInterval {
+		return false
+	}
+	f.key, f.at = key, now
+	return true
+}
+
+// recovered reports whether the refresh was failing.
+func (f *failLog) recovered() bool {
+	was := f.key != ""
+	f.key = ""
+	return was
+}
+
+// errorText is the vendor error on one line, cut to maxErrorLen: vendor SDKs
+// format some errors as multi-line response dumps, with separator lines of
+// dashes (azcore) that are dropped. Driver errors carry no credentials; the
+// bound keeps a response body from being logged whole.
+func errorText(err error) string {
+	var words []string
+	for w := range strings.FieldsSeq(err.Error()) {
+		if strings.Trim(w, "-") != "" {
+			words = append(words, w)
+		}
+	}
+	s := strings.Join(words, " ")
+	if r := []rune(s); len(r) > maxErrorLen {
+		s = string(r[:maxErrorLen]) + "..."
+	}
+	return s
+}
+
+// errorKey is what the throttle compares: the class and code of a driver error,
+// which stay the same while the text changes (AWS puts a new request ID in every
+// error), else the text.
+func errorKey(err error, text string) string {
+	if ve, ok := errors.AsType[*vendors.Error](err); ok && ve.Code != "" {
+		return fmt.Sprintf("%v/%s", ve.Class, ve.Code)
+	}
+	return text
+}
+
+// logRefresh logs a failed (err != nil) or recovered refresh of the given kind
+// ("usage" or "launchable types"), throttled by f. The caller holds t.mu.
+func (t *Tracker) logRefresh(ctx context.Context, k regionKey, kind string, f *failLog, err error, now time.Time) {
+	logger := log.FromContext(ctx).WithName("quota").WithValues("vendor", k.vendor, "region", k.region, "refresh", kind)
+	if err == nil {
+		if f.recovered() {
+			logger.Info("quota refresh recovered")
+		}
+		return
+	}
+	msg := errorText(err)
+	if f.failed(now, errorKey(err, msg)) {
+		logger.Error(errors.New(msg), "quota refresh failed")
+	}
 }
 
 type bucketKey struct {
@@ -410,6 +486,7 @@ func (t *Tracker) refreshUsage(ctx context.Context, j job) error {
 	}
 	st.attemptAt, st.triggerAt = now, time.Time{}
 	st.nextDue = now.Add(t.jittered(t.opts.RefreshInterval))
+	t.logRefresh(ctx, j.key, "usage", &st.usageFail, err, now)
 	if err != nil {
 		st.lastErr = err
 		t.mu.Unlock()
@@ -451,6 +528,7 @@ func (t *Tracker) refreshLaunchable(ctx context.Context, k regionKey) error {
 		return nil
 	}
 	st.launchNext = now.Add(t.jittered(t.opts.LaunchableInterval))
+	t.logRefresh(ctx, k, "launchable types", &st.launchFail, err, now)
 	if err != nil {
 		// Retry with the usage cadence, not after the launchable interval.
 		st.launchNext = now.Add(t.jittered(t.opts.RefreshInterval))

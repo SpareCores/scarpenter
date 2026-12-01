@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-logr/logr"
+	"github.com/go-logr/logr/funcr"
 	"github.com/prometheus/client_golang/prometheus"
 	clocktesting "k8s.io/utils/clock/testing"
 
@@ -431,6 +433,129 @@ func TestRefreshErrorsKeepTheLastValues(t *testing.T) {
 	}
 	if n := errorCount(t, reg, "r1"); n < 1 {
 		t.Errorf("refresh errors = %v", n)
+	}
+}
+
+// logCtx returns a context whose logger appends its lines to the slice.
+func logCtx(lines *[]string) context.Context {
+	l := funcr.New(func(prefix, args string) { *lines = append(*lines, prefix+" "+args) }, funcr.Options{})
+	return logr.NewContext(context.Background(), l)
+}
+
+// count is the number of lines that contain all the parts.
+func count(lines []string, parts ...string) int {
+	n := 0
+	for _, l := range lines {
+		ok := true
+		for _, p := range parts {
+			ok = ok && strings.Contains(l, p)
+		}
+		if ok {
+			n++
+		}
+	}
+	return n
+}
+
+func TestRefreshErrorsAreLoggedThrottled(t *testing.T) {
+	e := setup(t, nil)
+	var lines []string
+	ctx := logCtx(&lines)
+	if err := e.tr.Refresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(lines) != 0 {
+		t.Fatalf("no failure, no log: %v", lines)
+	}
+	fail := func(msg string) {
+		e.drv.set(func() { e.drv.err = errors.New(msg) })
+		_ = e.tr.Refresh(ctx)
+	}
+	failed := func() int {
+		return count(lines, `"vendor"="stub"`, `"region"="r1"`, `"refresh"="usage"`, "quota refresh failed")
+	}
+
+	fail("api down")
+	if failed() != 1 || count(lines, `"error"="api down"`) == 0 {
+		t.Fatalf("the first failure is logged once: %v", lines)
+	}
+	e.clk.Step(2 * time.Minute)
+	fail("api down")
+	if failed() != 1 {
+		t.Errorf("the same error within the interval is suppressed: %v", lines)
+	}
+	fail("api gone")
+	if failed() != 2 {
+		t.Errorf("a changed error is logged: %v", lines)
+	}
+	e.clk.Step(16 * time.Minute)
+	fail("api gone")
+	if failed() != 3 {
+		t.Errorf("a persisting error is logged again after the interval: %v", lines)
+	}
+	e.drv.set(func() { e.drv.err = nil })
+	_ = e.tr.Refresh(ctx)
+	if n := count(lines, `"region"="r1"`, `"refresh"="usage"`, "quota refresh recovered"); n != 1 {
+		t.Errorf("recovery is logged once: %d %v", n, lines)
+	}
+	_ = e.tr.Refresh(ctx)
+	if n := count(lines, "quota refresh recovered", `"region"="r1"`, `"refresh"="usage"`); n != 1 {
+		t.Errorf("a healthy refresh logs nothing: %v", lines)
+	}
+}
+
+func TestLaunchableRefreshErrorIsLogged(t *testing.T) {
+	e := setup(t, nil)
+	var lines []string
+	ctx := logCtx(&lines)
+	e.drv.set(func() { e.drv.launchErr = map[string]error{"r2": errors.New("no skus\nsecond line")} })
+	_ = e.tr.Refresh(ctx)
+	if n := count(lines, `"region"="r2"`, `"refresh"="launchable types"`, `"error"="no skus second line"`); n != 1 {
+		t.Errorf("want one launchable-types failure on one line: %v", lines)
+	}
+}
+
+func TestAWSErrorsDifferingInRequestIDAreSuppressed(t *testing.T) {
+	e := setup(t, nil)
+	var lines []string
+	ctx := logCtx(&lines)
+	fail := func(id string) {
+		e.drv.set(func() {
+			e.drv.err = &vendors.Error{Class: vendors.Retryable, Code: "RequestLimitExceeded",
+				Err: errors.New("api error RequestLimitExceeded: Request limit exceeded. RequestID: " + id)}
+		})
+		_ = e.tr.Refresh(ctx)
+	}
+	failed := func() int { return count(lines, `"region"="r1"`, `"refresh"="usage"`, "quota refresh failed") }
+	fail("aaaa-1111")
+	e.clk.Step(2 * time.Minute)
+	fail("bbbb-2222")
+	if failed() != 1 {
+		t.Errorf("errors of the same class and code are one failure: %v", lines)
+	}
+	if count(lines, "aaaa-1111") == 0 {
+		t.Errorf("the full text is logged: %v", lines)
+	}
+}
+
+func TestAzureResponseErrorKeepsTheMessage(t *testing.T) {
+	e := setup(t, nil)
+	var lines []string
+	ctx := logCtx(&lines)
+	e.drv.set(func() {
+		e.drv.err = errors.New("GET https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Compute/locations/westindia/usages\n" +
+			"--------------------------------------------------------------------------------\n" +
+			"RESPONSE 403: 403 Forbidden\nERROR CODE: AuthorizationFailed\n" +
+			"--------------------------------------------------------------------------------\n" +
+			`{"error":{"code":"AuthorizationFailed","message":"The client does not have authorization to perform action Microsoft.Compute/locations/usages/read over scope /subscriptions/00000000-0000-0000-0000-000000000000 or the scope is invalid."}}` + "\n" +
+			"--------------------------------------------------------------------------------\n")
+	})
+	_ = e.tr.Refresh(ctx)
+	if count(lines, "does not have authorization to perform action") == 0 {
+		t.Errorf("the ARM message must survive: %v", lines)
+	}
+	if count(lines, "----") != 0 {
+		t.Errorf("separator lines are dropped: %v", lines)
 	}
 }
 
