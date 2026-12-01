@@ -762,9 +762,10 @@ unchanged; a vendor that leaves the class loses its quota fields.
 A failed refresh is logged by the controller (logger `quota`, level error, message
 `quota refresh failed`) with the fields `vendor`, `region` (empty for the account),
 `refresh` (`usage` for the quota usage and limits, `launchable types` for the
-launchable-types refresh) and `error`, the vendor's error text on one line, cut to
-300 characters. Per vendor, region and refresh kind a failure is logged when its
-text changes and at most every 15 minutes while it persists; the counter still
+launchable-types refresh) and `error`, the vendor's error text on one line
+(separator lines of dashes dropped), cut to 1000 characters. Per vendor, region
+and refresh kind a failure is logged when its error class and code change (its
+text, for an error without a code) and at most every 15 minutes while it persists; the counter still
 counts every failure. The first success after a failure is logged once at info
 (`quota refresh recovered`).
 
