@@ -103,6 +103,7 @@ type state struct {
 	launchNext  time.Time
 	launchTried time.Time // first launchable-types attempt scheduled
 	launchTypes map[string][]string
+	launchNone  bool // the region offers no launchable size (an empty set, not a failure)
 	// usageFail and launchFail throttle the log of failed refreshes.
 	usageFail, launchFail failLog
 }
@@ -520,6 +521,11 @@ func regionName(r string) string {
 
 func (t *Tracker) refreshLaunchable(ctx context.Context, k regionKey) error {
 	types, err := t.listers[k.vendor].LaunchableTypes(ctx, k.region)
+	none := vendors.IsClass(err, vendors.RegionUnavailable) && vendors.CodeOf(err) == vendors.CodeNoLaunchableSize
+	if none {
+		// A region that offers no size is a state: an empty set, not a failure.
+		types, err = nil, nil
+	}
 	now := t.opts.Clock.Now()
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -536,6 +542,13 @@ func (t *Tracker) refreshLaunchable(ctx context.Context, k regionKey) error {
 		return fmt.Errorf("listing the launchable %s types of %s: %w", k.vendor, k.region, err)
 	}
 	st.launchAt = now
+	if none != st.launchNone {
+		st.launchNone = none
+		if none {
+			logger := log.FromContext(ctx).WithName("quota")
+			logger.Info("the region offers no launchable size", "vendor", k.vendor, "region", k.region)
+		}
+	}
 	if mapsEqual(st.launchTypes, types) {
 		return nil
 	}

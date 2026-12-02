@@ -202,7 +202,9 @@ releases its reservations. Quota metrics: the bucket ID is the Usage API's name,
 public IPs), and the family is a family bucket's ID without the `Family` suffix (`standardDSv3Family` is `standardDSv3`);
 `cores`, `lowPriorityCores` and `StandardPublicIPAddresses` have no family and keep their ID. A size's family is matched
 to the usage names case-insensitively, so a case-only difference does not drop the family bucket from the quota decision
-(the bucket ID keeps the API's spelling). Offerings come from the SKU table (zones, restrictions, Gen2, SCSI).
+(the bucket ID keeps the API's spelling). Offerings come from the SKU table (zones, restrictions, Gen2, SCSI). A region in which the
+subscription can launch no size (all restricted) is `RegionUnavailable` with the code `NoLaunchableSize`; the quota tracker
+reads it as an empty launchable set, not as a refresh failure (see the quota metrics in the controller reference).
 Errors are classified
 by ARM code (never message text, except `OperationNotAllowed`, `InvalidParameter` and the zones of `SkuNotAvailable`, and the "security type ... not supported" text);
 `AllocationFailed`, `ZonalAllocationFailed`, the `Overconstrained*` codes and `SpotPriceGreaterThanProvidedMaxPrice` are

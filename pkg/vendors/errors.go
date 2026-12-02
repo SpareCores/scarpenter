@@ -62,6 +62,12 @@ const (
 	Fatal Class = "Fatal"
 )
 
+// CodeNoLaunchableSize is the code of a RegionUnavailable from a call that lists
+// a region's launchable types: the region offers the account no size at all (an
+// Azure region restricted for the subscription). It is a standing state of the
+// region, not a failure; the quota tracker reads it as an empty launchable set.
+const CodeNoLaunchableSize = "NoLaunchableSize"
+
 // Classes lists every class.
 var Classes = []Class{
 	InsufficientCapacity, Unsupported, QuotaExceeded, DailyLimit, InvalidOffering, ZoneUnusable, RegionUnavailable,

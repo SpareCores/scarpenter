@@ -1028,3 +1028,68 @@ func TestNeedsAreWhatUnavailableComparesAndSkipUnknownBuckets(t *testing.T) {
 		t.Error("unknown quota has no facts")
 	}
 }
+
+func TestRegionWithNoLaunchableSizeIsEmptyNotAFailure(t *testing.T) {
+	reg := prometheus.NewRegistry()
+	e := setup(t, func(o *quota.Options) { o.Registerer = reg })
+	var lines []string
+	ctx := logCtx(&lines)
+	none := vendors.NewError(vendors.RegionUnavailable, vendors.CodeNoLaunchableSize, errors.New("no size in r2"))
+	e.drv.set(func() {
+		e.drv.launch["r1"] = map[string][]string{"m.large": {"z1"}}
+		e.drv.launch["r2"] = map[string][]string{"m.large": {"z3"}}
+		e.drv.launchErr = map[string]error{"r2": none}
+	})
+	_ = e.tr.Refresh(ctx)
+	if l, k := e.tr.Launchable("stub", "m.large", "z3"); l || k {
+		t.Errorf("the empty region reports nothing: launchable=%v known=%v", l, k)
+	}
+	if l, k := e.tr.Launchable("stub", "m.large", "z1"); !l || !k {
+		t.Errorf("another region is unaffected: launchable=%v known=%v", l, k)
+	}
+	if !e.tr.LaunchableSettled("stub") {
+		t.Error("an empty region is settled")
+	}
+	if count(lines, "quota refresh failed") != 0 {
+		t.Errorf("no error is logged: %v", lines)
+	}
+	if count(lines, `"region"="r2"`, "offers no launchable size") != 1 {
+		t.Errorf("one info line: %v", lines)
+	}
+	e.clk.Step(2 * time.Minute)
+	_ = e.tr.Refresh(ctx)
+	if count(lines, "offers no launchable size") != 1 {
+		t.Errorf("the state is logged on change only: %v", lines)
+	}
+	mfs, err := reg.Gather()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mf := range mfs {
+		if mf.GetName() == "scarpenter_quota_refresh_errors_total" {
+			t.Errorf("no refresh error is counted: %v", mf)
+		}
+	}
+
+	// A real error in the same region is counted and logged.
+	serverErr := vendors.NewError(vendors.Retryable, "InternalError", errors.New("5xx"))
+	e.drv.set(func() { e.drv.launchErr = map[string]error{"r2": serverErr} })
+	_ = e.tr.Refresh(ctx)
+	if errorCount(t, reg, "r2") != 1 || count(lines, `"region"="r2"`, "quota refresh failed") != 1 {
+		t.Errorf("a real error counts and is logged: %v", lines)
+	}
+
+	// The region gets sizes: launchable again.
+	e.drv.set(func() { e.drv.launchErr = nil })
+	_ = e.tr.Refresh(ctx)
+	if l, k := e.tr.Launchable("stub", "m.large", "z3"); !l || !k {
+		t.Errorf("the region is launchable again: launchable=%v known=%v", l, k)
+	}
+
+	// Sizes withdrawn again: the types stop being launchable.
+	e.drv.set(func() { e.drv.launchErr = map[string]error{"r2": none} })
+	_ = e.tr.Refresh(ctx)
+	if l, k := e.tr.Launchable("stub", "m.large", "z3"); l || k {
+		t.Errorf("the region is empty again: launchable=%v known=%v", l, k)
+	}
+}

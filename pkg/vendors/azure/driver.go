@@ -345,7 +345,7 @@ func (d *Driver) skuTable(ctx context.Context, region string) (map[string]SKU, e
 	}
 	skus := ParseSKUs(raw, region)
 	if !RegionUsable(skus) {
-		return nil, vendors.NewError(vendors.RegionUnavailable, "NoLaunchableSize",
+		return nil, vendors.NewError(vendors.RegionUnavailable, vendors.CodeNoLaunchableSize,
 			fmt.Errorf("the subscription can launch no virtual machine size in %s", region))
 	}
 	d.quota.LoadSKUs(skus)
