@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- The resource status (`status.vendors.<vendor>.resources` and `resourceCounts`) lists only the regions in the SCNodeClass spec, for every vendor: removing a region from the spec drops its entries and counts at the next check, even when the vendor still holds managed resources of the class there.
+
 ## 1.0.1 - 2026-12-02
 
 - Azure: a region in which the subscription can launch no size (`NoLaunchableSize`, a region restricted for the subscription) is dropped from the catalog like an unreadable region, and is no longer a quota refresh failure: `scarpenter_quota_refresh_errors_total` is not incremented and nothing is logged at error level (the change is logged once at info). Other errors in the region are still counted and logged.

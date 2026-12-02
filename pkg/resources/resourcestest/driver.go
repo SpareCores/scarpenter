@@ -83,6 +83,9 @@ type Driver struct {
 	// Fail makes an operation fail with the error: "resolve/<kind>" or
 	// "default/<kind>" (a vendor error, which stops the resolution order).
 	Fail map[string]error
+	// ListAllRegions makes List answer for every region, as a vendor API that
+	// lists a whole account does.
+	ListAllRegions bool
 	// EnsureErr makes the Ensure of a kind fail.
 	EnsureErr map[vendors.ResourceKind]error
 	// OptionalSubnets declares the subnets kind optional (KindSpec.Optional).
@@ -350,7 +353,7 @@ func (d *Driver) List(
 	defer d.mu.Unlock()
 	var out []vendors.ResourceRef
 	for _, r := range d.managed {
-		if len(regions) > 0 && !slices.Contains(regions, r.ref.Region) {
+		if len(regions) > 0 && !d.ListAllRegions && !slices.Contains(regions, r.ref.Region) {
 			continue
 		}
 		ok := true

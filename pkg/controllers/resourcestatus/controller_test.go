@@ -571,5 +571,107 @@ func TestResourceStatusKeepsAVendorWithUnknownRegions(t *testing.T) {
 	})
 }
 
+// TestResourceStatusPrunesRemovedRegions removes a region from the spec: its
+// resources leave the status on the next reconcile, though the vendor still
+// has them.
+func TestResourceStatusPrunesRemovedRegions(t *testing.T) {
+	cfg, stop, err := testutil.StartEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = stop() })
+	scheme := runtime.NewScheme()
+	for _, add := range []func(*runtime.Scheme) error{clientgoscheme.AddToScheme, v1alpha1.AddToScheme} {
+		if err := add(scheme); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c, err := client.New(cfg, client.Options{Scheme: scheme})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const className = "rs4"
+	tags := map[string]string{"scarpenter.sparecores.com/use": "true"}
+	nc := &v1alpha1.SCNodeClass{
+		ObjectMeta: metav1.ObjectMeta{Name: className},
+		Spec: v1alpha1.SCNodeClassSpec{
+			Flatcar:    v1alpha1.FlatcarSpec{Version: "4757.2.3"},
+			Kubernetes: v1alpha1.KubernetesSpec{Version: "v1.37.1"},
+			Network:    v1alpha1.NetworkSpec{Template: v1alpha1.NetworkTemplateDirect},
+			Vendors: v1alpha1.VendorBlocks{AWS: &aws.Settings{
+				Regions:   []string{"us-east-1", "us-east-2"},
+				Resources: &aws.Resources{Subnets: &common.Resource{Use: &common.ResourceUse{Tags: tags}}},
+			}},
+		},
+	}
+	if err := c.Create(t.Context(), nc); err != nil {
+		t.Fatal(err)
+	}
+
+	clk := clocktesting.NewFakeClock(time.Now())
+	drv := resourcestest.New("aws", clk)
+	drv.Existing = []resourcestest.Existing{
+		{Kind: resourcestest.Subnets, Region: "us-east-1", ID: "subnet-a", Tags: tags},
+		{Kind: resourcestest.Subnets, Region: "us-east-2", ID: "subnet-b", Tags: tags},
+	}
+	// A managed security group of the class outlives the region's removal.
+	drv.Seed(resourcestest.SecurityGroups, "us-east-2", resources.NamePrefix("my-cluster")+"securityGroups-x", map[vendors.TagKey]string{
+		vendors.TagCluster: "my-cluster", vendors.TagNodeClass: className, vendors.TagManagedBy: vendors.ManagedByValue,
+		vendors.TagResource: string(resourcestest.SecurityGroups),
+	}, clk.Now())
+
+	mgr, err := ctrl.NewManager(cfg, ctrl.Options{
+		Scheme: scheme, Metrics: metricsserver.Options{BindAddress: "0"},
+		Controller: config.Controller{SkipNameValidation: new(true)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := &recorder{}
+	engine := resources.New(resources.Options{
+		Registry: vendors.NewRegistryFrom(drv), Reader: mgr.GetClient(), Clock: clk, ClusterName: "my-cluster", Recorder: rec,
+	})
+	if err := resourcestatus.New(resourcestatus.Options{
+		Client: mgr.GetClient(), Engine: engine, Regions: regions{"us-east-1", "us-east-2"}, Recorder: rec,
+		Interval: 100 * time.Millisecond,
+	}).Register(mgr); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { defer close(done); _ = mgr.Start(ctx) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	w := &watcher{t: t, ctx: ctx, c: c, class: className}
+	inRegion := func(v view, region string) int {
+		n := 0
+		for _, r := range v.resources {
+			if r.Region == region {
+				n++
+			}
+		}
+		return n
+	}
+	w.expect("both regions listed", func(v view) bool {
+		return inRegion(v, "us-east-1") == 1 && inRegion(v, "us-east-2") == 2
+	})
+
+	setRegions := func(regions ...string) {
+		t.Helper()
+		var cur v1alpha1.SCNodeClass
+		if err := c.Get(ctx, client.ObjectKey{Name: className}, &cur); err != nil {
+			t.Fatal(err)
+		}
+		cur.Spec.Vendors.AWS.Regions = regions
+		if err := c.Update(ctx, &cur); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setRegions("us-east-1")
+	w.expect("us-east-2 pruned", func(v view) bool {
+		return inRegion(v, "us-east-1") == 1 && inRegion(v, "us-east-2") == 0
+	})
+}
+
 // down drops the reason of a gate's answer.
 func down(_ catalog.Reason, isDown bool) bool { return isDown }
