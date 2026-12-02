@@ -565,7 +565,7 @@ the manual `gpu` scenario, `t3.small` for the manual `imagecopy` scenario, and `
 same types, and a test keeps this page and them together); an explicit deny of EC2 and Service
 Quotas calls outside the region and the copy region `ap-northeast-3` (`E2E_COPY_REGION`, which the manual `imagecopy` scenario copies the Flatcar image into; the sweeper is told the lane's region and the copy region and visits only those; with `-regions all` it is refused in the
 others and skips them; the controller's driver facts do the same: a region whose zones the role
-cannot read is skipped with one warning (`skipping a region the credentials cannot read`) and
+cannot read is skipped with one warning (`skipping an unusable region`) and
 the other regions load). The role's maximum session duration must be at least **two hours**: the controller keeps
 the credentials of the first role assumption for the whole run (the workflow asks for 7200
 seconds). The account also needs the Spot service-linked role

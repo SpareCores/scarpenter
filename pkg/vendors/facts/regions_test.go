@@ -494,3 +494,25 @@ func TestACallBoundedDriverGetsTheTimeItsCallsNeed(t *testing.T) {
 		t.Errorf("regions = %v, want all 3 loaded", got)
 	}
 }
+
+func TestARegionWithNoLaunchableSizeIsSkippedQuietly(t *testing.T) {
+	d := &regionDriver{}
+	d.set("af-south-1", vendors.NewError(vendors.RegionUnavailable, vendors.CodeNoLaunchableSize, errors.New("no size")))
+	f := facts.New(facts.Options{Registry: vendors.NewRegistryFrom(d)})
+	ctx, lines := capture(t)
+	for range 3 {
+		if err := f.Load(ctx); err != nil {
+			t.Fatalf("the load failed: %v", err)
+		}
+	}
+	zones, _ := f.Zones("aws")
+	if len(zones["af-south-1"]) != 0 || len(zones["us-east-2"]) != 1 {
+		t.Errorf("the region has no zones, so no offerings: %v", zones)
+	}
+	if got, retrying := f.UnavailableRegions("aws"); !slices.Equal(got, []string{"af-south-1"}) || len(retrying) != 0 {
+		t.Errorf("unavailable %v, retrying %v", got, retrying)
+	}
+	if got := regionLines(lines()); len(got) != 1 || strings.Contains(got[0], "error") {
+		t.Errorf("want one info line, got %q", got)
+	}
+}

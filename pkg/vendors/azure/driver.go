@@ -138,6 +138,7 @@ func (c *cached[T]) set(v T, until time.Time) { c.v, c.until, c.ok = v, until, t
 
 type cachedSKUs struct {
 	skus  map[string]SKU
+	err   error // NoLaunchableSize: the region offers no size (skus is empty)
 	until time.Time
 }
 
@@ -287,7 +288,24 @@ func (d *Driver) Regions(ctx context.Context) ([]vendors.Region, error) {
 // (availabilityZoneMappings of the locations API), with their own names as IDs
 // (Keeper's zone names are 1, 2 and 3; overview section 5.8). A region without
 // zones has the zone 0, the name Keeper gives it.
+//
+// A region in which the subscription can launch no size is dropped from the
+// facts (and so from the catalog) like an unreadable one: RegionUnavailable
+// with the code NoLaunchableSize. The SKU table is cached; any other error
+// reading it leaves the zones.
 func (d *Driver) Zones(ctx context.Context, region string) ([]vendors.Zone, error) {
+	zones, err := d.regionZones(ctx, region)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := d.skuTable(ctx, region); vendors.CodeOf(err) == vendors.CodeNoLaunchableSize {
+		return nil, err
+	}
+	return zones, nil
+}
+
+// regionZones is the zones of the region from the locations API.
+func (d *Driver) regionZones(ctx context.Context, region string) ([]vendors.Zone, error) {
 	locs, err := d.locationList(ctx)
 	if err != nil {
 		return nil, err
@@ -334,7 +352,7 @@ func (d *Driver) skuTable(ctx context.Context, region string) (map[string]SKU, e
 	d.mu.Lock()
 	if c, ok := d.skus[key]; ok && d.clock.Now().Before(c.until) {
 		d.mu.Unlock()
-		return c.skus, nil
+		return c.skus, c.err
 	}
 	d.mu.Unlock()
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -345,8 +363,12 @@ func (d *Driver) skuTable(ctx context.Context, region string) (map[string]SKU, e
 	}
 	skus := ParseSKUs(raw, region)
 	if !RegionUsable(skus) {
-		return nil, vendors.NewError(vendors.RegionUnavailable, "NoLaunchableSize",
+		err := vendors.NewError(vendors.RegionUnavailable, vendors.CodeNoLaunchableSize,
 			fmt.Errorf("the subscription can launch no virtual machine size in %s", region))
+		d.mu.Lock()
+		d.skus[key] = cachedSKUs{err: err, until: d.clock.Now().Add(skusTTL)}
+		d.mu.Unlock()
+		return nil, err
 	}
 	d.quota.LoadSKUs(skus)
 	d.mu.Lock()
