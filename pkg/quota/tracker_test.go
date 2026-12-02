@@ -1041,8 +1041,10 @@ func TestRegionWithNoLaunchableSizeIsEmptyNotAFailure(t *testing.T) {
 		e.drv.launchErr = map[string]error{"r2": none}
 	})
 	_ = e.tr.Refresh(ctx)
+	// The tracker keeps no zones of an empty region; the Azure driver also drops
+	// the region from the facts, so the catalog offers nothing there.
 	if l, k := e.tr.Launchable("stub", "m.large", "z3"); l || k {
-		t.Errorf("the empty region reports nothing: launchable=%v known=%v", l, k)
+		t.Errorf("the empty region has no launchable zone: launchable=%v known=%v", l, k)
 	}
 	if l, k := e.tr.Launchable("stub", "m.large", "z1"); !l || !k {
 		t.Errorf("another region is unaffected: launchable=%v known=%v", l, k)
@@ -1079,6 +1081,13 @@ func TestRegionWithNoLaunchableSizeIsEmptyNotAFailure(t *testing.T) {
 		t.Errorf("a real error counts and is logged: %v", lines)
 	}
 
+	// Back to no size: the state did not change, so no new info line.
+	e.drv.set(func() { e.drv.launchErr = map[string]error{"r2": none} })
+	_ = e.tr.Refresh(ctx)
+	if count(lines, "offers no launchable size") != 1 {
+		t.Errorf("none, an error, none again logs once: %v", lines)
+	}
+
 	// The region gets sizes: launchable again.
 	e.drv.set(func() { e.drv.launchErr = nil })
 	_ = e.tr.Refresh(ctx)
@@ -1086,10 +1095,14 @@ func TestRegionWithNoLaunchableSizeIsEmptyNotAFailure(t *testing.T) {
 		t.Errorf("the region is launchable again: launchable=%v known=%v", l, k)
 	}
 
-	// Sizes withdrawn again: the types stop being launchable.
+	// Sizes withdrawn again: the zone is no longer reported, and the state is
+	// logged again (it changed since the last line).
 	e.drv.set(func() { e.drv.launchErr = map[string]error{"r2": none} })
 	_ = e.tr.Refresh(ctx)
 	if l, k := e.tr.Launchable("stub", "m.large", "z3"); l || k {
 		t.Errorf("the region is empty again: launchable=%v known=%v", l, k)
+	}
+	if count(lines, "offers no launchable size") != 2 {
+		t.Errorf("one info line per entry into the state: %v", lines)
 	}
 }

@@ -140,7 +140,7 @@ func (d *Driver) Consumption(instanceType, capacityType string) ([]vendors.Consu
 // checkZone refuses a zone the region does not have: ZoneUnusable, which the
 // attempt loop answers with the next zone.
 func (d *Driver) checkZone(ctx context.Context, region, zone string) error {
-	zones, err := d.Zones(ctx, region)
+	zones, err := d.regionZones(ctx, region)
 	if err != nil {
 		return err
 	}

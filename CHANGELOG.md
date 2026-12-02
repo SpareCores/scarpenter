@@ -4,7 +4,7 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
-- A region that offers the account no launchable size (Azure `NoLaunchableSize`, a region restricted for the subscription) is no longer a quota refresh failure: its launchable set is empty, `scarpenter_quota_refresh_errors_total` is not incremented and nothing is logged at error level (the change is logged once at info). Other errors in the region are still counted and logged.
+- Azure: a region in which the subscription can launch no size (`NoLaunchableSize`, a region restricted for the subscription) is dropped from the catalog like an unreadable region, and is no longer a quota refresh failure: `scarpenter_quota_refresh_errors_total` is not incremented and nothing is logged at error level (the change is logged once at info). Other errors in the region are still counted and logged.
 
 ## 1.0.0 - 2026-12-02
 

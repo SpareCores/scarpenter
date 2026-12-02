@@ -772,12 +772,14 @@ counts every failure. The first success after a failure is logged once at info
 A region that offers the account no launchable size at all (the driver's
 `RegionUnavailable` error with the code `NoLaunchableSize`; the Azure driver
 returns it for a region restricted for the subscription) is a state, not a
-failure: the launchable-types refresh counts as successful with an empty set, so
-no type is launchable there and nothing is planned in it. It is not counted in
-`scarpenter_quota_refresh_errors_total` and not logged at error level; the
+failure. The driver returns the same error from its zones call, so the region is
+skipped like any unreadable region: no zones and no offerings, and it is listed
+among the unavailable regions of the vendor. In the quota tracker the
+launchable-types refresh counts as successful with an empty set: it is not counted
+in `scarpenter_quota_refresh_errors_total` and not logged at error level; the
 change into the state is logged once at info (`the region offers no launchable
-size`). A later error is counted and logged as any other, and the region is
-launchable again at the first refresh that returns sizes.
+size`). A later error is counted and logged as any other. The region comes back
+into the catalog at the first facts load that finds sizes in it.
 
 Labels of the bucket metrics:
 

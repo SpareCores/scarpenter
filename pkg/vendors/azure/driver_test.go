@@ -422,3 +422,21 @@ func TestCollectLeftovers(t *testing.T) {
 	_, err = d.CollectLeftovers(ctx, testRegion, exists)
 	require.True(t, vendors.IsClass(err, vendors.Retryable), "%v", err)
 }
+
+func TestZonesOfRegionWithNoLaunchableSize(t *testing.T) {
+	e := newEnv(t)
+	d := e.driver(t)
+	ctx := context.Background()
+	e.sub.AddLocation("restricted", true)
+	require.NoError(t, e.sub.AddSKU("restricted", fakeSKU("Standard_D2s_v5", true)))
+	_, err := d.Zones(ctx, "restricted")
+	require.True(t, vendors.IsClass(err, vendors.RegionUnavailable), "%v", err)
+	require.Equal(t, vendors.CodeNoLaunchableSize, vendors.CodeOf(err))
+	_, err = d.Zones(ctx, "westeurope")
+	require.NoError(t, err, "a region with sizes keeps its zones")
+
+	// An unreadable SKU table does not drop the zones.
+	e.sub.FailNext("skus.list", fake.Error(http.StatusInternalServerError, "InternalServerError", "x"), 1)
+	_, err = d.Zones(ctx, "northeurope")
+	require.NoError(t, err)
+}
