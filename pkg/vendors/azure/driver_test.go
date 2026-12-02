@@ -435,6 +435,14 @@ func TestZonesOfRegionWithNoLaunchableSize(t *testing.T) {
 	_, err = d.Zones(ctx, "westeurope")
 	require.NoError(t, err, "a region with sizes keeps its zones")
 
+	// The answer is cached like a table: no new SKU request within the TTL.
+	calls := e.sub.Calls("skus.list")
+	_, err = d.Zones(ctx, "restricted")
+	require.Equal(t, vendors.CodeNoLaunchableSize, vendors.CodeOf(err))
+	_, err = d.LaunchableTypes(ctx, "restricted")
+	require.Equal(t, vendors.CodeNoLaunchableSize, vendors.CodeOf(err))
+	require.Equal(t, calls, e.sub.Calls("skus.list"))
+
 	// An unreadable SKU table does not drop the zones.
 	e.sub.FailNext("skus.list", fake.Error(http.StatusInternalServerError, "InternalServerError", "x"), 1)
 	_, err = d.Zones(ctx, "northeurope")

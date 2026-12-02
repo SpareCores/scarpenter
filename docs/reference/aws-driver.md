@@ -95,7 +95,7 @@ Setting it up: [Set up AWS](../how-to-guides/set-up-aws.md).
   `InvalidClientTokenId`, `UnauthorizedAccess` or `AccessDenied` (an IAM policy
   that denies EC2 outside some regions, a region that is not opted in) is
   `RegionUnavailable`: the driver facts skip it, log one warning per region
-  (`skipping a region the credentials cannot read`) and load the others. Only
+  (`skipping an unusable region`) and load the others. Only
   the facts' zone listing is treated this way; the same codes on a launch stay
   `Fatal`. A transient error (throttling, 5xx, network) of one region keeps its
   last-known zones and the load is retried; if no region can be read the load

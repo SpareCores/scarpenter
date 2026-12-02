@@ -138,6 +138,7 @@ func (c *cached[T]) set(v T, until time.Time) { c.v, c.until, c.ok = v, until, t
 
 type cachedSKUs struct {
 	skus  map[string]SKU
+	err   error // NoLaunchableSize: the region offers no size (skus is empty)
 	until time.Time
 }
 
@@ -351,7 +352,7 @@ func (d *Driver) skuTable(ctx context.Context, region string) (map[string]SKU, e
 	d.mu.Lock()
 	if c, ok := d.skus[key]; ok && d.clock.Now().Before(c.until) {
 		d.mu.Unlock()
-		return c.skus, nil
+		return c.skus, c.err
 	}
 	d.mu.Unlock()
 	cctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -362,8 +363,12 @@ func (d *Driver) skuTable(ctx context.Context, region string) (map[string]SKU, e
 	}
 	skus := ParseSKUs(raw, region)
 	if !RegionUsable(skus) {
-		return nil, vendors.NewError(vendors.RegionUnavailable, vendors.CodeNoLaunchableSize,
+		err := vendors.NewError(vendors.RegionUnavailable, vendors.CodeNoLaunchableSize,
 			fmt.Errorf("the subscription can launch no virtual machine size in %s", region))
+		d.mu.Lock()
+		d.skus[key] = cachedSKUs{err: err, until: d.clock.Now().Add(skusTTL)}
+		d.mu.Unlock()
+		return nil, err
 	}
 	d.quota.LoadSKUs(skus)
 	d.mu.Lock()

@@ -332,12 +332,12 @@ func (f *Facts) logSkipped(logger logr.Logger, vendor string, vf *vendorFacts) {
 	for region, why := range skipped {
 		key := vendor + "/" + region
 		if code := vf.skipCode[region]; f.skippedSeen[key] == code {
-			logger.V(1).Info("still skipping a region the credentials cannot read",
+			logger.V(1).Info("still skipping an unusable region",
 				"vendor", vendor, "region", region, "reason", why)
 			continue
 		}
 		f.skippedSeen[key] = vf.skipCode[region]
-		logger.Info("skipping a region the credentials cannot read: its zones and offerings are not loaded",
+		logger.Info("skipping an unusable region: its zones and offerings are not loaded",
 			"vendor", vendor, "region", region, "reason", why)
 	}
 	for key := range f.skippedSeen {
