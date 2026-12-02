@@ -236,6 +236,9 @@ The vendor status `status.vendors.<vendor>` holds:
   every match, so many regions with many subnets can reach the cap; the list is then cut
   at 128 and `resourceCounts` (`kind`, `region`, `count`) says how many resources there
   are in every region and kind. Without the cap `resourceCounts` is absent.
+  Only the regions of the NodeClass (`regions` of the vendor block, else every region of the
+  driver) have entries and counts: removing a region from the spec drops its entries and counts
+  at the next check, whatever the vendor still holds there.
 - a launched node records the IDs it launched with in the annotation
   `scarpenter.sparecores.com/resources` ([labels](labels.md)); a later re-resolution that
   finds other resources changes new launches only.

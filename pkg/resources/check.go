@@ -93,8 +93,11 @@ func (e *Engine) Check(ctx context.Context, nc *v1alpha1.SCNodeClass, vendor str
 		}
 	}
 
+	// Only the regions asked for have entries: a driver may list more, and the
+	// managed resources of a region that left the spec stay at the vendor.
 	for _, r := range managed {
-		if r.Managed && strings.HasPrefix(r.Name, NamePrefix(e.opts.ClusterName)) && c.uses(r) {
+		if slices.Contains(regions, r.Region) && r.Managed &&
+			strings.HasPrefix(r.Name, NamePrefix(e.opts.ClusterName)) && c.uses(r) {
 			c.add(r.Kind, r.Region, r, v1alpha1.ResourceSourceCreated)
 		}
 	}

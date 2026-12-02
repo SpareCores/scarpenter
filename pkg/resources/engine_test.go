@@ -1034,3 +1034,69 @@ func TestNoImageGatesOneArchitectureOfARegion(t *testing.T) {
 		t.Errorf("a forgotten class still gates: %+v", got)
 	}
 }
+
+func TestCheckReportsOnlyTheRegionsAskedFor(t *testing.T) {
+	nc := class("c", &aws.Resources{
+		Subnets: &common.Resource{Use: &common.ResourceUse{Tags: map[string]string{"use": "true"}}},
+	})
+	e := newEnv(t, envOpts{classes: []*v1alpha1.SCNodeClass{nc}})
+	e.drv.ListAllRegions = true
+	e.drv.Existing = []resourcestest.Existing{
+		{Kind: resourcestest.Subnets, Region: region1, ID: "subnet-a", Tags: map[string]string{"use": "true"}},
+		{Kind: resourcestest.Subnets, Region: region2, ID: "subnet-b", Tags: map[string]string{"use": "true"}},
+	}
+	// Managed resources of the class in both regions, more than the status lists.
+	for _, region := range []string{region1, region2} {
+		for range resources.MaxStatusEntries {
+			e.drv.Seed(resourcestest.SecurityGroups, region, resources.NamePrefix(cluster)+"securityGroups-x",
+				managedTags("c", "securityGroups"), start)
+		}
+	}
+	both := e.engine.Check(t.Context(), nc, "aws", []string{region1, region2})
+	if len(both.Counts) != 4 {
+		t.Fatalf("both regions: counts %+v", both.Counts)
+	}
+
+	// The second region leaves the spec: nothing of it is reported, though the vendor lists it.
+	e.clock.Step(2 * time.Minute)
+	rep := e.engine.Check(t.Context(), nc, "aws", []string{region1})
+	for _, r := range rep.Resources {
+		if r.Region != region1 {
+			t.Errorf("a resource of a region that was not asked for: %+v", r)
+		}
+	}
+	if len(rep.Counts) != 2 {
+		t.Errorf("counts %+v; want the two kinds of %s", rep.Counts, region1)
+	}
+	for _, n := range rep.Counts {
+		if n.Region != region1 {
+			t.Errorf("a count of a region that was not asked for: %+v", n)
+		}
+	}
+}
+
+func TestCheckKeepsTheRegionsStateWhenItsCheckFails(t *testing.T) {
+	nc := class("c", &aws.Resources{
+		Subnets: &common.Resource{Use: &common.ResourceUse{Tags: map[string]string{"use": "true"}}},
+	})
+	e := newEnv(t, envOpts{classes: []*v1alpha1.SCNodeClass{nc}})
+	e.drv.Existing = []resourcestest.Existing{
+		{Kind: resourcestest.Subnets, Region: region1, ID: "subnet-a", Tags: map[string]string{"use": "true"}},
+		{Kind: resourcestest.Subnets, Region: region2, ID: "subnet-b", Tags: map[string]string{"use": "true"}},
+	}
+	if rep := e.engine.Check(t.Context(), nc, "aws", []string{region1, region2}); !rep.Regions[region2].Ready {
+		t.Fatalf("not ready: %+v", rep.Regions)
+	}
+	e.drv.Fail["resolve/subnets"] = vendors.Errorf(vendors.Retryable, "throttled")
+	e.clock.Step(2 * time.Minute)
+	rep := e.engine.Check(t.Context(), nc, "aws", []string{region1, region2})
+	if len(rep.Errors) == 0 {
+		t.Fatalf("the failure is not reported: %+v", rep)
+	}
+	if _, ok := rep.Regions[region2]; ok {
+		t.Errorf("a failed check must leave the verdict of %s as it was: %+v", region2, rep.Regions)
+	}
+	if down(e.engine.UnavailableFor("c", "aws", "x", "", region2, "z", "spot")) {
+		t.Error("a failed check gated the region")
+	}
+}
