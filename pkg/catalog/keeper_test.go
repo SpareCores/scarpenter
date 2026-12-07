@@ -19,6 +19,7 @@ import (
 	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
 	"github.com/SpareCores/scarpenter/pkg/catalog"
 	"github.com/SpareCores/scarpenter/pkg/catalog/catalogtest"
+	"github.com/SpareCores/scarpenter/pkg/catalog/model"
 )
 
 func TestKeeperSourceFilters(t *testing.T) {
@@ -93,8 +94,9 @@ func TestRegionAllowListAcceptsAliasesAndIDs(t *testing.T) {
 func TestUnusableServersAreDropped(t *testing.T) {
 	c, _ := refreshed(t, catalog.Scope{"aws": {"us-east-1"}}, "aws")
 	its := all(t, c, catalog.Filter{})
-	// Inactive, retired and planned-for-retirement servers are not offered, and
-	// neither are architectures Kubernetes does not know.
+	// Architectures Kubernetes does not know are not offered, and no offering
+	// is free (TestInactiveAndRetiredServersAreNotOfferedEvenWithPrices covers
+	// the server statuses).
 	for _, it := range its {
 		if a := it.Requirements.Get(corev1.LabelArchStable); !a.Has("amd64") && !a.Has("arm64") {
 			t.Errorf("%s: arch %v", it.Name, a.Values())
@@ -112,8 +114,8 @@ func TestUnusableServersAreDropped(t *testing.T) {
 	}
 }
 
-// Retiring types stay in the catalog (overview 5.1). Keeper's snapshot has no
-// inactive or retired servers at all.
+// Retiring types stay in the catalog (overview 5.1). The snapshot may also hold
+// servers of any other status (inactive, retired); the loader drops them.
 func TestPlannedForRetirementServersAreKept(t *testing.T) {
 	rows := catalogtest.Rows[keeper.TableServer](t, "server/gcp")
 	data, err := catalogtest.Source(t).Load(t.Context(), catalog.Request{Scope: catalog.Scope{"gcp": {"europe-west3"}}})
@@ -135,12 +137,126 @@ func TestPlannedForRetirementServersAreKept(t *testing.T) {
 			}
 		case "active":
 		default:
-			t.Errorf("the snapshot has a %s server %s", r.Status, r.APIReference)
+			if have[r.APIReference] {
+				t.Errorf("%s (%s) was loaded", r.APIReference, r.Status)
+			}
 		}
 	}
 	if planned == 0 {
 		t.Fatal("the snapshot has no planned-for-retirement gcp server")
 	}
+}
+
+// Keeper's server tables hold inactive and retired servers too, and their
+// price rows stay active: the loader drops the servers, and prices of a server
+// that is not loaded (or not in the table at all) offer nothing.
+func TestInactiveAndRetiredServersAreNotOfferedEvenWithPrices(t *testing.T) {
+	scope := catalog.Scope{"gcp": {"europe-west3"}}
+	req := catalog.Request{Scope: scope}
+	rows := catalogtest.Rows[keeper.TableServer](t, "server/gcp")
+	prices := catalogtest.Rows[serverPriceRow](t, "server_price/gcp")
+
+	// Pick four servers with an on-demand and a spot price in the region.
+	base, err := catalogtest.Source(t).Load(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := map[string]map[string]bool{}
+	for _, p := range base.Prices {
+		if types[p.ServerID] == nil {
+			types[p.ServerID] = map[string]bool{}
+		}
+		types[p.ServerID][p.CapacityType] = true
+	}
+	var picked []*keeper.TableServer
+	for i := range rows {
+		if m := types[rows[i].ServerID]; m[model.CapacityOnDemand] && m[model.CapacitySpot] && len(picked) < 4 {
+			picked = append(picked, &rows[i])
+		}
+	}
+	if len(picked) < 4 {
+		t.Fatalf("only %d gcp servers have both prices", len(picked))
+	}
+	picked[0].Status, picked[1].Status, picked[2].Status, picked[3].Status =
+		"active", "planned-for-retirement", "inactive", "retired"
+	offered := map[string]bool{picked[0].APIReference: true, picked[1].APIReference: true}
+
+	// A price row of a server that is not in the table.
+	orphan := prices[0]
+	orphan.ServerID = "no-such-server"
+	prices = append(prices, orphan)
+
+	e := newKeeperEnv(t)
+	if err := e.H.AddHash(catalogtest.NewHash, map[string][]byte{
+		"server/gcp":       catalogtest.Columns(t, rows),
+		"server_price/gcp": catalogtest.Columns(t, prices),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.H.SetCurrent(catalogtest.NewHash); err != nil {
+		t.Fatal(err)
+	}
+	src := catalogtest.SourceAt(e.URL)
+
+	data, err := src.Load(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded := map[string]bool{}
+	for _, s := range data.Servers {
+		loaded[s.APIReference] = true
+	}
+	for _, s := range picked {
+		if loaded[s.APIReference] != offered[s.APIReference] {
+			t.Errorf("%s (%s): loaded = %v", s.APIReference, s.Status, loaded[s.APIReference])
+		}
+	}
+	for _, s := range data.Servers {
+		if s.ID == "no-such-server" {
+			t.Error("a server was made up for the orphan price")
+		}
+	}
+
+	cl := catalog.NewClass("c", scope)
+	cl.FlatcarVersion = catalogtest.FlatcarVersion
+	cl.Finalize()
+	c := catalog.New(catalog.Options{Source: src, Facts: catalogtest.Facts(t, "gcp")})
+	c.SetClasses([]catalog.Class{cl})
+	if err := c.Refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	its := all(t, c, catalog.Filter{})
+	for _, s := range picked {
+		it := byName(its, "gcp."+s.APIReference)
+		if offered[s.APIReference] != (it != nil) {
+			t.Errorf("%s (%s): offered = %v", s.APIReference, s.Status, it != nil)
+		}
+		if it != nil {
+			capacity := it.Requirements.Get("karpenter.sh/capacity-type")
+			if !capacity.Has("spot") || !capacity.Has("on-demand") {
+				t.Errorf("%s: capacity types = %v", s.APIReference, capacity.Values())
+			}
+		}
+	}
+	// Nothing else changed: the unmodified snapshot offers the same types plus
+	// the two dropped ones.
+	bc, _ := refreshed(t, scope, "gcp")
+	if want := len(all(t, bc, catalog.Filter{})) - 2; len(its) != want || byName(its, "gcp.no-such-server") != nil {
+		t.Errorf("%d types offered, want %d", len(its), want)
+	}
+}
+
+// serverPriceRow is the part of a server_price row the catalog reads.
+type serverPriceRow struct {
+	RegionID        string  `json:"region_id"`
+	ZoneID          string  `json:"zone_id"`
+	ServerID        string  `json:"server_id"`
+	OperatingSystem string  `json:"operating_system"`
+	Allocation      string  `json:"allocation"`
+	Unit            string  `json:"unit"`
+	Currency        string  `json:"currency"`
+	Status          string  `json:"status"`
+	Price           float64 `json:"price"`
 }
 
 // A server's compatible_storage_ids become the names of the vendor's storage
