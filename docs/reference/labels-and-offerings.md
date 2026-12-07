@@ -561,6 +561,7 @@ Labels are stamped on the NodeClaim and copied to the Node by core.
 | `accelerator-*` | the type has no accelerator |
 | `nvidia-driver-*` | the type is not an NVIDIA GPU type the catalog keeps |
 | `local-storage-count` | the type has a disk of unknown count; no disk is `0` |
+| `hypervisor` | Keeper has no hypervisor for the type, or one SCarpenter does not know |
 | metric labels | the type has no score |
 | `selection` | the type is in no profile |
 | location labels | Keeper has no value |
@@ -595,6 +596,7 @@ Type-level. Integers are rounded to the nearest; use `Gt` and `Lt` for ranges
 | `memory-mib` | `memory_amount` | MiB |
 | `memory-per-vcpu-mib` | `memory_amount` / `vcpus` | |
 | `cpu-manufacturer`, `cpu-family`, `cpu-allocation` | `cpu_manufacturer`, `cpu_family`, `cpu_allocation` | sanitised: `-` for other characters |
+| `hypervisor` | `hypervisor` | `Bare metal`, `Nitro`, `Xen`, `KVM`, `Hyper-V` become `bare-metal`, `nitro`, `xen`, `kvm`, `hyper-v` (case, spaces, `_` and `-` do not matter); anything else is unknown |
 | `cpu-clock-mhz` | `cpu_speed` (GHz) | x 1000 |
 | `cpu-l2-per-core-kib` | `cpu_l2_cache` | KiB per core |
 | `cpu-l3-mib` | `cpu_l3_cache_total` (else `cpu_l3_cache`) | KiB / 1024 |

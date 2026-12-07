@@ -191,3 +191,34 @@ func TestEditingAClassPrunesItsOldBuild(t *testing.T) {
 		t.Errorf("the heap grew by %d MiB over three edits", grown>>20)
 	}
 }
+
+// A server carries Keeper's hypervisor as a label value (unknown when null or not
+// recognised), and Keeper's own family next to the series that Family prefers.
+func TestServerFromTableReadsTheHypervisor(t *testing.T) {
+	str := func(s string) *string { return &s }
+	for _, c := range []struct {
+		name string
+		hv   *string
+		want string
+	}{
+		{"bare metal", str("Bare metal"), v1alpha1.HypervisorBareMetal},
+		{"enum spelling", str("BARE_METAL"), v1alpha1.HypervisorBareMetal},
+		{"nitro", str("Nitro"), v1alpha1.HypervisorNitro},
+		{"kvm", str("KVM"), v1alpha1.HypervisorKVM},
+		{"hyper-v", str("Hyper-V"), v1alpha1.HypervisorHyperV},
+		{"null", nil, ""},
+		{"empty", str(""), ""},
+		{"unrecognised", str("QEMU"), ""},
+	} {
+		srv, ok := catalog.ServerFromTable(&keeper.TableServer{
+			VendorID: "vultr", ServerID: "vcg-a16-6c-60g-16vram", CPUArchitecture: "x86_64", Hypervisor: c.hv,
+			Family: str("Dedicated Metal GPU"), Series: str("a16"),
+		})
+		if !ok || srv.Hypervisor != c.want {
+			t.Errorf("%s: hypervisor %q (%v), want %q", c.name, srv.Hypervisor, ok, c.want)
+		}
+		if srv.Family != "a16" || srv.KeeperFamily != "Dedicated Metal GPU" {
+			t.Errorf("%s: family %q, Keeper family %q", c.name, srv.Family, srv.KeeperFamily)
+		}
+	}
+}

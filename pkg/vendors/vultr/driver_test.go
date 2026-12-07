@@ -24,6 +24,7 @@ import (
 	vultrapi "github.com/SpareCores/scarpenter/pkg/apis/v1alpha1/vultr"
 	"github.com/SpareCores/scarpenter/pkg/catalog"
 	"github.com/SpareCores/scarpenter/pkg/catalog/model"
+	"github.com/SpareCores/scarpenter/pkg/nvidia"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 	"github.com/SpareCores/scarpenter/pkg/vendors/facts"
 	"github.com/SpareCores/scarpenter/pkg/vendors/vultr"
@@ -103,16 +104,16 @@ func TestLaunchableTypesAreTheZonesOfTheRegion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// vx1-g-2c-8g is diskless, vcg is Cloud GPU and vbm is bare metal with a
-	// registration window that is too short: none is launched, though the account
-	// has them all in stock.
+	// vx1-g-2c-8g is diskless and vbm is bare metal with a registration window
+	// that is too short: neither is launched, though the account has them in stock.
+	// The GPU plan is listed: the catalog judges it by Keeper's family.
 	for typ, id := range map[string]string{"all": "vx1-g-2c-8g", "vbm": "vbm-4c-32gb"} {
 		av, err := e.acct.RegionAvailability(context.Background(), "ewr", typ)
 		if err != nil || !slices.Contains(av.AvailablePlans, id) {
 			t.Fatalf("the fixture has no %s in stock: %v %v", id, av, err)
 		}
 	}
-	want := []string{testType, "vc2-2c-4gb", "vhf-1c-1gb"}
+	want := []string{testType, "vc2-2c-4gb", "vcg-a16-6c-64g-16vram", "vhf-1c-1gb"}
 	if len(got) != len(want) || len(got[testType]) != 1 || got[testType][0] != "ewr" {
 		t.Fatalf("got %v, want the plans %v", got, want)
 	}
@@ -488,19 +489,24 @@ const (
 	l40sPlan = "vcg-l40s-16c-180g-48vram"
 )
 
-// gpuEnv adds a dedicated GPU plan (type vdm, in stock) and an L40S plan (type
-// vcg, in stock) to the account.
+// gpuEnv adds a dedicated GPU plan and an L40S plan, both in stock, to the
+// account.
 func gpuEnv(t testing.TB) *drvEnv {
 	t.Helper()
 	e := newDrvEnv(t)
-	e.acct.AddPlanOfType(gpuPlan, "vdm", 6, 61440, 350)
-	e.acct.AddPlanOfType(l40sPlan, "vcg", 16, 184320, 350)
+	e.acct.AddPlan(gpuPlan, 6, 61440, 350)
+	e.acct.AddPlan(l40sPlan, 16, 184320, 350)
 	e.acct.SetAvailable("ewr", testType, gpuPlan, l40sPlan, "vbm-4c-32gb")
 	return e
 }
 
+// gpuType is a catalog type of Keeper's "Dedicated Metal GPU" family (Keeper's
+// vdm plans, KVM), with or without accelerator data.
 func gpuType(plan string, gpu bool) vendors.CatalogType {
-	return vendors.CatalogType{Vendor: "vultr", APIReference: plan, Arch: "amd64", GPU: gpu}
+	return vendors.CatalogType{
+		Vendor: "vultr", APIReference: plan, Arch: "amd64", GPU: gpu,
+		KeeperFamily: "Dedicated Metal GPU", Hypervisor: v1alpha1.HypervisorKVM,
+	}
 }
 
 func TestDedicatedGPUPlanIsLaunchableWithAcceleratorData(t *testing.T) {
@@ -509,12 +515,16 @@ func TestDedicatedGPUPlanIsLaunchableWithAcceleratorData(t *testing.T) {
 	if ok, why := e.d.LaunchableType(gpuType(gpuPlan, true)); !ok {
 		t.Fatalf("not launchable: %s", why)
 	}
-	got, err := e.d.LaunchableTypes(ctx, "ewr")
-	if err != nil || got[gpuPlan] == nil {
-		t.Fatalf("the vdm plan is not offered: %v %v", got, err)
+	// The L40S plan is Keeper's Cloud GPU, whatever its accelerator data.
+	l40s := gpuType(l40sPlan, true)
+	l40s.KeeperFamily = "Cloud GPU"
+	if ok, why := e.d.LaunchableType(l40s); ok || !strings.Contains(why, "Cloud GPU") {
+		t.Fatalf("an L40S plan: %v %q", ok, why)
 	}
-	if got[l40sPlan] != nil || got["vbm-4c-32gb"] != nil {
-		t.Fatalf("the L40S or the bare metal plan is offered: %v", got)
+	// The live listing reads no plan type: the stock lists both, the catalog decides.
+	got, err := e.d.LaunchableTypes(ctx, "ewr")
+	if err != nil || got[gpuPlan] == nil || got["vbm-4c-32gb"] != nil {
+		t.Fatalf("the GPU plan is not offered: %v %v", got, err)
 	}
 	req := vendors.CreateRequest{
 		Region: "ewr", InstanceType: gpuPlan, Image: vendors.Image{Ref: e.snap}, UserData: []byte("{}"),
@@ -524,9 +534,9 @@ func TestDedicatedGPUPlanIsLaunchableWithAcceleratorData(t *testing.T) {
 	if _, err := e.d.CreateInstance(ctx, req); err != nil {
 		t.Fatal(err)
 	}
-	req.InstanceType, req.IdempotencyKey = l40sPlan, "u2"
-	if _, err := e.d.CreateInstance(ctx, req); !vendors.IsClass(err, vendors.Unsupported) {
-		t.Fatalf("an L40S create: %v", err)
+	if n := e.acct.Calls("ListPlans"); n != 1 {
+		// Only the listing read the plan list (disk sizes); the create read no plan type.
+		t.Errorf("%d ListPlans calls, want 1", n)
 	}
 }
 
@@ -546,6 +556,45 @@ func TestGPUPlanWithoutAcceleratorDataIsRefused(t *testing.T) {
 	}
 }
 
+// Keeper's vdm plans with accelerator data are launchable and the NVIDIA path
+// picks a driver for A16 and A100; the 8-GPU B200 box is refused by the NVIDIA
+// table (NVLink 5 needs the NVLink subnet manager, which Flatcar lacks), not by
+// the driver.
+func TestVultrDedicatedGPUPlansByKeeperData(t *testing.T) {
+	e := newDrvEnv(t)
+	f := facts.New(facts.Options{Registry: vendors.NewRegistryFrom(e.d)})
+	for _, c := range []struct {
+		plan, model string
+		count       float64
+		nvidia      bool
+	}{
+		{"vcg-a16-6c-60g-16vram", "A16", 1, true},
+		{"vcg-a16-96c-960g-256vram", "A16", 16, true},
+		{"vcg-a100-12c-120g-80vram", "A100", 1, true},
+		{"vcg-a100-96c-960g-640vram", "A100", 8, true},
+		{"vcg-b200-248c-2826g-1536vram", "B200", 8, false},
+	} {
+		srv := &model.Server{
+			Vendor: vultr.Vendor, APIReference: c.plan, Arch: model.ArchAMD64, KeeperFamily: "Dedicated Metal GPU",
+			Hypervisor: v1alpha1.HypervisorKVM, AcceleratorType: model.AcceleratorGPU, AcceleratorCount: c.count,
+			AcceleratorManufacturer: "NVIDIA", AcceleratorModel: c.model,
+		}
+		if ok, why := f.TypeLaunchable(vultr.Vendor, srv); !ok {
+			t.Errorf("%s is not launchable: %s", c.plan, why)
+		}
+		selected := false
+		for _, r := range nvidia.Releases() {
+			g := nvidia.GPU{Manufacturer: "NVIDIA", Model: c.model, Count: c.count, AMD64: true}
+			if _, reason := nvidia.Select(g, r.Version); reason == nvidia.Supported {
+				selected = true
+			}
+		}
+		if selected != c.nvidia {
+			t.Errorf("%s: selected by the NVIDIA table on some release = %v, want %v", c.plan, selected, c.nvidia)
+		}
+	}
+}
+
 // ---- the committed Keeper snapshot ----
 
 // Every family of the vendor's rows in the committed snapshot is classified on
@@ -554,7 +603,7 @@ func TestGPUPlanWithoutAcceleratorDataIsRefused(t *testing.T) {
 func TestEveryFamilyOfTheSnapshotIsClassified(t *testing.T) {
 	launchable := 0
 	for _, r := range vultrServers(t) {
-		ok, why := vultr.ClassifyPlan(r.APIReference, int(r.StorageSize), "")
+		ok, why := vultr.ClassifyPlan(r.APIReference, int(r.StorageSize))
 		if strings.Contains(why, "unclassified") {
 			t.Errorf("%s: %s", r.APIReference, why)
 		}
@@ -643,7 +692,7 @@ func TestGPUPlanNeedsTheCatalogsGPURule(t *testing.T) {
 	} {
 		srv := &model.Server{
 			Vendor: vultr.Vendor, APIReference: gpuPlan, AcceleratorType: c.typ, AcceleratorCount: c.count,
-			AcceleratorModel: "A16",
+			AcceleratorModel: "A16", KeeperFamily: "Dedicated Metal GPU",
 		}
 		if ok, why := f.TypeLaunchable(vultr.Vendor, srv); ok != c.launchable || (!ok && why == "") {
 			t.Errorf("%s: %v %q", c.name, ok, why)

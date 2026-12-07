@@ -936,6 +936,7 @@ func serverFromTable(s *keeper.TableServer) (model.Server, bool) {
 	}
 	srv := model.Server{
 		Vendor: s.VendorID, ID: s.ServerID, APIReference: s.APIReference, Family: familyOf(s),
+		KeeperFamily: deref(s.Family), Hypervisor: model.NormalizeHypervisor(deref(s.Hypervisor)),
 		VCPUs: s.VCPUs, CPUCores: s.CPUCores, CPUAllocation: s.CPUAllocation, Arch: arch,
 		CPUManufacturer: deref(s.CPUManufacturer), CPUFamily: deref(s.CPUFamily),
 		CPUSpeedGHz: s.CPUSpeed, CPUFlags: s.CPUFlags,

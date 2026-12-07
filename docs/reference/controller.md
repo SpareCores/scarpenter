@@ -125,8 +125,8 @@ is how long a NodeClaim may take to register as a Node before core's liveness
 check deletes it. Default `15m` (the chart passes the flag only when the value
 is set); it must be greater than zero. Raise it for instances that need longer
 to boot and join: Vultr bare metal measured about 15m10s to register and
-15m41s to be Ready, so use `25m` or more: the Vultr driver offers bare-metal (`vbm`) plans only from `25m` up (the controller
-passes the value to the drivers), and a bootstrap token lives at least the timeout plus 5 minutes whatever
+15m41s to be Ready, so use `25m` or more: the AWS (`*.metal`), OCI (`BM.*`) and Vultr (`vbm`) drivers offer bare metal types only from `25m` up (bare metal is
+what Keeper's `hypervisor` says; the controller passes the value to the drivers), and a bootstrap token lives at least the timeout plus 5 minutes whatever
 `--bootstrap-token-ttl` says. The option exists only in SCarpenter's
 patched core: SCarpenter builds against the
 [SpareCores/karpenter](https://github.com/SpareCores/karpenter) fork, which adds

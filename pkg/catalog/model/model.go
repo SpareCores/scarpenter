@@ -10,7 +10,12 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // wire types.
 package model
 
-import "time"
+import (
+	"strings"
+	"time"
+
+	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
+)
 
 // Capacity types of an offering (Karpenter's karpenter.sh/capacity-type).
 const (
@@ -36,11 +41,19 @@ type Server struct {
 	ID string
 	// APIReference is the vendor's name of the instance type.
 	APIReference string
-	Family       string
+	// Family is Keeper's series, else its family (see catalog.familyOf).
+	Family string
+	// KeeperFamily is Keeper's own family column, the broad class ("General
+	// Purpose", "Dedicated Metal GPU"), which Family hides where a series exists.
+	KeeperFamily string
 
 	VCPUs         int
 	CPUCores      *int
 	CPUAllocation string
+	// Hypervisor is Keeper's hypervisor as one of the v1alpha1.Hypervisor*
+	// values; empty when Keeper has none or an unrecognised one (see
+	// NormalizeHypervisor).
+	Hypervisor string
 	// Arch is amd64 or arm64.
 	Arch            string
 	CPUManufacturer string
@@ -91,13 +104,36 @@ type Key struct {
 	ID     string
 }
 
-// Key returns the server's key.
 // HasGPU says whether the server has GPUs: the condition the catalog's NVIDIA
 // driver selection starts from, and that a driver's guard shares.
 func (s *Server) HasGPU() bool {
 	return s.AcceleratorType == AcceleratorGPU && s.AcceleratorCount > 0
 }
 
+// IsBareMetal says whether Keeper's hypervisor is bare metal.
+func (s *Server) IsBareMetal() bool { return s.Hypervisor == v1alpha1.HypervisorBareMetal }
+
+// NormalizeHypervisor turns Keeper's hypervisor ("Bare metal", "Nitro", "KVM",
+// "Hyper-V", or the enum spelling BARE_METAL, HYPER_V) into the value of the
+// hypervisor label. Case, spaces, underscores and hyphens do not matter. Empty
+// is unknown, and so is a name this version does not know.
+func NormalizeHypervisor(s string) string {
+	switch strings.NewReplacer(" ", "", "_", "", "-", "").Replace(strings.ToLower(s)) {
+	case "baremetal":
+		return v1alpha1.HypervisorBareMetal
+	case "nitro":
+		return v1alpha1.HypervisorNitro
+	case "xen":
+		return v1alpha1.HypervisorXen
+	case "kvm":
+		return v1alpha1.HypervisorKVM
+	case "hyperv":
+		return v1alpha1.HypervisorHyperV
+	}
+	return ""
+}
+
+// Key returns the server's key.
 func (s *Server) Key() Key { return Key{Vendor: s.Vendor, ID: s.ID} }
 
 // Region is a vendor region with the location facts of Keeper's region table.

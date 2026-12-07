@@ -109,6 +109,8 @@ type envOptions struct {
 	regions []fake.RegionSpec
 	prices  aws.PriceSource
 	timeout time.Duration
+	// registrationTimeout is the controller's registration timeout (0: the default).
+	registrationTimeout time.Duration
 	// copies gives the driver the image copy manager, like --aws-copy-images.
 	copies bool
 }
@@ -169,7 +171,7 @@ func newEnvOver(t testing.TB, acct *fake.Account, clk *clocktesting.FakeClock, o
 	if o.timeout > 0 {
 		aws.WithCallTimeouts(o.timeout, o.timeout)(d)
 	}
-	cfg := vendors.Config{ClusterName: cluster, Clock: clk, Log: logr.Discard()}
+	cfg := vendors.Config{ClusterName: cluster, Clock: clk, Log: logr.Discard(), RegistrationTimeout: o.registrationTimeout}
 	var mgr *imagecopy.Manager
 	if o.copies {
 		mgr = imagecopy.New(imagecopy.Options{

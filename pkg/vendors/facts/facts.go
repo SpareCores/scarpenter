@@ -643,6 +643,7 @@ func catalogType(vendor string, srv *model.Server) vendors.CatalogType {
 		LocalStorageGB: srv.LocalStorageGB, LocalStorageCount: srv.LocalStorageCount,
 		CompatibleStorage: srv.CompatibleStorage,
 		GPU:               srv.HasGPU(),
+		Hypervisor:        srv.Hypervisor, KeeperFamily: srv.KeeperFamily,
 	}
 }
 

@@ -15,12 +15,32 @@ import (
 	"github.com/oracle/oci-go-sdk/v65/core"
 	clocktesting "k8s.io/utils/clock/testing"
 
+	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 	driver "github.com/SpareCores/scarpenter/pkg/vendors/oci"
 	"github.com/SpareCores/scarpenter/pkg/vendors/oci/fake"
 )
 
 const bmType = "BM.Standard.E2.64"
+
+// bareMetal is the catalog type of a shape that Keeper says is bare metal; the
+// driver decides by that, not by the name.
+func bareMetal(shape string) vendors.CatalogType {
+	return vendors.CatalogType{Vendor: driver.Name, APIReference: shape, Hypervisor: v1alpha1.HypervisorBareMetal}
+}
+
+func launchableType(d *driver.Driver, it vendors.CatalogType) (why string, refused bool) {
+	ok, why := d.LaunchableType(it)
+	return why, !ok
+}
+
+// bareMetalRequest is request for a bare metal shape, as the cloud provider
+// builds it from the labels of the catalog.
+func bareMetalRequest(shape string) vendors.CreateRequest {
+	req := request(shape)
+	req.Type = bareMetal(shape)
+	return req
+}
 
 // bareMetalEnv is a driver whose controller has the given registration timeout
 // and whose region has a fixed bare metal shape.
@@ -44,11 +64,11 @@ func bareMetalEnv(t *testing.T, timeout time.Duration) *env {
 // A bare metal shape launches on demand, as a fixed shape without a shape
 // configuration, once the registration timeout covers its boot.
 func TestBareMetalLaunchesOnDemand(t *testing.T) {
-	e := bareMetalEnv(t, driver.MinBareMetalRegistrationTimeout)
-	if why, refused := launchable(e.d, bmType); refused {
+	e := bareMetalEnv(t, vendors.MinBareMetalRegistrationTimeout)
+	if why, refused := launchableType(e.d, bareMetal(bmType)); refused {
 		t.Fatalf("LaunchableType(%s) = %q; want offered", bmType, why)
 	}
-	inst := e.create(t, request(bmType))
+	inst := e.create(t, bareMetalRequest(bmType))
 	l := e.c.Launches()[0]
 	if *l.Shape != bmType || l.ShapeConfig != nil || l.PreemptibleInstanceConfig != nil {
 		t.Errorf("shape %q, shape config %+v, preemptible %+v", *l.Shape, l.ShapeConfig, l.PreemptibleInstanceConfig)
@@ -61,8 +81,8 @@ func TestBareMetalLaunchesOnDemand(t *testing.T) {
 // Bare metal has no preemptible capacity: a spot request is refused before any
 // launch call.
 func TestBareMetalIsNeverSpot(t *testing.T) {
-	e := bareMetalEnv(t, driver.MinBareMetalRegistrationTimeout)
-	req := request(bmType)
+	e := bareMetalEnv(t, vendors.MinBareMetalRegistrationTimeout)
+	req := bareMetalRequest(bmType)
 	req.CapacityType = vendors.CapacitySpot
 	_, err := e.d.CreateInstance(t.Context(), req)
 	if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != driver.CodeBareMetalNoSpot {
@@ -78,13 +98,13 @@ func TestBareMetalIsNeverSpot(t *testing.T) {
 func TestBareMetalNeedsARegistrationWindow(t *testing.T) {
 	for _, timeout := range []time.Duration{0, 15 * time.Minute} {
 		e := bareMetalEnv(t, timeout)
-		if _, refused := launchable(e.d, bmType); !refused {
+		if _, refused := launchableType(e.d, bareMetal(bmType)); !refused {
 			t.Errorf("timeout %s: %s is offered", timeout, bmType)
 		}
 		if why, refused := launchable(e.d, testType); refused {
 			t.Errorf("timeout %s: %s refused: %s", timeout, testType, why)
 		}
-		_, err := e.d.CreateInstance(t.Context(), request(bmType))
+		_, err := e.d.CreateInstance(t.Context(), bareMetalRequest(bmType))
 		if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != driver.CodeBareMetalWindow {
 			t.Errorf("timeout %s: CreateInstance = %v; want Unsupported %s", timeout, err, driver.CodeBareMetalWindow)
 		}
@@ -98,9 +118,9 @@ func TestBareMetalNeedsARegistrationWindow(t *testing.T) {
 // arm64 VM shape keeps the arm64 ones.
 func TestBareMetalArm64Launch(t *testing.T) {
 	const shape = "BM.Standard.A1.160"
-	e := bareMetalEnv(t, driver.MinBareMetalRegistrationTimeout)
+	e := bareMetalEnv(t, vendors.MinBareMetalRegistrationTimeout)
 	e.c.AddShape(fake.SeedRegion, fake.FixedShape(shape, 160, 1024, "bm-standard-a1-160-count"))
-	req := request(shape)
+	req := bareMetalRequest(shape)
 	req.Arch = "arm64"
 	e.create(t, req)
 	l := e.c.Launches()[0]
@@ -114,5 +134,22 @@ func TestBareMetalArm64Launch(t *testing.T) {
 	e.create(t, vm)
 	if lo := e.c.Launches()[1].LaunchOptions; lo == nil || lo.Firmware != core.LaunchOptionsFirmwareUefi64 {
 		t.Errorf("arm64 VM launch options %+v, want UEFI_64", lo)
+	}
+}
+
+// Keeper's hypervisor decides, not the shape name: a BM-named shape that Keeper
+// does not call bare metal is not held to the window, and one Keeper calls bare
+// metal is, whatever it is named.
+func TestBareMetalIsKeepersDecision(t *testing.T) {
+	e := bareMetalEnv(t, 0)
+	notBM := vendors.CatalogType{Vendor: driver.Name, APIReference: bmType, Hypervisor: v1alpha1.HypervisorKVM}
+	if why, refused := launchableType(e.d, notBM); refused {
+		t.Errorf("%s with hypervisor kvm refused: %s", bmType, why)
+	}
+	if why, refused := launchableType(e.d, vendors.CatalogType{Vendor: driver.Name, APIReference: bmType}); refused {
+		t.Errorf("%s with no hypervisor refused: %s", bmType, why)
+	}
+	if _, refused := launchableType(e.d, bareMetal(testType)); !refused {
+		t.Errorf("%s with hypervisor bare-metal is offered", testType)
 	}
 }

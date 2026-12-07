@@ -180,6 +180,10 @@ func TestCatalogTypesLaunch(t *testing.T) {
 	e := newEnv(t)
 	for i, r := range catalogRows(t) {
 		req := request(r.ID)
+		if strings.HasPrefix(r.ID, "BM.") {
+			// The committed rows carry no hypervisor: stand in for Keeper's value.
+			req.Type = bareMetal(r.ID)
+		}
 		req.IdempotencyKey = fmt.Sprintf("uid-%d", i)
 		req.Tags[vendors.TagNodeClaim] = fmt.Sprintf("claim-%d", i)
 		req.Node.Name = req.Tags[vendors.TagNodeClaim]

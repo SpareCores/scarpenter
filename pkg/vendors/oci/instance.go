@@ -189,10 +189,10 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	if err := checkShapeArch(t.Shape, req.Arch); err != nil {
 		return nil, vendors.AsPreLaunch(err)
 	}
-	if err := d.checkBareMetalWindow(t.Shape); err != nil {
+	if err := d.checkBareMetalWindow(req.Type); err != nil {
 		return nil, vendors.AsPreLaunch(err)
 	}
-	if req.CapacityType == vendors.CapacitySpot && isBareMetal(t.Shape) {
+	if req.CapacityType == vendors.CapacitySpot && req.Type.IsBareMetal() {
 		return nil, vendors.AsPreLaunch(vendors.NewError(vendors.Unsupported, CodeBareMetalNoSpot,
 			fmt.Errorf("%s is a bare metal shape; bare metal has no preemptible capacity", t.Shape)).AsScoped(noSpot(t)))
 	}
@@ -359,8 +359,9 @@ func (d *Driver) launchSpec(ctx context.Context, req vendors.CreateRequest, t In
 	}
 	return LaunchSpec{
 		CompartmentID: d.compartment, AvailabilityDomain: ad.Full, Type: t, DisplayName: name,
-		Spot: req.CapacityType == vendors.CapacitySpot, Arm64: req.Arch == "arm64", ImageID: req.Image.Ref,
-		Root: st.Storage.Root, SubnetID: lr.subnet, NSGIDs: lr.nsgs,
+		Spot: req.CapacityType == vendors.CapacitySpot, Arm64: req.Arch == "arm64", BareMetal: req.Type.IsBareMetal(),
+		ImageID: req.Image.Ref,
+		Root:    st.Storage.Root, SubnetID: lr.subnet, NSGIDs: lr.nsgs,
 		PublicIPv4: boolOr(req.Settings.Networking.PublicIPv4, true),
 		PublicIPv6: boolOr(req.Settings.Networking.PublicIPv6, false),
 		Tags:       tags, UserData: req.UserData, ExtraMetadata: st.Metadata, IdempotencyKey: req.IdempotencyKey,

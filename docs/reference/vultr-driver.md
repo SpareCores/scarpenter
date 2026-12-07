@@ -82,11 +82,11 @@ dedicated GPU plans, and bare metal (`vbm`) when the registration window is long
 The free plan `vc2-1c-0.5gb-free` is not launched; the plan ID decides this (`ClassifyPlanID`), so the type is not
 offered (`NotLaunchable`) and a launch is refused from the first catalog build, before any stock data. A diskless `vx1` plan is reported as `StorageIncompatible`.
 
-**GPU plans.** The plan ID prefix says nothing about a GPU plan's type: the full-GPU plans (`vcg-a16-*`, `vcg-a100-*`,
-...) are of `type` `vdm` ("Dedicated Metal GPU") in `GET /v2/plans`, and only the L40S plans are of type `vcg`. The
-driver launches the plans of type `vdm` through `/v2/instances`, as any other plan; the type comes from the plan list
-the driver already reads for the disk sizes (`ClassifyPlanType`). The offered plans of a region leave out the other
-`vcg`-prefixed plans (the L40S plans are untested), and a create of one is `Unsupported`. The NVIDIA driver is
+**GPU plans.** The plan ID prefix says nothing about a GPU plan's kind: the full-GPU plans (`vcg-a16-*`, `vcg-a100-*`,
+...) are Keeper's `family` "Dedicated Metal GPU" (type `vdm` in Vultr's plan list, hypervisor `KVM`), while the
+fractional and L40S plans are "Cloud GPU". The driver launches the dedicated GPU plans through `/v2/instances`, as any
+other plan; the family is Keeper's, read by the catalog (no call to Vultr's plan list). The other `vcg`-prefixed plans
+are `NotLaunchable` (untested). The NVIDIA driver is
 selected from Keeper's accelerator data, which needs the accelerator type (`GPU`), count and model. A GPU plan
 whose Keeper type is not a GPU type with a count above zero (`CatalogType.GPU`, the rule the catalog's driver
 selection uses) is `NotLaunchable` ("Keeper has no accelerator data for this GPU plan"): it would otherwise start as
@@ -187,7 +187,7 @@ instances. It differs in these points:
 - **State.** `pending` is `pending`; `active` with `running` is `running` (a server has no `server_status`); `suspended` or
   `stopped` is `terminating`.
 - **Registration window.** A server takes about 13 minutes from the create to `active` and about 2 more to register its Node,
-  longer than Karpenter's default registration timeout of 15 minutes. Bare-metal plans are therefore refused (`NotLaunchable`
+  longer than Karpenter's default registration timeout of 15 minutes. Bare-metal plans (the `vbm` plan ID prefix, which also routes the call to `/v2/bare-metals`) are therefore refused (`NotLaunchable`
   for the type, `Unsupported` for a create or `Prepare`) unless the registration timeout the driver is given
   (`vendors.Config.RegistrationTimeout`, which the operator sets from Karpenter's `--registration-timeout`, chart value
   `karpenter.registrationTimeout`) is at least 25 minutes. While it is shorter the

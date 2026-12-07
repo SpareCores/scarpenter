@@ -29,6 +29,10 @@ const (
 	LabelCPUFamily       = Group + "/cpu-family"
 	LabelCPUAllocation   = Group + "/cpu-allocation"
 
+	// LabelHypervisor is what Keeper says runs the type: one of the Hypervisor
+	// values. DoesNotExist where Keeper has no (or an unknown) hypervisor.
+	LabelHypervisor = Group + "/hypervisor"
+
 	// LabelAcceleratorCount and the following describe accelerators;
 	// DoesNotExist on types without.
 	LabelAcceleratorCount        = Group + "/accelerator-count"
@@ -192,6 +196,15 @@ var DefaultCPUFlagLabels = []string{"avx2", "avx512f", "amx_tile", "sha_ni"}
 // CPUFlagLabel is the label of a CPU flag.
 func CPUFlagLabel(flag string) string { return LabelCPUFlagPrefix + flag }
 
+// Values of LabelHypervisor, Keeper's hypervisor in the form of a label value.
+const (
+	HypervisorBareMetal = "bare-metal"
+	HypervisorNitro     = "nitro"
+	HypervisorXen       = "xen"
+	HypervisorKVM       = "kvm"
+	HypervisorHyperV    = "hyper-v"
+)
+
 // WellKnownLabels are the statically known labels registered with core in
 // init(). The per-NodeClass keys (metric-<m>, cpu-flag-<f>) are not in this
 // list, but core rejects unregistered keys of a restricted domain in NodePool
@@ -204,7 +217,7 @@ func CPUFlagLabel(flag string) string { return LabelCPUFlagPrefix + flag }
 // controllers are constructed, and the set is not synchronised.
 var WellKnownLabels = []string{
 	LabelVendor, LabelAPIReference, LabelFamily, LabelZoneID,
-	LabelCPUManufacturer, LabelCPUFamily, LabelCPUAllocation,
+	LabelCPUManufacturer, LabelCPUFamily, LabelCPUAllocation, LabelHypervisor,
 	LabelAcceleratorCount, LabelAcceleratorMemoryMiB, LabelAcceleratorManufacturer,
 	LabelAcceleratorModel, LabelAcceleratorType,
 	LabelNVIDIADriverBranch, LabelNVIDIADriverVersion, LabelNVIDIADriverFlavor,

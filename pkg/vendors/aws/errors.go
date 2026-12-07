@@ -35,6 +35,9 @@ const (
 	// codeIdempotentMismatch is EC2's answer to a ClientToken reused with other
 	// parameters.
 	codeIdempotentMismatch = "IdempotentParameterMismatch"
+	// codeBareMetalWindow is the refusal of a bare metal type while the
+	// registration timeout is too short for it.
+	codeBareMetalWindow = "BareMetalRegistrationTimeout"
 	// codeIPv6NotSupported is the driver's refusal of an IPv6 address on a type
 	// without IPv6, found before the call.
 	codeIPv6NotSupported = "IPv6NotSupported"

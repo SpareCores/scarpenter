@@ -329,6 +329,22 @@ type Config struct {
 // DefaultRegistrationTimeout is Karpenter's registration timeout when none is set.
 const DefaultRegistrationTimeout = 15 * time.Minute
 
+// MinBareMetalRegistrationTimeout is the registration window a bare metal type
+// needs: the firmware POST and the boot take about 15 minutes to a Ready node
+// (measured on OCI and Vultr; AWS metal is the same class), and Karpenter's registration timeout (core's
+// --registration-timeout, default 15m) is one value for all NodeClaims, so bare
+// metal types are launched only while it is at least this long.
+const MinBareMetalRegistrationTimeout = 25 * time.Minute
+
+// BareMetalWindowOK says whether the registration timeout (0 is the default)
+// covers the boot of a bare metal type.
+func BareMetalWindowOK(timeout time.Duration) bool {
+	if timeout == 0 {
+		timeout = DefaultRegistrationTimeout
+	}
+	return timeout >= MinBareMetalRegistrationTimeout
+}
+
 // StoragePrice is one row of Keeper's storage_price file of a vendor: the USD
 // price of a GB of a storage type in a region per Unit (the catalog passes
 // active, USD rows with a price above zero).
@@ -491,7 +507,17 @@ type CatalogType struct {
 	// that selects the NVIDIA driver: accelerator type GPU and a count above
 	// zero. False: none, or unknown. Set by the catalog, not at launch.
 	GPU bool
+	// Hypervisor is Keeper's hypervisor, one of the v1alpha1.Hypervisor* values;
+	// empty: unknown.
+	Hypervisor string
+	// KeeperFamily is Keeper's family column ("Dedicated Metal GPU"), which Family
+	// replaces with the series where there is one. Set by the catalog only; empty
+	// at launch, where the type is read from labels.
+	KeeperFamily string
 }
+
+// IsBareMetal says whether Keeper's hypervisor for the type is bare metal.
+func (t CatalogType) IsBareMetal() bool { return t.Hypervisor == v1alpha1.HypervisorBareMetal }
 
 // Profiles are the profiles a NodeClass defines for the vendor: kind
 // (storage, network, placement) to profile name to the profile's block for

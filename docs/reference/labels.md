@@ -23,6 +23,7 @@ Prefix `scarpenter.sparecores.com/` omitted in the first column.
 | `family` | `m7i` | enum; Keeper's `series` (the hardware line: `m7i`, `n2`, Hetzner `cx`, `cpx`, `ccx`, `cax`), or its `family` where a vendor has no series (UpCloud, Vultr bare metal). Keeper's own `family` is a broad class ("General Purpose") for most vendors since sc-crawler 0.10.4; there is no label for it |
 | `zone-id` | `use1-az1` | enum |
 | `cpu-manufacturer`, `cpu-family`, `cpu-allocation` | `AMD`, `EPYC`, `Dedicated` | enum |
+| `hypervisor` | `nitro` | enum: `bare-metal`, `nitro`, `xen`, `kvm`, `hyper-v`; Keeper's `hypervisor` |
 | `accelerator-count`, `accelerator-memory-mib` | `1`, `24576` | integer |
 | `accelerator-manufacturer`, `accelerator-model`, `accelerator-type` | `NVIDIA`, `L4`, `GPU` | enum |
 | `nvidia-driver-branch`, `nvidia-driver-version`, `nvidia-driver-flavor` | `570`, `570.211.01`, `open` | enum, on NVIDIA GPU types; the driver the node boots with ([GPU types](labels-and-offerings.md#gpu-types)) |
