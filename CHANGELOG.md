@@ -4,6 +4,11 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- New label `scarpenter.sparecores.com/hypervisor` (`bare-metal`, `nitro`, `xen`, `kvm`, `hyper-v`), Keeper's hypervisor of the type, so NodePools can select on it. The requirement is not defined (`DoesNotExist`) on types for which Keeper has no (or an unknown) hypervisor.
+- AWS: bare metal types (`*.metal`, by Keeper's hypervisor) are launched only while Karpenter's `--registration-timeout` is at least 25 minutes, like OCI and Vultr bare metal; while it is shorter they are dropped as `NotLaunchable`. They stay allowed on spot.
+- OCI: bare metal is decided by Keeper's hypervisor instead of the `BM.` name prefix (the 25 minute registration window, no spot, no arm64 launch options).
+- Vultr: the dedicated GPU plans are recognised by Keeper's family "Dedicated Metal GPU" instead of Vultr's live plan list (`type` `vdm`); the other `vcg` plans stay `NotLaunchable`. The launch no longer reads the plan list for the plan type.
+
 ## 1.0.1 - 2026-12-02
 
 - Azure: a region in which the subscription can launch no size (`NoLaunchableSize`, a region restricted for the subscription) is dropped from the catalog like an unreadable region, and is no longer a quota refresh failure: `scarpenter_quota_refresh_errors_total` is not incremented and nothing is logged at error level (the change is logged once at info). Other errors in the region are still counted and logged.

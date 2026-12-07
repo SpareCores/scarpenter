@@ -86,6 +86,30 @@ func (d *Driver) RefuseSettings(s vendors.VendorSettings, it vendors.CatalogType
 	return ""
 }
 
+var _ vendors.TypeChecker = (*Driver)(nil)
+
+// LaunchableType implements vendors.TypeChecker: a bare metal type (Keeper's
+// hypervisor, the *.metal types) is not offered while the registration timeout
+// is too short for it. Bare metal can be spot on AWS, so spot is not refused.
+func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if err := d.checkBareMetalWindow(it); err != nil {
+		return false, err.Error()
+	}
+	return true, ""
+}
+
+// checkBareMetalWindow refuses a bare metal type while the registration timeout
+// of the controller (vendors.Config.RegistrationTimeout) is shorter than a bare
+// metal node needs to join.
+func (d *Driver) checkBareMetalWindow(it vendors.CatalogType) error {
+	if !it.IsBareMetal() || vendors.BareMetalWindowOK(d.cfg.RegistrationTimeout) {
+		return nil
+	}
+	return vendors.NewError(vendors.Unsupported, codeBareMetalWindow, fmt.Errorf(
+		"the bare metal type %s needs a registration timeout of at least %s (Karpenter's --registration-timeout)",
+		it.APIReference, vendors.MinBareMetalRegistrationTimeout))
+}
+
 // wantsIPv6 says the settings ask for a public IPv6 address.
 func wantsIPv6(s vendors.VendorSettings) bool { return boolOr(s.Networking.PublicIPv6, false) }
 

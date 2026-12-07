@@ -679,7 +679,7 @@ func TestCreateInstanceChecksTheShapeArchitecture(t *testing.T) {
 		{"BM.GPU.GB200.4", "arm64", false},
 	} {
 		t.Run(tc.shape+"/"+tc.arch, func(t *testing.T) {
-			e := bareMetalEnv(t, driver.MinBareMetalRegistrationTimeout)
+			e := bareMetalEnv(t, vendors.MinBareMetalRegistrationTimeout)
 			for _, s := range []string{"BM.Standard.A1.160", "BM.Standard.A4.48"} {
 				e.c.AddShape(fake.SeedRegion, fake.FixedShape(s, 160, 1024, "bm-"+s))
 			}
@@ -725,8 +725,8 @@ func TestPreemptibleRefusalIsScopedToTheShape(t *testing.T) {
 // A spot-only refusal of the driver's own check does not cover on demand, and a
 // fixed shape has no sizes to cover.
 func TestBareMetalNoSpotScopeIsSpotOnly(t *testing.T) {
-	e := bareMetalEnv(t, driver.MinBareMetalRegistrationTimeout)
-	req := request(bmType)
+	e := bareMetalEnv(t, vendors.MinBareMetalRegistrationTimeout)
+	req := bareMetalRequest(bmType)
 	req.CapacityType = vendors.CapacitySpot
 	_, err := e.d.CreateInstance(t.Context(), req)
 	want := vendors.Scope{CapacityType: true, AllZones: true}

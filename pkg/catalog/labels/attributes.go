@@ -22,6 +22,7 @@ var attributeKeys = []string{
 	v1alpha1.LabelVendor, v1alpha1.LabelAPIReference, v1alpha1.LabelFamily,
 	v1alpha1.LabelVCPUs, v1alpha1.LabelCPUCores, v1alpha1.LabelMemoryMiB, v1alpha1.LabelMemoryPerVCPUMiB,
 	v1alpha1.LabelCPUManufacturer, v1alpha1.LabelCPUFamily, v1alpha1.LabelCPUAllocation,
+	v1alpha1.LabelHypervisor,
 	v1alpha1.LabelCPUClockMHz, v1alpha1.LabelCPUL2PerCoreKiB, v1alpha1.LabelCPUL3MiB, v1alpha1.LabelHyperthreading,
 	v1alpha1.LabelAcceleratorCount, v1alpha1.LabelAcceleratorMemoryMiB, v1alpha1.LabelAcceleratorManufacturer,
 	v1alpha1.LabelAcceleratorModel, v1alpha1.LabelAcceleratorType,
@@ -71,6 +72,7 @@ func Attributes(s *model.Server, cpuFlags []string) []*scheduling.Requirement {
 	add(Enum(v1alpha1.LabelCPUManufacturer, s.CPUManufacturer))
 	add(Enum(v1alpha1.LabelCPUFamily, s.CPUFamily))
 	add(Enum(v1alpha1.LabelCPUAllocation, s.CPUAllocation))
+	add(Enum(v1alpha1.LabelHypervisor, s.Hypervisor))
 	add(positive(v1alpha1.LabelCPUClockMHz, s.CPUSpeedGHz, 1000))
 	add(positive(v1alpha1.LabelCPUL2PerCoreKiB, s.CPUL2PerCoreKiB, 1))
 	add(positive(v1alpha1.LabelCPUL3MiB, s.CPUL3KiB, 1.0/1024))

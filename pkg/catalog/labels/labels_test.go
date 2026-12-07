@@ -43,7 +43,7 @@ func attrs(s *model.Server, flags ...string) map[string]string {
 
 func TestAttributesOfAFullyKnownServer(t *testing.T) {
 	s := &model.Server{
-		Vendor: "aws", APIReference: "m7i.large", Family: "m7i", VCPUs: 4, CPUCores: new(2), CPUAllocation: "Dedicated",
+		Vendor: "aws", APIReference: "m7i.large", Family: "m7i", VCPUs: 4, CPUCores: new(2), CPUAllocation: "Dedicated", Hypervisor: "nitro",
 		Arch: "amd64", CPUManufacturer: "Intel", CPUFamily: "Xeon", CPUSpeedGHz: new(3.2), CPUFlags: []string{"avx2", "sha_ni"},
 		CPUL2PerCoreKiB: new(2048.0), CPUL3KiB: new(107520.0), MemoryMiB: 16384,
 		AcceleratorCount: 2, AcceleratorType: "GPU", AcceleratorManufacturer: "NVIDIA", AcceleratorModel: "L4", AcceleratorMemoryMiB: new(49152.0),
@@ -54,7 +54,7 @@ func TestAttributesOfAFullyKnownServer(t *testing.T) {
 		v1alpha1.LabelVendor: "aws", v1alpha1.LabelAPIReference: "m7i.large", v1alpha1.LabelFamily: "m7i",
 		v1alpha1.LabelVCPUs: "4", v1alpha1.LabelCPUCores: "2", v1alpha1.LabelMemoryMiB: "16384", v1alpha1.LabelMemoryPerVCPUMiB: "4096",
 		v1alpha1.LabelCPUManufacturer: "Intel", v1alpha1.LabelCPUFamily: "Xeon", v1alpha1.LabelCPUAllocation: "Dedicated",
-		v1alpha1.LabelCPUClockMHz: "3200", v1alpha1.LabelCPUL2PerCoreKiB: "2048", v1alpha1.LabelCPUL3MiB: "105",
+		v1alpha1.LabelHypervisor: "nitro", v1alpha1.LabelCPUClockMHz: "3200", v1alpha1.LabelCPUL2PerCoreKiB: "2048", v1alpha1.LabelCPUL3MiB: "105",
 		v1alpha1.LabelHyperthreading:   "true",
 		v1alpha1.LabelAcceleratorCount: "2", v1alpha1.LabelAcceleratorMemoryMiB: "49152", v1alpha1.LabelAcceleratorManufacturer: "NVIDIA",
 		v1alpha1.LabelAcceleratorModel: "L4", v1alpha1.LabelAcceleratorType: "GPU",
@@ -80,7 +80,7 @@ func TestAttributesOfASparseServerAreDoesNotExist(t *testing.T) {
 	got := attrs(&model.Server{Vendor: "v", APIReference: "x", VCPUs: 2, MemoryMiB: 2048}, "avx2")
 	for _, k := range []string{
 		v1alpha1.LabelFamily, v1alpha1.LabelCPUCores, v1alpha1.LabelCPUManufacturer, v1alpha1.LabelCPUFamily, v1alpha1.LabelCPUAllocation,
-		v1alpha1.LabelCPUClockMHz, v1alpha1.LabelCPUL2PerCoreKiB, v1alpha1.LabelCPUL3MiB, v1alpha1.LabelHyperthreading,
+		v1alpha1.LabelHypervisor, v1alpha1.LabelCPUClockMHz, v1alpha1.LabelCPUL2PerCoreKiB, v1alpha1.LabelCPUL3MiB, v1alpha1.LabelHyperthreading,
 		v1alpha1.LabelAcceleratorCount, v1alpha1.LabelAcceleratorMemoryMiB, v1alpha1.LabelAcceleratorManufacturer,
 		v1alpha1.LabelAcceleratorModel, v1alpha1.LabelAcceleratorType, v1alpha1.LabelNetworkBaselineMbps,
 		v1alpha1.LabelNetworkPeakMbps,

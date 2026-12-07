@@ -27,12 +27,6 @@ const (
 	planTypeBareMetal = "vbm"
 )
 
-// MinBareMetalRegistrationTimeout is the registration window a bare-metal plan
-// needs: a server takes about 15 minutes from the create to a registered Node
-// (13 to be active, 2 more to join), so the default of 15 minutes of Karpenter's
-// liveness check would delete the NodeClaim just as the node comes up.
-const MinBareMetalRegistrationTimeout = 25 * time.Minute
-
 // isBareMetalPlan says whether the plan ID is a bare-metal plan.
 func isBareMetalPlan(id string) bool {
 	family, _, _ := strings.Cut(id, "-")
@@ -51,26 +45,17 @@ func splitRef(ref vendors.InstanceRef) (id string, bareMetal bool) {
 	return id, bareMetal
 }
 
-// bareMetalWindowOK says whether the registration timeout is long enough for
-// bare-metal plans.
-func bareMetalWindowOK(timeout time.Duration) bool {
-	if timeout == 0 {
-		timeout = vendors.DefaultRegistrationTimeout
-	}
-	return timeout >= MinBareMetalRegistrationTimeout
-}
-
 // checkBareMetalWindow is the registration-window guard: a bare-metal plan is
 // refused unless the registration timeout (vendors.Config.RegistrationTimeout)
 // is long enough. It is the one place that decides; the type check, Prepare and the
 // create all call it.
 func checkBareMetalWindow(plan string, timeout time.Duration) error {
-	if !isBareMetalPlan(plan) || bareMetalWindowOK(timeout) {
+	if !isBareMetalPlan(plan) || vendors.BareMetalWindowOK(timeout) {
 		return nil
 	}
 	return vendors.NewError(vendors.Unsupported, codeIncompatible, fmt.Errorf(
 		"bare metal plan %s needs a registration timeout of at least %s (Karpenter's --registration-timeout)",
-		plan, MinBareMetalRegistrationTimeout))
+		plan, vendors.MinBareMetalRegistrationTimeout))
 }
 
 // BuildBareMetalCreateRequest builds the bare-metal create request: the fields

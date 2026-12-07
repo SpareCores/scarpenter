@@ -90,6 +90,9 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 			"the user-data is %d bytes; EC2 accepts at most %d (a larger cluster CA or Ignition addition does not fit)",
 			len(req.UserData), MaxUserData))
 	}
+	if err := d.checkBareMetalWindow(req.Type); err != nil {
+		return nil, vendors.AsPreLaunch(err)
+	}
 	cl, err := d.clients(ctx, req.Region)
 	if err != nil {
 		return nil, err

@@ -56,17 +56,11 @@ type Ops struct {
 
 	mu    sync.Mutex
 	avail map[string]availability
-	plans map[string]planInfo
+	plans map[string]int
 
 	plansT time.Time
 	recent map[string]recentCreate
 	halts  map[string]bareMetalHalt
-}
-
-// planInfo is what the plan list says of a plan that the driver decides by.
-type planInfo struct {
-	disk int    // GB
-	typ  string // Vultr's plan type: vc2, vdm, ...
 }
 
 type availability struct {
@@ -157,7 +151,7 @@ func (o *Ops) ListInstances(
 	// a server missing from the list would let a replayed launch create a second
 	// one.
 	var servers []govultr.BareMetalServer
-	if bareMetalWindowOK(o.RegistrationTimeout) {
+	if vendors.BareMetalWindowOK(o.RegistrationTimeout) {
 		if servers, err = listAll(ctx, opOther, opts, o.API.ListBareMetals); err != nil {
 			return nil, err
 		}
@@ -533,8 +527,8 @@ func (o *Ops) listPlans(ctx context.Context, opts *govultr.ListOptions) ([]govul
 	return o.API.ListPlans(ctx, planTypeAll, opts)
 }
 
-// planInfos is the plan list's disk size and type per plan, cached.
-func (o *Ops) planInfos(ctx context.Context) (map[string]planInfo, error) {
+// planDisks is the plan list's disk size in GB per plan, cached.
+func (o *Ops) planDisks(ctx context.Context) (map[string]int, error) {
 	o.mu.Lock()
 	p, at := o.plans, o.plansT
 	o.mu.Unlock()
@@ -545,9 +539,9 @@ func (o *Ops) planInfos(ctx context.Context) (map[string]planInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	p = make(map[string]planInfo, len(plans))
+	p = make(map[string]int, len(plans))
 	for _, pl := range plans {
-		p[pl.ID] = planInfo{disk: pl.Disk, typ: pl.Type}
+		p[pl.ID] = pl.Disk
 	}
 	o.mu.Lock()
 	o.plans, o.plansT = p, o.Clock.Now()
@@ -564,7 +558,7 @@ func (o *Ops) LaunchableTypes(ctx context.Context, region string) ([]string, err
 	if err != nil {
 		return nil, err
 	}
-	if bareMetalWindowOK(o.RegistrationTimeout) {
+	if vendors.BareMetalWindowOK(o.RegistrationTimeout) {
 		bm, err := o.availablePlans(ctx, region, planTypeBareMetal)
 		if err != nil {
 			return nil, err
@@ -572,36 +566,19 @@ func (o *Ops) LaunchableTypes(ctx context.Context, region string) ([]string, err
 		have = maps.Clone(have)
 		maps.Copy(have, bm)
 	}
-	infos, err := o.planInfos(ctx)
+	disks, err := o.planDisks(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var out []string
 	for id := range have {
-		if ok, _ := ClassifyPlan(id, infos[id].disk, infos[id].typ); ok &&
+		if ok, _ := ClassifyPlan(id, disks[id]); ok &&
 			checkBareMetalWindow(id, o.RegistrationTimeout) == nil {
 			out = append(out, id)
 		}
 	}
 	slices.Sort(out)
 	return out, nil
-}
-
-// CheckPlanType refuses a GPU plan whose type the driver does not launch
-// (ClassifyPlanType) as Unsupported. The plan list is read only for GPU plans.
-func (o *Ops) CheckPlanType(ctx context.Context, id string) error {
-	if !isGPUPlan(id) {
-		return nil
-	}
-	infos, err := o.planInfos(ctx)
-	if err != nil {
-		return err
-	}
-	if ok, why := ClassifyPlanType(id, infos[id].typ); !ok {
-		return vendors.NewError(vendors.Unsupported, codeIncompatible,
-			fmt.Errorf("the driver cannot launch plan %s: %s", id, why))
-	}
-	return nil
 }
 
 // listOne is the list options of a call that only proves the key and the ACL.

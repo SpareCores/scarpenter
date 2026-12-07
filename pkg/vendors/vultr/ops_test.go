@@ -483,8 +483,9 @@ func TestSnapshotDescription(t *testing.T) {
 func TestLaunchableTypes(t *testing.T) {
 	e := newEnv(t)
 	got, err := e.ops.LaunchableTypes(context.Background(), "ewr")
-	// vx1-g-2c-8g is diskless, vcg is GPU and the free plan is dropped.
-	want := []string{"vc2-1c-1gb", "vc2-2c-4gb", "vhf-1c-1gb", "vx1-g-4c-16g"}
+	// vx1-g-2c-8g is diskless and the free plan is dropped; a GPU plan is judged by
+	// Keeper's family in the catalog (LaunchableType), not here.
+	want := []string{"vc2-1c-1gb", "vc2-2c-4gb", "vcg-a16-6c-64g-16vram", "vhf-1c-1gb", "vx1-g-4c-16g"}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("got %v %v", got, err)
 	}

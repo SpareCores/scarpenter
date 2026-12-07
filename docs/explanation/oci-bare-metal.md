@@ -30,7 +30,8 @@ The driver launches only the shapes on the image's compatibility list (see
 metal shape on the list of the stock image launches an instance that never registers and is billed until the
 registration timeout deletes it.
 
-Otherwise SCarpenter treats a bare metal shape like a VM shape, except for these rules:
+Bare metal is what Keeper's `hypervisor` says (`bare-metal`, the [`hypervisor` label](../reference/labels.md)), not the
+shape name. Otherwise SCarpenter treats a bare metal shape like a VM shape, except for these rules:
 
 - Bare metal shapes are fixed shapes: the launch sends no `shapeConfig` and, on arm64 too, no launch options (the
   image's defaults apply).

@@ -144,7 +144,7 @@ func (d *Driver) Init(_ context.Context, cfg vendors.Config) error {
 // too short for bare metal, the lookups do not list bare-metal servers, so a Node
 // of a bare-metal plan (or of an unknown type) cannot be proved gone.
 func (d *Driver) CannotFind(instanceType string) bool {
-	if d.ops == nil || bareMetalWindowOK(d.ops.RegistrationTimeout) {
+	if d.ops == nil || vendors.BareMetalWindowOK(d.ops.RegistrationTimeout) {
 		return false
 	}
 	plan := strings.TrimPrefix(instanceType, Vendor+".")
@@ -218,9 +218,6 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 			fmt.Errorf("the driver cannot launch plan %s: %s", req.InstanceType, why))
 	}
 	if err := checkBareMetalWindow(req.InstanceType, d.cfg.RegistrationTimeout); err != nil {
-		return nil, err
-	}
-	if err := d.ops.CheckPlanType(ctx, req.InstanceType); err != nil {
 		return nil, err
 	}
 	lo, err := launchOptions(req)

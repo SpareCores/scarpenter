@@ -180,14 +180,9 @@ func (a *Account) SetAvailable(region string, plans ...string) {
 
 // AddPlan adds a plan to the plan list; creates of other plans are invalid.
 func (a *Account) AddPlan(id string, vcpus, ramMB, diskGB int) {
-	a.AddPlanOfType(id, "vc2", vcpus, ramMB, diskGB)
-}
-
-// AddPlanOfType is AddPlan with the plan's type (vc2, vdm, vcg, ...).
-func (a *Account) AddPlanOfType(id, planType string, vcpus, ramMB, diskGB int) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.plans = append(a.plans, govultr.Plan{ID: id, VCPUCount: vcpus, RAM: ramMB, Disk: diskGB, Type: planType})
+	a.plans = append(a.plans, govultr.Plan{ID: id, VCPUCount: vcpus, RAM: ramMB, Disk: diskGB, Type: "vc2"})
 }
 
 // AddSnapshot adds a snapshot with a status (complete or pending).

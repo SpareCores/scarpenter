@@ -215,21 +215,22 @@ var planFamilies = map[string]struct {
 	"voc": {true, ""},
 	// Supported only with a local disk, see ClassifyPlan.
 	"vx1": {true, ""},
-	// The ID prefix says nothing about a GPU plan's type: the full-GPU plans
-	// (vcg-a16-*, vcg-a100-*) are of type vdm, only the L40S plans are of type
-	// vcg. The plan's type decides, see ClassifyPlanType.
+	// The ID prefix says nothing about a GPU plan's kind: the full-GPU plans
+	// (vcg-a16-*, vcg-a100-*) are Keeper's "Dedicated Metal GPU", the fractional
+	// and L40S plans are not. Keeper's family decides, see classifyGPUPlan.
 	"vcg": {true, ""},
-	// No plan ID has this prefix (the dedicated GPU plans are vcg-*, of type
-	// vdm): refused explicitly instead of as unclassified.
-	"vdm": {false, "no Vultr plan ID has the vdm prefix: the dedicated GPU plans are vcg-* of plan type vdm"},
+	// No plan ID has this prefix (the dedicated GPU plans are vcg-*; vdm is only
+	// the plan type name of GET /v2/plans): refused explicitly instead of as
+	// unclassified.
+	"vdm": {false, "no Vultr plan ID has the vdm prefix: the dedicated GPU plans are vcg-*"},
 	// vbm is another API (/v2/bare-metals); the driver launches it only while the
 	// registration window is long enough (checkBareMetalWindow).
 	bareMetalFamily: {true, ""},
 }
 
-// planTypeDedicatedGPU is the type ("Dedicated Metal GPU") of Vultr's full-GPU
-// plans, as GET /v2/plans reports it. They launch through /v2/instances.
-const planTypeDedicatedGPU = "vdm"
+// keeperFamilyDedicatedGPU is Keeper's family of Vultr's full-GPU plans (type
+// vdm in GET /v2/plans). They launch through /v2/instances, on KVM.
+const keeperFamilyDedicatedGPU = "Dedicated Metal GPU"
 
 // gpuFamily is the plan ID prefix of the GPU plans.
 const gpuFamily = "vcg"
@@ -247,16 +248,13 @@ const freePlan = "vc2-1c-0.5gb-free"
 const ipv6OnlySuffix = "-v6"
 
 // ClassifyPlan says whether the driver launches a Vultr plan, and why not.
-// planType is the plan's `type` of GET /v2/plans. diskGB is the plan's local
+// diskGB is the plan's local
 // disk in GB (Keeper's storage_size, which is 1 for a diskless plan; govultr's
 // Plan has no storage_type field, so the plan's `disk` is the signal). A vx1
 // plan with no local disk boots from a volume, which v1 does not do (plan 20,
 // section 5; S2 decides local_and_block_storage).
-func ClassifyPlan(id string, diskGB int, planType string) (ok bool, reason string) {
+func ClassifyPlan(id string, diskGB int) (ok bool, reason string) {
 	if ok, reason := ClassifyPlanID(id); !ok {
-		return false, reason
-	}
-	if ok, reason := ClassifyPlanType(id, planType); !ok {
 		return false, reason
 	}
 	if isDiskless(id, diskGB) {
@@ -271,15 +269,15 @@ func isDiskless(id string, diskGB int) bool {
 	return family == "vx1" && diskGB <= 1
 }
 
-// ClassifyPlanType is the rule on a GPU plan's type: only the dedicated GPU
-// plans (type vdm) are launched; the L40S plans (type vcg) are untested. Plans
-// of other families are not GPU plans and pass.
-func ClassifyPlanType(id, planType string) (ok bool, reason string) {
-	if !isGPUPlan(id) || planType == planTypeDedicatedGPU {
+// classifyGPUPlan is the rule on a GPU plan's kind: only the dedicated GPU plans
+// (Keeper's family) are launched; the fractional and L40S plans (Cloud GPU) are
+// untested. Plans of other families are not GPU plans and pass.
+func classifyGPUPlan(id, keeperFamily string) (ok bool, reason string) {
+	if !isGPUPlan(id) || keeperFamily == keeperFamilyDedicatedGPU {
 		return true, ""
 	}
-	return false, fmt.Sprintf("GPU plans of type %q are outside the driver's support today "+
-		"(only type %q, the dedicated GPU plans)", planType, planTypeDedicatedGPU)
+	return false, fmt.Sprintf("GPU plans of Keeper family %q are outside the driver's support today "+
+		"(only %q)", keeperFamily, keeperFamilyDedicatedGPU)
 }
 
 // ClassifyPlanID is ClassifyPlan from the plan ID alone: the families and plans

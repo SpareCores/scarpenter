@@ -18,32 +18,32 @@ import (
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 )
 
-// MinBareMetalRegistrationTimeout is the registration window a bare metal shape
-// needs: the firmware POST takes 5 to 8 minutes before the boot starts, about 7
-// minutes pass from the launch to RUNNING and about 1 more to boot, so a node
-// takes about 15 minutes to become Ready. Karpenter's registration timeout (core's
-// --registration-timeout, default 15m) is one value for all NodeClaims, so bare
-// metal shapes are launched only while it is at least this long.
-const MinBareMetalRegistrationTimeout = 25 * time.Minute
+// isBareMetal says whether the type is bare metal: Keeper's hypervisor says so,
+// or Keeper has no hypervisor for it and its name has OCI's own "BM." prefix.
+// The prefix is a fail-safe for missing Keeper data, not a table: a known value
+// such as kvm wins over the name.
+func isBareMetal(it vendors.CatalogType) bool {
+	return it.IsBareMetal() || (it.Hypervisor == "" && strings.HasPrefix(it.APIReference, "BM."))
+}
 
-// isBareMetal reports whether the shape name is of a bare metal shape. It is a
-// name-pattern stand-in until Keeper has a bare-metal field.
-func isBareMetal(shape string) bool { return strings.HasPrefix(shape, "BM.") }
-
-// checkBareMetalWindow refuses a bare metal shape while the registration timeout
-// of the controller (vendors.Config.RegistrationTimeout, 0 is the default of
-// 15m) is shorter than a bare metal node needs to join.
-func (d *Driver) checkBareMetalWindow(shape string) error {
-	timeout := d.cfg.RegistrationTimeout
-	if timeout == 0 {
-		timeout = vendors.DefaultRegistrationTimeout
-	}
-	if !isBareMetal(shape) || timeout >= MinBareMetalRegistrationTimeout {
+// checkBareMetalWindow refuses a bare metal shape (Keeper's hypervisor) while the
+// registration timeout of the controller (vendors.Config.RegistrationTimeout, 0
+// is the default of 15m) is shorter than a bare metal node needs to join.
+func (d *Driver) checkBareMetalWindow(it vendors.CatalogType) error {
+	if !isBareMetal(it) || vendors.BareMetalWindowOK(d.cfg.RegistrationTimeout) {
 		return nil
 	}
 	return vendors.NewError(vendors.Unsupported, CodeBareMetalWindow, fmt.Errorf(
 		"the bare metal shape %s needs a registration timeout of at least %s (Karpenter's --registration-timeout), "+
-			"the controller has %s", shape, MinBareMetalRegistrationTimeout, timeout))
+			"the controller has %s", it.APIReference, vendors.MinBareMetalRegistrationTimeout, d.registrationTimeout()))
+}
+
+// registrationTimeout is the controller's registration timeout, the default when unset.
+func (d *Driver) registrationTimeout() time.Duration {
+	if d.cfg.RegistrationTimeout == 0 {
+		return vendors.DefaultRegistrationTimeout
+	}
+	return d.cfg.RegistrationTimeout
 }
 
 // adKey identifies the shape table of one availability domain.
@@ -200,7 +200,7 @@ func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
 	if err != nil {
 		return true, ""
 	}
-	if err := d.checkBareMetalWindow(t.Shape); err != nil {
+	if err := d.checkBareMetalWindow(it); err != nil {
 		return false, err.Error()
 	}
 	if !t.Sized {

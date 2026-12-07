@@ -33,8 +33,10 @@ type LaunchSpec struct {
 	// Spot selects a preemptible instance; false is on-demand.
 	Spot bool
 	// Arm64 selects the launch options a Flatcar arm64 image needs.
-	Arm64   bool
-	ImageID string
+	Arm64 bool
+	// BareMetal is Keeper's hypervisor of the type being bare metal.
+	BareMetal bool
+	ImageID   string
 	// Root is the boot volume.
 	Root           RootVolume
 	SubnetID       string
@@ -102,7 +104,7 @@ func BuildLaunch(s LaunchSpec) (core.LaunchInstanceRequest, error) {
 			Ocpus: new(float32(s.Type.OCPUs)), MemoryInGBs: new(float32(s.Type.GB)),
 		}
 	}
-	if s.Arm64 && !isBareMetal(s.Type.Shape) {
+	if s.Arm64 && !s.BareMetal {
 		// Bare metal launches use the image's defaults (the only path verified live).
 		// The five options of Flatcar's mantle (launchOptionsForBoard), verified live
 		// on A1.Flex.
