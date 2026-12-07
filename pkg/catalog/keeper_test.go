@@ -19,7 +19,6 @@ import (
 	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
 	"github.com/SpareCores/scarpenter/pkg/catalog"
 	"github.com/SpareCores/scarpenter/pkg/catalog/catalogtest"
-	"github.com/SpareCores/scarpenter/pkg/catalog/model"
 )
 
 func TestKeeperSourceFilters(t *testing.T) {
@@ -156,26 +155,21 @@ func TestInactiveAndRetiredServersAreNotOfferedEvenWithPrices(t *testing.T) {
 	rows := catalogtest.Rows[keeper.TableServer](t, "server/gcp")
 	prices := catalogtest.Rows[serverPriceRow](t, "server_price/gcp")
 
-	// Pick four servers with an on-demand and a spot price in the region.
-	base, err := catalogtest.Source(t).Load(t.Context(), req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	types := map[string]map[string]bool{}
-	for _, p := range base.Prices {
-		if types[p.ServerID] == nil {
-			types[p.ServerID] = map[string]bool{}
-		}
-		types[p.ServerID][p.CapacityType] = true
-	}
+	// Pick four servers the unmodified snapshot offers on demand and on spot.
+	bc, _ := refreshed(t, scope, "gcp")
+	baseline := all(t, bc, catalog.Filter{})
 	var picked []*keeper.TableServer
 	for i := range rows {
-		if m := types[rows[i].ServerID]; m[model.CapacityOnDemand] && m[model.CapacitySpot] && len(picked) < 4 {
+		it := byName(baseline, "gcp."+rows[i].APIReference)
+		if it == nil || len(picked) == 4 {
+			continue
+		}
+		if c := it.Requirements.Get("karpenter.sh/capacity-type"); c.Has("spot") && c.Has("on-demand") {
 			picked = append(picked, &rows[i])
 		}
 	}
 	if len(picked) < 4 {
-		t.Fatalf("only %d gcp servers have both prices", len(picked))
+		t.Fatalf("only %d gcp types are offered on demand and on spot", len(picked))
 	}
 	picked[0].Status, picked[1].Status, picked[2].Status, picked[3].Status =
 		"active", "planned-for-retirement", "inactive", "retired"
@@ -211,11 +205,6 @@ func TestInactiveAndRetiredServersAreNotOfferedEvenWithPrices(t *testing.T) {
 			t.Errorf("%s (%s): loaded = %v", s.APIReference, s.Status, loaded[s.APIReference])
 		}
 	}
-	for _, s := range data.Servers {
-		if s.ID == "no-such-server" {
-			t.Error("a server was made up for the orphan price")
-		}
-	}
 
 	cl := catalog.NewClass("c", scope)
 	cl.FlatcarVersion = catalogtest.FlatcarVersion
@@ -240,8 +229,7 @@ func TestInactiveAndRetiredServersAreNotOfferedEvenWithPrices(t *testing.T) {
 	}
 	// Nothing else changed: the unmodified snapshot offers the same types plus
 	// the two dropped ones.
-	bc, _ := refreshed(t, scope, "gcp")
-	if want := len(all(t, bc, catalog.Filter{})) - 2; len(its) != want || byName(its, "gcp.no-such-server") != nil {
+	if want := len(baseline) - 2; len(its) != want || byName(its, "gcp.no-such-server") != nil {
 		t.Errorf("%d types offered, want %d", len(its), want)
 	}
 }
