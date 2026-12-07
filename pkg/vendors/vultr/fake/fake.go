@@ -535,7 +535,8 @@ func (a *Account) newInstance(req *govultr.InstanceCreateReq) *instance {
 	}
 	for _, p := range a.plans {
 		if p.ID == req.Plan {
-			in.Disk, in.RAM, in.VCPUCount = p.Disk, p.RAM, p.VCPUCount
+			in.Disk, in.RAM = p.Disk, p.RAM
+			in.VCPUCount = int8(p.VCPUCount) // govultr narrows Instance.VCPUCount to int8; fake plans stay small
 		}
 	}
 	a.instances = append(a.instances, in)

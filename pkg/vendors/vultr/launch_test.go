@@ -81,7 +81,7 @@ func TestCreateRequestFields(t *testing.T) {
 		r.DDOSProtection == nil || *r.DDOSProtection {
 		t.Errorf("flags: %+v", r)
 	}
-	if r.OsID != 0 || r.ScriptID != "" || len(r.SSHKeys) != 0 || r.DisablePublicIPv4 != nil || r.VPCOnly != nil {
+	if r.OSID != 0 || r.ScriptID != "" || len(r.SSHKeys) != 0 || r.DisablePublicIPv4 != nil || r.VPCOnly != nil {
 		t.Errorf("fields the plan leaves unset: %+v", r)
 	}
 	var found bool

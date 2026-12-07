@@ -13,6 +13,7 @@
         "Encrypted": true,
         "Iops": null,
         "KmsKeyId": null,
+        "MultiAvailabilityZoneConfiguration": null,
         "OutpostArn": null,
         "SnapshotId": null,
         "Throughput": null,
@@ -25,7 +26,7 @@
     }
   ],
   "CapacityReservationSpecification": null,
-  "ClientToken": "53553f7c94d8a08a13f2a7fcbc63ab87f6a4cd0c3afba818d339e2ea84bafccf",
+  "ClientToken": "f75b9ba7a74a655004448dbe8382023d2241975fad5f6c5c1ef42ce31d57edd4",
   "CpuOptions": null,
   "CreditSpecification": null,
   "DisableApiStop": null,
