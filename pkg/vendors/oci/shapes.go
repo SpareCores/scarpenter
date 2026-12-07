@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/oracle/oci-go-sdk/v65/core"
@@ -17,11 +18,19 @@ import (
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 )
 
+// isBareMetal says whether the type is bare metal: Keeper's hypervisor says so,
+// or Keeper has no hypervisor for it and its name has OCI's own "BM." prefix.
+// The prefix is a fail-safe for missing Keeper data, not a table: a known value
+// such as kvm wins over the name.
+func isBareMetal(it vendors.CatalogType) bool {
+	return it.IsBareMetal() || (it.Hypervisor == "" && strings.HasPrefix(it.APIReference, "BM."))
+}
+
 // checkBareMetalWindow refuses a bare metal shape (Keeper's hypervisor) while the
 // registration timeout of the controller (vendors.Config.RegistrationTimeout, 0
 // is the default of 15m) is shorter than a bare metal node needs to join.
 func (d *Driver) checkBareMetalWindow(it vendors.CatalogType) error {
-	if !it.IsBareMetal() || vendors.BareMetalWindowOK(d.cfg.RegistrationTimeout) {
+	if !isBareMetal(it) || vendors.BareMetalWindowOK(d.cfg.RegistrationTimeout) {
 		return nil
 	}
 	return vendors.NewError(vendors.Unsupported, CodeBareMetalWindow, fmt.Errorf(

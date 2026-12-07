@@ -252,7 +252,7 @@ use and are never set).
   reference or of a region the account cannot use is `NotFound`; `DeleteInstance` treats an
   unknown, malformed or terminated instance as success.
 - **Bare metal.** The `*.metal` types are the types whose Keeper `hypervisor` is `Bare metal` (label
-  `hypervisor=bare-metal`). A node on one takes about as long to boot as other bare metal, so the type is launched
+  `hypervisor=bare-metal`). A node on one is assumed to boot about as slowly as OCI and Vultr bare metal (not measured on AWS), so the type is launched
   only while Karpenter's registration timeout (`--registration-timeout`) is at least 25 minutes; while it is shorter
   the catalog drops it (`NotLaunchable`) and a create is `Unsupported` (`BareMetalRegistrationTimeout`). Bare metal can
   be spot on AWS: spot is not refused.

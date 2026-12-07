@@ -137,17 +137,18 @@ func TestBareMetalArm64Launch(t *testing.T) {
 	}
 }
 
-// Keeper's hypervisor decides, not the shape name: a BM-named shape that Keeper
-// does not call bare metal is not held to the window, and one Keeper calls bare
-// metal is, whatever it is named.
+// Keeper's hypervisor decides: a BM-named shape that Keeper calls kvm is not held
+// to the window, one Keeper calls bare metal is whatever it is named, and with no
+// hypervisor the BM. prefix is the fail-safe.
 func TestBareMetalIsKeepersDecision(t *testing.T) {
 	e := bareMetalEnv(t, 0)
 	notBM := vendors.CatalogType{Vendor: driver.Name, APIReference: bmType, Hypervisor: v1alpha1.HypervisorKVM}
 	if why, refused := launchableType(e.d, notBM); refused {
 		t.Errorf("%s with hypervisor kvm refused: %s", bmType, why)
 	}
-	if why, refused := launchableType(e.d, vendors.CatalogType{Vendor: driver.Name, APIReference: bmType}); refused {
-		t.Errorf("%s with no hypervisor refused: %s", bmType, why)
+	// With no hypervisor from Keeper the BM. prefix is the fail-safe.
+	if _, refused := launchableType(e.d, vendors.CatalogType{Vendor: driver.Name, APIReference: bmType}); !refused {
+		t.Errorf("%s with no hypervisor is offered", bmType)
 	}
 	if _, refused := launchableType(e.d, bareMetal(testType)); !refused {
 		t.Errorf("%s with hypervisor bare-metal is offered", testType)

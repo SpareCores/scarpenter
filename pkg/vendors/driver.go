@@ -331,8 +331,9 @@ const DefaultRegistrationTimeout = 15 * time.Minute
 
 // MinBareMetalRegistrationTimeout is the registration window a bare metal type
 // needs: the firmware POST and the boot take about 15 minutes to a Ready node
-// (measured on OCI and Vultr; AWS metal is the same class), and Karpenter's registration timeout (core's
-// --registration-timeout, default 15m) is one value for all NodeClaims, so bare
+// (measured on OCI and Vultr; AWS metal is assumed to be similar, not measured),
+// and Karpenter's registration timeout (core's --registration-timeout, default
+// 15m) is one value for all NodeClaims, so bare
 // metal types are launched only while it is at least this long.
 const MinBareMetalRegistrationTimeout = 25 * time.Minute
 
