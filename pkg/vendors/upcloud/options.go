@@ -138,12 +138,19 @@ func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
 // pin is one the plan boots from. Without one the driver picks a bootable tier
 // at launch.
 func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	return d.UnsupportedReason(s, it) == ""
+}
+
+// UnsupportedReason implements vendors.SettingsExplainer.
+func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := decodeSettings(s)
 	if err != nil {
-		return true // the launch reports the broken settings
+		return "" // the launch reports the broken settings
 	}
-	tier := rootOf(st).Tier
-	return tier == "" || it.Bootable(tier)
+	if tier := rootOf(st).Tier; tier != "" && !it.Bootable(tier) {
+		return vendors.NotBootableReason(it, tier)
+	}
+	return ""
 }
 
 func supportsStorage(block json.RawMessage, tiers []string) bool {

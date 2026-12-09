@@ -367,12 +367,13 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 
 // templateFor returns the template a launch clones: the resolved one (image.Ref)
 // or, when the root tier asks for another, its sibling of the same release in the
-// tier. The tier is the NodeClass's (it must be one the type boots from, Keeper's
-// bootable storage) or, without one, the first of tierPreference that the type
-// boots from and a template of the release exists for. A reference the driver
+// tier. The tier is the NodeClass's (it must be one the plan boots from, Keeper's
+// bootable storage) or, without one, the plan's included tier, then the order of
+// tierPreference, among the tiers the plan boots from and a template of the
+// release exists for. A reference the driver
 // has not resolved itself (a restart, a test) is read from the API.
 func (d *Driver) templateFor(
-	ctx context.Context, zone, ref, wantTier string, it vendors.CatalogType,
+	ctx context.Context, zone, ref, wantTier string, plan Plan, it vendors.CatalogType,
 ) (Template, error) {
 	d.mu.Lock()
 	known := slices.Clone(d.templates[zone])
@@ -411,19 +412,31 @@ func (d *Driver) templateFor(
 		return Template{}, vendors.NotBootable(it, want)
 	}
 	if want == "" {
+		// The plan's included tier first (the launch, the price and the quota
+		// agree on it), then the order of tierPreference; only tiers the plan
+		// boots from.
+		var order []string
+		for _, tier := range append([]string{plan.DefaultRootTier()}, tierPreference...) {
+			if it.Bootable(tier) && !slices.Contains(order, tier) {
+				order = append(order, tier)
+			}
+		}
+		if len(order) == 0 {
+			return Template{}, vendors.NotBootable(it, base.Tier)
+		}
 		hasTemplate := func(tier string) bool {
 			return tier == base.Tier || slices.ContainsFunc(known, func(t Template) bool {
 				return t.Tier == tier && t.Channel == base.Channel && t.Version == base.Version && t.amd64()
 			})
 		}
-		for _, tier := range tierPreference {
-			if it.Bootable(tier) && hasTemplate(tier) {
+		// Without a template of any of them the first one is wanted, and the
+		// sibling lookup below says which template to import.
+		want = order[0]
+		for _, tier := range order {
+			if hasTemplate(tier) {
 				want = tier
 				break
 			}
-		}
-		if want == "" {
-			return Template{}, vendors.NotBootable(it, base.Tier)
 		}
 	}
 	if want == base.Tier {

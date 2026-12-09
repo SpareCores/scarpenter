@@ -95,11 +95,19 @@ func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
 // resolved settings (the default of the machine type unless the NodeClass pins
 // a type) is a type Keeper lists as bootable for it.
 func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	return d.UnsupportedReason(s, it) == ""
+}
+
+// UnsupportedReason implements vendors.SettingsExplainer.
+func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := decodeSettings(s)
 	if err != nil {
-		return true // the launch reports the broken settings
+		return "" // the launch reports the broken settings
 	}
-	return it.Bootable(rootDisk(st, it.BootableStorage).Type)
+	if t := rootDisk(st, it.BootableStorage).Type; !it.Bootable(t) {
+		return vendors.NotBootableReason(it, t)
+	}
+	return ""
 }
 
 // attachable says whether Keeper lists the disk type for the machine type; an

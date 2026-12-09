@@ -33,6 +33,6 @@ var (
 type ServerStorageRow = serverStorageRow
 
 var (
-	BootableStorageNames   = bootableStorageNames
-	CompatibleStorageNames = compatibleStorageNames
+	BootableStorageNames = bootableStorageNames
+	ResolveStorageIDs    = resolveStorageIDs
 )

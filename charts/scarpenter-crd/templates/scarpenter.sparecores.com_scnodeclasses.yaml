@@ -2256,6 +2256,7 @@ spec:
                                   enum:
                                   - maxiops
                                   - standard
+                                  - hdd
                                   type: string
                               type: object
                           type: object
@@ -15442,6 +15443,7 @@ spec:
                                 enum:
                                 - maxiops
                                 - standard
+                                - hdd
                                 type: string
                             type: object
                         type: object

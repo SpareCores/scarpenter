@@ -112,6 +112,14 @@ func (f noDefaultFacts) DefaultSupported(_ string, _ *catalog.Class, srv *model.
 	return srv.APIReference != f.apiReference
 }
 
+// DefaultRefusal is the detail of the drop.
+func (f noDefaultFacts) DefaultRefusal(_ string, _ *catalog.Class, srv *model.Server) string {
+	if srv.APIReference == f.apiReference {
+		return "cannot boot from st1 volumes"
+	}
+	return ""
+}
+
 // noSettingsFacts says that the driver cannot host the class's settings on one
 // type, whatever profile is selected.
 type noSettingsFacts struct {
@@ -218,7 +226,7 @@ func TestBuildReasons(t *testing.T) {
 		},
 		"StorageIncompatible: the default route cannot host the type, no profile helps": {
 			facts: noDefaultFacts{syntheticFacts(), "big"},
-			want:  map[string]catalog.Reason{"v.big": {Code: catalog.StorageIncompatible}},
+			want:  map[string]catalog.Reason{"v.big": {Code: catalog.StorageIncompatible, Detail: "cannot boot from st1 volumes"}},
 		},
 		"NotLaunchable: the driver cannot host the class's settings on the type": {
 			facts: noSettingsFacts{syntheticFacts(), "big"},

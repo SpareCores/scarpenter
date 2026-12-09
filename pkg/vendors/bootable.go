@@ -29,12 +29,22 @@ func (it CatalogType) Bootable(storage string) bool {
 	return slices.Contains(it.BootableStorage, storage)
 }
 
+// NotBootableReason says why the type cannot boot from the storage type ("" is
+// for a driver that has no boot volume type to name): the detail of a dropped
+// type and the text of NotBootable.
+func NotBootableReason(it CatalogType, storage string) string {
+	switch {
+	case it.BootableStorage == nil:
+		return BootableUnknownReason(it.APIReference)
+	case storage == "":
+		return fmt.Sprintf("%s has no boot volume type the driver can use (Keeper lists %v)", it.APIReference,
+			it.BootableStorage)
+	}
+	return fmt.Sprintf("%s cannot boot from %s volumes (Keeper lists %v)", it.APIReference, storage, it.BootableStorage)
+}
+
 // NotBootable is the Unsupported error of a launch with a boot volume type the
 // type cannot boot from. It is PreLaunch: no vendor call was made.
 func NotBootable(it CatalogType, storage string) error {
-	if it.BootableStorage == nil {
-		return AsPreLaunch(NewError(Unsupported, CodeNotBootable, errors.New(BootableUnknownReason(it.APIReference))))
-	}
-	return AsPreLaunch(NewError(Unsupported, CodeNotBootable, fmt.Errorf(
-		"%s cannot boot from %s volumes (Keeper lists %v)", it.APIReference, storage, it.BootableStorage)))
+	return AsPreLaunch(NewError(Unsupported, CodeNotBootable, errors.New(NotBootableReason(it, storage))))
 }

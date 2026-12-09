@@ -677,7 +677,9 @@ type NodeOptions interface {
 
 // TypeChecker is an optional extension of NodeOptions: whether the driver can
 // launch the type at all, from what it knows of the type alone (Vultr: the
-// plan families it does not create), whatever the settings and the stock. The
+// plan families it does not create; the drivers that choose the boot volume
+// type: a type Keeper has no bootable storage for), whatever the settings and
+// the stock. The
 // catalog asks it for every type; the reason is the detail of NotLaunchable. A
 // type the driver has no data for is not refused. A driver whose answer can
 // change at runtime must bump NodeOptionsEpoch (EpochReporter).
@@ -692,6 +694,14 @@ type TypeChecker interface {
 // every profile, which the settings it resolves to must pass.
 type SettingsChecker interface {
 	SupportsSettings(s VendorSettings, it CatalogType) bool
+}
+
+// SettingsExplainer is an optional extension of SettingsChecker: why the type
+// cannot host the settings (the root disk type it cannot boot from, for
+// example); empty when it can. The catalog gives it as the detail of a type it
+// drops because the default route does not work.
+type SettingsExplainer interface {
+	UnsupportedReason(s VendorSettings, it CatalogType) string
 }
 
 // SettingsRefuser is an optional extension of NodeOptions: whether the settings

@@ -768,6 +768,20 @@ func (f *Facts) DefaultSupported(vendor string, class *catalog.Class, srv *model
 	return !ok || sc.SupportsSettings(s, catalogType(vendor, srv))
 }
 
+// DefaultRefusal implements catalog.DefaultRouteReasonFacts: why the type
+// cannot host the class's default settings (vendors.SettingsExplainer).
+func (f *Facts) DefaultRefusal(vendor string, class *catalog.Class, srv *model.Server) string {
+	no := f.nodeOptions(vendor)
+	se, ok := no.(vendors.SettingsExplainer)
+	if !ok {
+		return ""
+	}
+	if s, ok := f.defaultsFor(vendor, class, no); ok {
+		return se.UnsupportedReason(s, catalogType(vendor, srv))
+	}
+	return ""
+}
+
 // SettingsRefusal implements catalog.SettingsFacts: why the driver cannot host
 // the type with the class's resolved default settings (vendors.SettingsRefuser).
 func (f *Facts) SettingsRefusal(vendor string, class *catalog.Class, srv *model.Server) string {

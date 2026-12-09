@@ -137,18 +137,25 @@ func attachable(types, compatible []string) bool {
 // and the data disks' types as attachable. Sizes without premium storage are not
 // offered with a Premium root: SCarpenter never downgrades it (ADR-017).
 func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	return d.UnsupportedReason(s, it) == ""
+}
+
+// UnsupportedReason implements vendors.SettingsExplainer.
+func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := DecodeSettings(s)
 	if err != nil {
-		return true // the launch reports the broken settings
+		return "" // the launch reports the broken settings
 	}
 	if root := st.Root(); root.Ephemeral == nil && !it.Bootable(root.StorageAccountType) {
-		return false
+		return vendors.NotBootableReason(it, root.StorageAccountType)
 	}
-	var types []string
 	for _, dd := range st.DataDisks() {
-		types = append(types, dd.StorageAccountType)
+		if !attachable([]string{dd.StorageAccountType}, it.CompatibleStorage) {
+			return fmt.Sprintf("%s cannot attach %s data disks (Keeper lists %v)", it.APIReference,
+				dd.StorageAccountType, it.CompatibleStorage)
+		}
 	}
-	return attachable(types, it.CompatibleStorage)
+	return ""
 }
 
 // storageTypes lists the disk SKUs a storage block names (the root's, then the

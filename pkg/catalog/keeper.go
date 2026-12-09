@@ -531,8 +531,13 @@ func loadVendor(ctx context.Context, fs snapshotFiles, vendor string, allowed []
 		return err
 	}
 	storageByServer := make(map[string]serverStorageRow, len(storage))
+	hasBootable := false
 	for _, r := range storage {
 		storageByServer[r.ServerID] = r
+		hasBootable = hasBootable || r.BootableStorageIDs != nil
+	}
+	if len(storage) > 0 && !hasBootable {
+		warnNoBootable(fs.snapLogger(), vendor)
 	}
 	for i := range servers {
 		s := &servers[i]
@@ -543,7 +548,7 @@ func loadVendor(ctx context.Context, fs snapshotFiles, vendor string, allowed []
 		}
 		if srv, ok := serverFromTable(s); ok {
 			r := storageByServer[s.ServerID]
-			srv.CompatibleStorage = compatibleStorageNames(r.CompatibleStorageIDs, storageNames)
+			srv.CompatibleStorage = resolveStorageIDs(r.CompatibleStorageIDs, storageNames)
 			srv.BootableStorage = bootableStorageNames(r.BootableStorageIDs, storageNames)
 			data.Servers = append(data.Servers, srv)
 		}
@@ -636,6 +641,22 @@ type storageRow struct {
 	Name      string `json:"name"`
 }
 
+// noBootableWarned are the vendors warnNoBootable has reported.
+var noBootableWarned sync.Map
+
+// warnNoBootable logs, once per vendor, that no server of its table has
+// bootable_storage_ids: a Keeper (or snapshot) without the column makes every
+// type that needs a boot volume type NotLaunchable, which would otherwise be
+// silent.
+func warnNoBootable(logger logr.Logger, vendor string) {
+	if _, seen := noBootableWarned.LoadOrStore(vendor, true); seen {
+		return
+	}
+	logger.Info("no server of the vendor has bootable_storage_ids (the column is missing or null in every row): "+
+		"the drivers that choose a boot volume type will not offer any type; the Keeper data needs a refresh",
+		"vendor", vendor)
+}
+
 // serverStorageRow is the part of a server row that tells which storage types
 // the server can attach and boot from (ids of the vendor's storage table). The
 // catalog reads it apart from keeper.TableServer, which does not have the
@@ -664,11 +685,12 @@ func loadStorageNames(ctx context.Context, fs snapshotFiles, vendor string) (map
 	return names, nil
 }
 
-// storageNames resolves the storage ids of a server to the names the drivers
+// resolveStorageIDs resolves the storage ids of a server to the names the drivers
 // know the storage types by: the id itself, except where Keeper's ids are
 // numbers (GCP), which stand for the name of the storage table's row (ids the
-// table does not have are skipped). Both lists of a server go through it.
-func storageNames(ids []string, names map[string]string) []string {
+// table does not have are skipped). Both lists of a server go through it; an
+// empty compatible list means unknown.
+func resolveStorageIDs(ids []string, names map[string]string) []string {
 	var out []string
 	for _, id := range ids {
 		if _, err := strconv.Atoi(id); err != nil {
@@ -680,12 +702,6 @@ func storageNames(ids []string, names map[string]string) []string {
 	return out
 }
 
-// compatibleStorageNames resolves the storage types a server can attach. An
-// empty result means the compatibility is unknown.
-func compatibleStorageNames(ids []string, names map[string]string) []string {
-	return storageNames(ids, names)
-}
-
 // bootableStorageNames resolves the storage types a server can boot from. A null
 // list is nil (unknown) and an empty one stays empty (the local disk only),
 // unlike compatibleStorageNames. A non-empty list that resolves to nothing is
@@ -694,7 +710,7 @@ func bootableStorageNames(ids []string, names map[string]string) []string {
 	if ids == nil {
 		return nil
 	}
-	out := storageNames(ids, names)
+	out := resolveStorageIDs(ids, names)
 	if out == nil {
 		if len(ids) > 0 {
 			return nil

@@ -27,16 +27,12 @@ import (
 // zonePattern is the shape of an UpCloud zone ID: fi-hel1, de-fra1, us-nyc1.
 var zonePattern = regexp.MustCompile(`^[a-z]{2}-[a-z]{3}[0-9]$`)
 
-func validateTier(path, tier string, hdd bool) []error {
+func validateTier(path, tier string) []error {
 	switch tier {
-	case "", string(ucapi.TierMaxIOPS), string(ucapi.TierStandard):
+	case "", string(ucapi.TierMaxIOPS), string(ucapi.TierStandard), string(ucapi.TierHDD):
 		return nil
-	case string(ucapi.TierHDD):
-		if hdd {
-			return nil
-		}
 	}
-	return []error{fmt.Errorf("%s: %q is not a tier a root disk can have (maxiops or standard)", path, tier)}
+	return []error{fmt.Errorf("%s: %q is not a tier (maxiops, standard or hdd)", path, tier)}
 }
 
 // validateStorage validates a storage block (the vendor block's or a profile's)
@@ -53,7 +49,7 @@ func validateStorage(path string, st *ucapi.Storage) []error {
 		}
 	}
 	if r := st.Root; r != nil {
-		errs = append(errs, validateTier(path+".root.tier", string(r.Tier), false)...)
+		errs = append(errs, validateTier(path+".root.tier", string(r.Tier))...)
 		if gb := gbOf(r.Size); r.Size != nil {
 			sized(path+".root.size", gb)
 		}

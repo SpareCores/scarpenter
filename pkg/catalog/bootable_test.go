@@ -44,7 +44,7 @@ func TestBootableStorageRowsKeepNullAndEmptyApart(t *testing.T) {
 		t.Errorf("null must stay nil: %#v", got["c"])
 	}
 	// The compatible list keeps its rule: empty means unknown.
-	if c := catalog.CompatibleStorageNames(rows[2].CompatibleStorageIDs, names); c != nil {
+	if c := catalog.ResolveStorageIDs(rows[2].CompatibleStorageIDs, names); c != nil {
 		t.Errorf("an empty compatible list is unknown: %#v", c)
 	}
 }

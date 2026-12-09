@@ -93,11 +93,19 @@ var _ vendors.TypeChecker = (*Driver)(nil)
 // another) among the types the instance type boots from. Types Keeper lists
 // that the driver does not know (gp3a) are never chosen.
 func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	return d.UnsupportedReason(s, it) == ""
+}
+
+// UnsupportedReason implements vendors.SettingsExplainer.
+func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := decodeSettings(s)
 	if err != nil {
-		return true // the launch reports the broken settings
+		return "" // the launch reports the broken settings
 	}
-	return it.Bootable(string(rootVolume(st).Type))
+	if t := string(rootVolume(st).Type); !it.Bootable(t) {
+		return vendors.NotBootableReason(it, t)
+	}
+	return ""
 }
 
 // LaunchableType implements vendors.TypeChecker: a type Keeper has no bootable

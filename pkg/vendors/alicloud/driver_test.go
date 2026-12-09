@@ -595,8 +595,16 @@ func TestSupportedProfiles(t *testing.T) {
 	if contains(sup[vendors.ProfileStorage], "data2") {
 		t.Error("data disks of an unknown type")
 	}
-	if !entryFamily("ecs.u1.xlarge") || entryFamily("ecs.g7.large") {
-		t.Error("entryFamily")
+	// Keeper decides, not the family: a type that lists cloud_essd_entry as bootable offers it.
+	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: append([]string{"cloud_essd_entry"}, bootAll...)}, testZoneA, p)
+	if !contains(sup[vendors.ProfileStorage], "entry") {
+		t.Errorf("entry on a type that lists it = %v", sup[vendors.ProfileStorage])
+	}
+	// Data disks follow Keeper's compatible list where it has one.
+	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll,
+		CompatibleStorage: []string{"cloud_ssd"}}, testZoneA, p)
+	if contains(sup[vendors.ProfileStorage], "data2") {
+		t.Errorf("data disks of a category Keeper does not list as compatible = %v", sup[vendors.ProfileStorage])
 	}
 }
 
@@ -940,6 +948,8 @@ func TestSystemDiskCategoryChoice(t *testing.T) {
 		return st
 	}
 	unpinned, ssd := root(`{}`), root(`{"storage":{"root":{"category":"cloud_ssd"}}}`)
+	pl1 := root(`{"storage":{"root":{"performanceLevel":"PL1"}}}`)
+	pl2 := root(`{"storage":{"root":{"performanceLevel":"PL2"}}}`)
 	pinnedEssd := root(`{"storage":{"root":{"category":"cloud_essd"}}}`)
 	cases := []struct {
 		name, typ string
@@ -959,6 +969,13 @@ func TestSystemDiskCategoryChoice(t *testing.T) {
 		{"a pinned category Keeper does not list", "ecs.g7.large", ssd, []string{"cloud_essd-pl0"}, ""},
 		{"ids the driver has no category for are ignored", "ecs.g7.large", unpinned,
 			[]string{"cloud_auto", "cloud_essd_entry"}, ""},
+		// The performance level counts: cloud_essd-pl0 is the default level.
+		{"only PL1 listed, the default level is PL0", "ecs.g7.large", unpinned,
+			[]string{"cloud_essd-pl1"}, ""},
+		{"only PL1 listed, falls to cloud_ssd", "ecs.g7.large", unpinned,
+			[]string{"cloud_essd-pl1", "cloud_ssd"}, CategorySSD},
+		{"PL1 pinned and listed", "ecs.g7.large", pl1, []string{"cloud_essd-pl1"}, CategoryESSD},
+		{"PL2 pinned, only PL1 listed", "ecs.g7.large", pl2, []string{"cloud_essd-pl1"}, ""},
 		{"Keeper has no data", "ecs.g7.large", unpinned, nil, ""},
 		{"Keeper lists no bootable type", "ecs.g7.large", unpinned, []string{}, ""},
 	}

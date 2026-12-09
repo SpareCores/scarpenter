@@ -106,6 +106,13 @@ type DefaultRouteFacts interface {
 	DefaultSupported(vendor string, class *Class, srv *model.Server) bool
 }
 
+// DefaultRouteReasonFacts is an optional extension of DefaultRouteFacts: why the
+// driver cannot host the type with the class's default settings, as the detail
+// of the StorageIncompatible drop; empty when it does not know.
+type DefaultRouteReasonFacts interface {
+	DefaultRefusal(vendor string, class *Class, srv *model.Server) string
+}
+
 // SettingsFacts is an optional extension of Facts: why the driver cannot host the
 // type with the class's resolved settings, whatever profile is selected (AWS:
 // publicIPv6 on a type without IPv6); empty when it can. A type it refuses is

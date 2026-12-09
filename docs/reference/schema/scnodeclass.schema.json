@@ -2267,7 +2267,8 @@
                             "description": "tier of the root disk. A clone keeps the tier of its template, so the\ntier must be one an image template of the zone was made with. Built-in\ndefault: the plan's included tier where a template of it exists, else the\ntier of the template.",
                             "enum": [
                               "maxiops",
-                              "standard"
+                              "standard",
+                              "hdd"
                             ],
                             "type": "string"
                           }
@@ -14114,7 +14115,8 @@
                           "description": "tier of the root disk. A clone keeps the tier of its template, so the\ntier must be one an image template of the zone was made with. Built-in\ndefault: the plan's included tier where a template of it exists, else the\ntier of the template.",
                           "enum": [
                             "maxiops",
-                            "standard"
+                            "standard",
+                            "hdd"
                           ],
                           "type": "string"
                         }

@@ -291,10 +291,10 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	if st, err := decodeSettings(req.Settings); err == nil {
 		c, ok := d.systemDiskCategory(req.InstanceType, req.Zone, req.Type.BootableStorage, st)
 		if cands, _ := systemDiskCandidates(st); !ok && !slices.ContainsFunc(cands, func(c string) bool {
-			return bootsFrom(req.Type.BootableStorage, c)
+			return listsCategory(req.Type.BootableStorage, c, rootDisk(st).Level)
 		}) {
 			// Keeper's list has none of the categories the settings allow (or no list).
-			return nil, vendors.NotBootable(req.Type, cands[0])
+			return nil, vendors.NotBootable(req.Type, strings.Join(cands, " or "))
 		}
 		if !ok {
 			return nil, vendors.NewError(vendors.Unsupported, "NoSystemDiskCategory", fmt.Errorf(
@@ -504,18 +504,17 @@ func (d *Driver) loadDiskTypes(ctx context.Context, region string) {
 // categories the driver has no preference for are never chosen).
 var systemDiskPreference = []string{CategoryESSD, CategorySSD, CategoryEfficiency}
 
-// bootsFrom says whether the system disk category is among Keeper's bootable
-// storage types of the instance type. Keeper names an ESSD by its performance
-// level (cloud_essd-pl1): any level lists the category. Ids the driver has no
-// category for are ignored.
-func bootsFrom(bootable []string, category string) bool {
-	return slices.ContainsFunc(bootable, func(id string) bool {
-		for _, sep := range []string{"-pl", "_pl"} {
-			if c, _, ok := strings.Cut(id, sep); ok {
-				id = c
-			}
-		}
-		return id == category
+// listsCategory says whether Keeper's storage ids (bootable or compatible)
+// list the disk category. Keeper names an ESSD by its performance level
+// (cloud_essd-pl1), so for cloud_essd the level counts; the other categories
+// are listed by name. Ids the driver has no category for are ignored.
+func listsCategory(ids []string, category, level string) bool {
+	want := category
+	if category == CategoryESSD {
+		want += "-" + strings.ToLower(level)
+	}
+	return slices.ContainsFunc(ids, func(id string) bool {
+		return strings.ReplaceAll(strings.ToLower(id), "_pl", "-pl") == want
 	})
 }
 
@@ -539,7 +538,7 @@ func (d *Driver) systemDiskCategory(
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, c := range candidates {
-		if !bootsFrom(bootable, c) {
+		if !listsCategory(bootable, c, rootDisk(st).Level) {
 			continue
 		}
 		types, known := d.diskTypes[zoneDisk{zone, c}]

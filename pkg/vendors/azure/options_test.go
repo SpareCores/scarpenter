@@ -156,6 +156,8 @@ func TestDefaultRouteFollowsTheRootDiskType(t *testing.T) {
 		Root: &azure.RootDisk{StorageAccountType: "StandardSSD_LRS"}}}), d2v5, "1")[labels.ProfileStorage])
 
 	require.False(t, f.DefaultSupported(Vendor, class(azure.Settings{}), d2v5))
+	require.Contains(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), d2v5), "cannot boot from Premium_LRS volumes")
+	require.Empty(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), d2sv6))
 	require.True(t, f.DefaultSupported(Vendor, class(azure.Settings{}), d2sv6))
 	require.True(t, f.DefaultSupported(Vendor, pinned, d2v5))
 	require.True(t, f.DefaultSupported(Vendor, pinned, d2sv6))

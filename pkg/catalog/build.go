@@ -183,7 +183,7 @@ func (c *Catalog) buildVendor(snap *snapshot, class *Class, vendor string) *vend
 		// storage profile that makes it work, else not at all.
 		defaultOK := defaultRouteSupported(facts, vendor, class, srv)
 		if !defaultOK && len(union[labels.ProfileStorage]) == 0 {
-			drop(StorageIncompatible, "")
+			drop(StorageIncompatible, defaultRefusal(facts, vendor, class, srv))
 			continue
 		}
 		for _, o := range offs {
@@ -388,6 +388,15 @@ func typeRefusal(facts Facts, vendor string, class *Class, srv *model.Server, pr
 		}
 	}
 	return "", ""
+}
+
+// defaultRefusal asks the facts why the type does not work with the class's
+// default settings.
+func defaultRefusal(facts Facts, vendor string, class *Class, srv *model.Server) string {
+	if rf, ok := facts.(DefaultRouteReasonFacts); ok {
+		return rf.DefaultRefusal(vendor, class, srv)
+	}
+	return ""
 }
 
 // defaultRouteSupported asks the facts whether the type works with the class's

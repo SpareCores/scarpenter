@@ -215,8 +215,8 @@ profile. A launch with a root type the machine type cannot boot from is `Unsuppo
   resource references, and disk sizes, IOPS and throughput against the disk table (`pd-balanced` and
   `hyperdisk-balanced` from Keeper's storage rows of 2026-11-10, the others unverified); `publicIPv4:
   false` without your own subnets is refused (see [egress](#network-addresses-and-egress)).
-- **`Supported`**: a pinned root disk type the type can attach and boot from, data disks it can attach
-  (data disks by Keeper's compatible storage, the root disk by its bootable storage), local storage only on types that bundle local SSDs, Tier 1 only on
+- **`Supported`**: data disks the type can attach (Keeper's compatible storage; the root disk is checked
+  against its bootable storage for the default route and every profile, see Node settings), local storage only on types that bundle local SSDs, Tier 1 only on
   the series and sizes that offer it (30 vCPUs or more), compact placement only on the series that support
   it. The series tables for these are in `series.go` and **unverified**.
 - **`PriceDelta`**: disks at Keeper's GB-month price of the region and disk type divided by 730, plus the

@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	api "github.com/SpareCores/scarpenter/pkg/apis/v1alpha1/alicloud"
@@ -144,17 +143,6 @@ func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
 	return true, ""
 }
 
-// entryFamily says whether the type belongs to the families that sell
-// cloud_essd_entry (ecs.u1 and ecs.e: plan 21 section 4).
-func entryFamily(instanceType string) bool {
-	fam, ok := FamilyOf(instanceType)
-	if !ok {
-		return false
-	}
-	name := strings.TrimPrefix(fam, "ecs.")
-	return name == "u1" || strings.HasPrefix(name, "e-") || name == "e"
-}
-
 func (d *Driver) supportsStorage(
 	block json.RawMessage, it vendors.CatalogType, zone string, ti TypeInfo, known bool,
 ) bool {
@@ -171,14 +159,13 @@ func (d *Driver) supportsStorage(
 	if _, ok := d.systemDiskCategory(instanceType, zone, it.BootableStorage, Settings{Storage: &st}); !ok {
 		return false
 	}
-	disks := make([]resolvedDisk, 0, 1+len(st.Data))
-	if st.Root != nil {
-		disks = append(disks, root)
-	}
-	disks = append(disks, dataDisks(Settings{Storage: &st})...)
-	for _, dk := range disks {
-		if dk.Category == CategoryESSDEntry && !entryFamily(instanceType) {
-			return false
+	// The root disk is checked against Keeper's bootable list above; the data
+	// disks against its compatible list where it has one (empty: unknown).
+	if len(it.CompatibleStorage) > 0 {
+		for _, dk := range dataDisks(Settings{Storage: &st}) {
+			if !listsCategory(it.CompatibleStorage, dk.Category, dk.Level) {
+				return false
+			}
 		}
 	}
 	// The system disk is one of the disks the type takes (DiskQuantity; whether it
