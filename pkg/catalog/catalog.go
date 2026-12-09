@@ -531,6 +531,9 @@ type Ref struct {
 	// CompatibleStorage are the storage types the server can attach (empty:
 	// unknown).
 	CompatibleStorage []string
+	// BootableStorage are the storage types the server can boot from (nil:
+	// unknown; empty: its local disk only).
+	BootableStorage []string
 }
 
 // Lookup resolves an instance type name of the current snapshot to its vendor
@@ -564,7 +567,8 @@ func (c *Catalog) Lookup(instanceType string) (Ref, bool) {
 }
 
 func refOf(vendor string, srv *model.Server) Ref {
-	return Ref{Vendor: vendor, APIReference: srv.APIReference, CompatibleStorage: srv.CompatibleStorage}
+	return Ref{Vendor: vendor, APIReference: srv.APIReference, CompatibleStorage: srv.CompatibleStorage,
+		BootableStorage: srv.BootableStorage}
 }
 
 // Type returns one instance type of the class by catalog name, without the

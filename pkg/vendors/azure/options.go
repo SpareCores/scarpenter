@@ -114,6 +114,16 @@ func supportsStorage(block json.RawMessage, sku SKU, known bool) bool {
 	return sku.MaxDataDisks == 0 || len(st.Data) <= sku.MaxDataDisks
 }
 
+// LaunchableType implements vendors.TypeChecker: the root disk type is the
+// driver's choice, so a size Keeper has no bootable storage data for is not
+// offered.
+func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if it.BootableStorage == nil {
+		return false, vendors.BootableUnknownReason(it.APIReference)
+	}
+	return true, ""
+}
+
 // attachable says whether Keeper lists every given disk type for the size; an
 // empty list (unknown) allows all.
 func attachable(types, compatible []string) bool {
@@ -121,20 +131,20 @@ func attachable(types, compatible []string) bool {
 	return len(compatible) == 0 || !slices.ContainsFunc(types, notListed)
 }
 
-// SupportsSettings implements vendors.SettingsChecker: Keeper lists the disk
-// types of the resolved settings for the size, the root disk's type (the
-// default Premium_LRS unless the NodeClass pins another; an ephemeral root has
-// none) and the data disks'. Sizes without premium storage are not offered
-// with a Premium root: SCarpenter never downgrades it (ADR-017).
+// SupportsSettings implements vendors.SettingsChecker: Keeper lists the root
+// disk's type of the resolved settings (the default Premium_LRS unless the
+// NodeClass pins another; an ephemeral root has none) as bootable for the size,
+// and the data disks' types as attachable. Sizes without premium storage are not
+// offered with a Premium root: SCarpenter never downgrades it (ADR-017).
 func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
 	st, err := DecodeSettings(s)
 	if err != nil {
 		return true // the launch reports the broken settings
 	}
-	var types []string
-	if root := st.Root(); root.Ephemeral == nil {
-		types = append(types, root.StorageAccountType)
+	if root := st.Root(); root.Ephemeral == nil && !it.Bootable(root.StorageAccountType) {
+		return false
 	}
+	var types []string
 	for _, dd := range st.DataDisks() {
 		types = append(types, dd.StorageAccountType)
 	}

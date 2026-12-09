@@ -504,6 +504,9 @@ type CatalogType struct {
 	// CompatibleStorage are the names of the vendor's storage types the type
 	// can attach (Keeper); empty: unknown, which no check acts on.
 	CompatibleStorage []string
+	// BootableStorage are the names of the storage types the type can boot from:
+	// nil is unknown (Keeper has no data), empty non-nil is the local disk only.
+	BootableStorage []string
 	// GPU is whether the catalog (Keeper) says the type has GPUs, by the rule
 	// that selects the NVIDIA driver: accelerator type GPU and a count above
 	// zero. False: none, or unknown. Set by the catalog, not at launch.

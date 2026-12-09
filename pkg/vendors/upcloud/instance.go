@@ -102,7 +102,7 @@ func (d *Driver) launchSpec(ctx context.Context, req vendors.CreateRequest) (Lau
 		zone = req.Region
 	}
 	root := rootOf(st)
-	tmpl, err := d.templateFor(ctx, zone, req.Image.Ref, root.Tier, plan)
+	tmpl, err := d.templateFor(ctx, zone, req.Image.Ref, root.Tier, req.Type)
 	if err != nil {
 		return LaunchSpec{}, PostCreate{}, err
 	}

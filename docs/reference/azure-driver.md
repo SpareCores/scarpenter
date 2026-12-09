@@ -158,10 +158,13 @@ has a green real run it is "offered, not yet verified"; the manual `gpu` scenari
 | placement profile | `proximityPlacementGroup`: `strategy: cluster` (one group per run key) or `use.name` |
 | settings | `adminSSHPublicKey`, `encryptionAtHost`, `imageOwner`, `subscriptionID` |
 
-The default root disk stays `Premium_LRS`; SCarpenter never downgrades it. The catalog checks Keeper's compatible
-storage of the size (`compatible_storage_ids`, the disk SKU names) against the settings a route resolves to: the
-root disk type (the default `Premium_LRS`, or the `storageAccountType` the NodeClass's block or the profile pins; an
-ephemeral root has none) and the data disks' types. A size that cannot attach them is not offered on that route.
+The default root disk stays `Premium_LRS`; SCarpenter never downgrades it. The catalog checks Keeper's storage of
+the size (the disk SKU names) against the settings a route resolves to: the root disk type (the default
+`Premium_LRS`, or the `storageAccountType` the NodeClass's block or the profile pins; an ephemeral root has none)
+against the size's bootable storage (`bootable_storage_ids`), and the data disks' types against its compatible
+storage (`compatible_storage_ids`). A size that cannot boot or attach them is not offered on that route. A size
+for which Keeper has no bootable data (null) is dropped as `NotLaunchable`. A launch whose root type the size cannot
+boot from is `Unsupported` (`NotBootable`).
 With the default route that means sizes without premium storage (`D2_v5`) are not offered at all, unless a storage
 profile makes them work: then the type is offered for claims that select such a profile (its `storage-profile`
 label has no `default`; Karpenter's scheduler may still match it for a claim that names no storage profile, but

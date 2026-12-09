@@ -52,32 +52,26 @@ type volumeLimits struct {
 	throughput       bool
 	minThroughput    int32
 	maxThroughput    int32
-	bootable         bool
 }
 
 var ebsLimits = map[awsapi.VolumeType]volumeLimits{
-	awsapi.VolumeTypeGP2: {minGiB: 1, maxGiB: 16384, bootable: true},
+	awsapi.VolumeTypeGP2: {minGiB: 1, maxGiB: 16384},
 	awsapi.VolumeTypeGP3: {minGiB: 1, maxGiB: 65536, iops: true, minIOPS: 3000, maxIOPS: 80000, iopsPerGiB: 500,
-		throughput: true, minThroughput: 125, maxThroughput: 2000, bootable: true},
-	awsapi.VolumeTypeIO1: {minGiB: 4, maxGiB: 16384, iops: true, minIOPS: 100, maxIOPS: 64000, iopsPerGiB: 50,
-		bootable: true},
-	awsapi.VolumeTypeIO2: {minGiB: 4, maxGiB: 65536, iops: true, minIOPS: 100, maxIOPS: 256000, iopsPerGiB: 1000,
-		bootable: true},
+		throughput: true, minThroughput: 125, maxThroughput: 2000},
+	awsapi.VolumeTypeIO1:      {minGiB: 4, maxGiB: 16384, iops: true, minIOPS: 100, maxIOPS: 64000, iopsPerGiB: 50},
+	awsapi.VolumeTypeIO2:      {minGiB: 4, maxGiB: 65536, iops: true, minIOPS: 100, maxIOPS: 256000, iopsPerGiB: 1000},
 	awsapi.VolumeTypeST1:      {minGiB: 125, maxGiB: 16384},
 	awsapi.VolumeTypeSC1:      {minGiB: 125, maxGiB: 16384},
-	awsapi.VolumeTypeStandard: {minGiB: 1, maxGiB: 1024, bootable: true},
+	awsapi.VolumeTypeStandard: {minGiB: 1, maxGiB: 1024},
 }
 
 // validateVolume checks a resolved volume against the limits of its type.
-func validateVolume(path string, v volume, root bool) []error {
+func validateVolume(path string, v volume) []error {
 	lim, ok := ebsLimits[v.Type]
 	if !ok {
 		return []error{fmt.Errorf("%s: unknown volume type %q", path, v.Type)}
 	}
 	var errs []error
-	if root && !lim.bootable {
-		errs = append(errs, fmt.Errorf("%s: %s volumes cannot be boot volumes", path, v.Type))
-	}
 	if v.GiB < lim.minGiB || v.GiB > lim.maxGiB {
 		errs = append(errs, fmt.Errorf("%s: %s volumes are %d to %d GiB, not %d", path, v.Type, lim.minGiB, lim.maxGiB,
 			v.GiB))
@@ -132,7 +126,7 @@ func validateStorage(path string, st *awsapi.Storage) []error {
 	}
 	var errs []error
 	if st.Root != nil {
-		errs = append(errs, validateVolume(path+".root", rootVolume(awsapi.Settings{Storage: st}), true)...)
+		errs = append(errs, validateVolume(path+".root", rootVolume(awsapi.Settings{Storage: st}))...)
 	}
 	names := map[string]bool{}
 	for i, dv := range st.Data {
@@ -141,7 +135,7 @@ func validateStorage(path string, st *awsapi.Storage) []error {
 			errs = append(errs, fmt.Errorf("%s: the volume name %q is used twice", p, dv.Name))
 		}
 		names[dv.Name] = true
-		errs = append(errs, validateVolume(p, dataVolume(dv), false)...)
+		errs = append(errs, validateVolume(p, dataVolume(dv))...)
 	}
 	if ls := st.LocalStorage; ls != nil && ls.Policy != common.LocalStorageIgnore && ls.MountPath == "" {
 		errs = append(errs, fmt.Errorf("%s.localStorage: policy %s needs a mountPath", path, ls.Policy))

@@ -53,30 +53,26 @@ type diskLimits struct {
 	minGiB, maxGiB int64
 	maxIOPS        int64
 	maxThroughput  int64
-	bootable       bool
 	// needsIOPS says that the type has no default and needs provisionedIops.
 	needsIOPS bool
 }
 
 var diskTable = map[gcpapi.DiskType]diskLimits{
-	gcpapi.DiskTypePDStandard:         {minGiB: 10, maxGiB: 65536, bootable: true},
-	gcpapi.DiskTypePDBalanced:         {minGiB: 10, maxGiB: 65536, bootable: true},
-	gcpapi.DiskTypePDSSD:              {minGiB: 10, maxGiB: 65536, bootable: true},
-	gcpapi.DiskTypeHyperdiskBalanced:  {minGiB: 4, maxGiB: 65536, maxIOPS: 160000, maxThroughput: 2400, bootable: true},
+	gcpapi.DiskTypePDStandard:         {minGiB: 10, maxGiB: 65536},
+	gcpapi.DiskTypePDBalanced:         {minGiB: 10, maxGiB: 65536},
+	gcpapi.DiskTypePDSSD:              {minGiB: 10, maxGiB: 65536},
+	gcpapi.DiskTypeHyperdiskBalanced:  {minGiB: 4, maxGiB: 65536, maxIOPS: 160000, maxThroughput: 2400},
 	gcpapi.DiskTypeHyperdiskExtreme:   {minGiB: 64, maxGiB: 65536, maxIOPS: 350000, maxThroughput: 10000, needsIOPS: true},
 	gcpapi.DiskTypeHyperdiskThroughpt: {minGiB: 2048, maxGiB: 32768, maxThroughput: 10000},
 	gcpapi.DiskTypeHyperdiskML:        {minGiB: 4, maxGiB: 65536, maxThroughput: 1200000},
 }
 
-func validateDisk(path string, dk Disk, root bool) []error {
+func validateDisk(path string, dk Disk) []error {
 	lim, ok := diskTable[gcpapi.DiskType(dk.Type)]
 	if !ok {
 		return []error{fmt.Errorf("%s: unknown disk type %q", path, dk.Type)}
 	}
 	var errs []error
-	if root && !lim.bootable {
-		errs = append(errs, fmt.Errorf("%s: %s disks cannot be boot disks", path, dk.Type))
-	}
 	if dk.SizeGb < lim.minGiB || dk.SizeGb > lim.maxGiB {
 		errs = append(errs, fmt.Errorf("%s: %s disks are %d to %d GiB, not %d", path, dk.Type, lim.minGiB, lim.maxGiB,
 			dk.SizeGb))
@@ -121,7 +117,7 @@ func validateStorage(path string, st *gcpapi.Storage) []error {
 				errs = append(errs, fmt.Errorf("%s.root: boot disks are 10 to 65536 GiB, not %d", path, *r.SizeGb))
 			}
 		} else {
-			errs = append(errs, validateDisk(path+".root", rootDisk(gcpapi.Settings{Storage: st}, nil), true)...)
+			errs = append(errs, validateDisk(path+".root", rootDisk(gcpapi.Settings{Storage: st}, nil))...)
 		}
 	}
 	names := map[string]bool{}
@@ -131,7 +127,7 @@ func validateStorage(path string, st *gcpapi.Storage) []error {
 			errs = append(errs, fmt.Errorf("%s: the disk name %q is used twice", p, dd.Name))
 		}
 		names[dd.Name] = true
-		errs = append(errs, validateDisk(p, dataDisk(dd), false)...)
+		errs = append(errs, validateDisk(p, dataDisk(dd))...)
 	}
 	if ls := st.LocalStorage; ls != nil && ls.Policy != common.LocalStorageIgnore && ls.MountPath == "" {
 		errs = append(errs, fmt.Errorf("%s.localStorage: policy %s needs a mountPath", path, ls.Policy))

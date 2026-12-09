@@ -7,6 +7,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package oci_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/oracle/oci-go-sdk/v65/identity"
@@ -14,9 +15,25 @@ import (
 
 	"github.com/SpareCores/scarpenter/pkg/catalog"
 	"github.com/SpareCores/scarpenter/pkg/catalog/catalogtest"
+	"github.com/SpareCores/scarpenter/pkg/catalog/model"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 	"github.com/SpareCores/scarpenter/pkg/vendors/facts"
 )
+
+// bootableSource gives every server of the committed OCI snapshot the three
+// boot volume levels: the snapshot predates Keeper's bootable_storage_ids.
+type bootableSource struct{ catalog.Source }
+
+func (b bootableSource) Load(ctx context.Context, req catalog.Request) (*model.Data, error) {
+	data, err := b.Source.Load(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	for i := range data.Servers {
+		data.Servers[i].BootableStorage = bootable
+	}
+	return data, nil
+}
 
 // The catalog built from Keeper's snapshot of oci over the driver's own facts offers every type in every
 // availability domain the tenancy lists for the region, whatever the crawler's AD numbering gave
@@ -27,7 +44,7 @@ func TestCatalogOffersEveryTypeInEveryADOfTheTenancy(t *testing.T) {
 	e := newEnv(t)
 	// A Phoenix with the three ADs the crawler's tenancy had, named under this tenancy's prefix.
 	e.c.AddRegion("us-phoenix-1", identity.RegionSubscriptionStatusReady, "tEsT:PHX-AD-1", "tEsT:PHX-AD-2", "tEsT:PHX-AD-3")
-	src := catalogtest.SourceAt(catalogtest.ServerWithOCI(t).URL)
+	src := bootableSource{catalogtest.SourceAt(catalogtest.ServerWithOCI(t).URL)}
 	f := facts.New(facts.Options{Registry: vendors.NewRegistryFrom(e.d)})
 	if err := f.Load(t.Context()); err != nil {
 		t.Fatal(err)

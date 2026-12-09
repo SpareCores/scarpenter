@@ -298,14 +298,20 @@ the rest of the selector is checked against the driver's capability declaration:
 placeholders and `orderBy`; a `use` that selects nothing is invalid),
 and the EBS limits per volume type:
 
-| Type | Size (GiB) | IOPS | Throughput (MiB/s) | Boot volume |
-|---|---|---|---|---|
-| gp2 | 1 to 16384 | none | none | yes |
-| gp3 | 1 to 65536 | 3000 to 80000, at most 500 per GiB | 125 to 2000, at least 4 IOPS per MiB/s | yes |
-| io1 | 4 to 16384 | 100 to 64000 (needed), at most 50 per GiB | none | yes |
-| io2 | 4 to 65536 | 100 to 256000 (needed), at most 1000 per GiB | none | yes |
-| st1, sc1 | 125 to 16384 | none | none | no |
-| standard | 1 to 1024 | none | none | yes |
+| Type | Size (GiB) | IOPS | Throughput (MiB/s) |
+|---|---|---|---|
+| gp2 | 1 to 16384 | none | none |
+| gp3 | 1 to 65536 | 3000 to 80000, at most 500 per GiB | 125 to 2000, at least 4 IOPS per MiB/s |
+| io1 | 4 to 16384 | 100 to 64000 (needed), at most 50 per GiB | none |
+| io2 | 4 to 65536 | 100 to 256000 (needed), at most 1000 per GiB | none |
+| st1, sc1 | 125 to 16384 | none | none |
+| standard | 1 to 1024 | none | none |
+
+Which volume type an instance type boots from is Keeper's `bootable_storage_ids`, not a table of the driver: the
+root `volumeType` (default `gp3`) must be listed for the type. A pinned root type that is not listed (for example
+`st1` or `sc1`, which no type boots from) makes the route unsupported for that type and a launch with it is
+`Unsupported` (`NotBootable`); ids the driver has no volume type for (adaptive volumes such as `gp3a`) are ignored. A type for
+which Keeper has no bootable data (null) is dropped as `NotLaunchable`.
 
 (The limits are those of the AWS documentation, cross-checked on 2026-11-07 with
 Keeper's anonymous `/table/storage` rows, which give GB and MB/s: gp3 70369 GB,

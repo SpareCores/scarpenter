@@ -56,7 +56,7 @@ func TestRootDiskIsThePlansUnlessTheNodeClassSetsIt(t *testing.T) {
 func offering(plan string, gb float64) vendors.Offering {
 	return vendors.Offering{
 		Region: testZone, Zone: testZone, CapacityType: vendors.CapacityOnDemand, APIReference: plan,
-		Type: vendors.CatalogType{APIReference: plan, LocalStorageGB: gb},
+		Type: vendors.CatalogType{APIReference: plan, LocalStorageGB: gb, BootableStorage: bootableOf(plan)},
 	}
 }
 

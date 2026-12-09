@@ -99,6 +99,9 @@ type Fixture struct {
 	// that exist on-demand only have no spot quota).
 	InstanceTypes     []string
 	UnknownQuotaTypes []string
+	// BootableStorage are the storage types Keeper lists as bootable for
+	// InstanceType, for the drivers that choose the boot volume type.
+	BootableStorage []string
 	// ExhaustQuota makes the buckets that req consumes unable to take another
 	// instance (the vendor's next launch of req fails with its quota error).
 	ExhaustQuota func(t *testing.T, d vendors.Driver, req vendors.CreateRequest)
@@ -224,8 +227,10 @@ func (e *env) request(t *testing.T) vendors.CreateRequest {
 	}
 	return vendors.CreateRequest{
 		Region: e.region, Zone: e.zone, InstanceType: e.fx.InstanceType, CapacityType: capType, Arch: arch,
-		Image:    vendors.Image{Ref: "image"},
-		Type:     vendors.CatalogType{Vendor: e.d.Vendor(), APIReference: e.fx.InstanceType},
+		Image: vendors.Image{Ref: "image"},
+		Type: vendors.CatalogType{
+			Vendor: e.d.Vendor(), APIReference: e.fx.InstanceType, BootableStorage: e.fx.BootableStorage,
+		},
 		UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: clusterName, vendors.TagNodeClaim: name, vendors.TagNodePool: "pool",

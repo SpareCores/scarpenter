@@ -33,8 +33,8 @@ const (
 // Supported implements vendors.NodeOptions: the profiles of the NodeClass that the
 // machine type can honour (ADR-017: nothing is degraded silently). The series
 // facts are the tables of series.go.
-//   - storage: a pinned root disk type must be one the series boots from, data
-//     disks one it attaches; local storage (mount or raid0) needs a type that
+//   - storage: data disks must be types the machine type attaches (the root
+//     disk is checked by SupportsSettings); local storage (mount or raid0) needs a type that
 //     bundles local SSDs;
 //   - network: Tier 1 needs a series and size that offer it;
 //   - placement: compact placement needs a series that supports it; spread and
@@ -68,11 +68,6 @@ func supportsStorage(block json.RawMessage, it vendors.CatalogType) bool {
 	if err != nil {
 		return false
 	}
-	if st.Root != nil && st.Root.DiskType != "" {
-		if !diskTable[st.Root.DiskType].bootable || !attachable(it, st.Root.DiskType) {
-			return false
-		}
-	}
 	for _, dd := range st.Data {
 		if !attachable(it, dd.DiskType) {
 			return false
@@ -82,6 +77,29 @@ func supportsStorage(block json.RawMessage, it vendors.CatalogType) bool {
 		return false
 	}
 	return true
+}
+
+var _ vendors.TypeChecker = (*Driver)(nil)
+
+// LaunchableType implements vendors.TypeChecker: the root disk type is the
+// driver's choice, so a type Keeper has no bootable storage data for is not
+// offered.
+func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if it.BootableStorage == nil {
+		return false, vendors.BootableUnknownReason(it.APIReference)
+	}
+	return true, ""
+}
+
+// SupportsSettings implements vendors.SettingsChecker: the root disk of the
+// resolved settings (the default of the machine type unless the NodeClass pins
+// a type) is a type Keeper lists as bootable for it.
+func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	st, err := decodeSettings(s)
+	if err != nil {
+		return true // the launch reports the broken settings
+	}
+	return it.Bootable(rootDisk(st, it.BootableStorage).Type)
 }
 
 // attachable says whether Keeper lists the disk type for the machine type; an
@@ -136,7 +154,7 @@ func (d *Driver) PriceDelta(s vendors.VendorSettings, o vendors.Offering) (float
 			complete = false
 		}
 	}
-	disk(rootDisk(st, o.Type.CompatibleStorage))
+	disk(rootDisk(st, o.Type.BootableStorage))
 	for _, dd := range dataDisks(st) {
 		disk(dataDisk(dd))
 	}

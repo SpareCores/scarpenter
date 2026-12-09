@@ -88,10 +88,27 @@ func (d *Driver) RefuseSettings(s vendors.VendorSettings, it vendors.CatalogType
 
 var _ vendors.TypeChecker = (*Driver)(nil)
 
-// LaunchableType implements vendors.TypeChecker: a bare metal type (Keeper's
-// hypervisor, the *.metal types) is not offered while the registration timeout
-// is too short for it. Bare metal can be spot on AWS, so spot is not refused.
+// SupportsSettings implements vendors.SettingsChecker: Keeper lists the root
+// volume type of the resolved settings (the default unless the NodeClass pins
+// another) among the types the instance type boots from. Types Keeper lists
+// that the driver does not know (gp3a) are never chosen.
+func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	st, err := decodeSettings(s)
+	if err != nil {
+		return true // the launch reports the broken settings
+	}
+	return it.Bootable(string(rootVolume(st).Type))
+}
+
+// LaunchableType implements vendors.TypeChecker: a type Keeper has no bootable
+// storage data for is not offered (the root volume type is the driver's
+// choice), and a bare metal type (Keeper's hypervisor, the *.metal types) is not
+// offered while the registration timeout is too short for it. Bare metal can be
+// spot on AWS, so spot is not refused.
 func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if it.BootableStorage == nil {
+		return false, vendors.BootableUnknownReason(it.APIReference)
+	}
 	if err := d.checkBareMetalWindow(it); err != nil {
 		return false, err.Error()
 	}

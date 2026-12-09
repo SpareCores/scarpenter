@@ -204,6 +204,9 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 	if err := d.checkImageShape(ctx, req, t.Shape); err != nil {
 		return nil, err
 	}
+	if st, err := decodeSettings(req.Settings); err == nil && !req.Type.Bootable(st.Storage.Root.Performance) {
+		return nil, vendors.NotBootable(req.Type, st.Storage.Root.Performance)
+	}
 	key := attemptKey(req)
 	spec, err := d.launchSpec(ctx, req, t, ad)
 	if err != nil {

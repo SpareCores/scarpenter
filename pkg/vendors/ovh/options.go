@@ -112,6 +112,18 @@ func (d *Driver) Supported(_ vendors.CatalogType, _ string, p vendors.Profiles) 
 	return out
 }
 
+// SupportsSettings implements vendors.SettingsChecker: a flavor boots from the
+// local disk, so only a root that boots from a Cinder volume needs the volume
+// type to be one Keeper lists as bootable for the flavor.
+func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	st, err := ParseVendorSettings(s)
+	if err != nil {
+		return true // the launch reports the broken settings
+	}
+	b := st.Storage.Root.BootFromVolume
+	return b == nil || it.Bootable(b.VolumeType)
+}
+
 func supportsStorage(block json.RawMessage) bool {
 	st, err := decodeStorage(block)
 	if err != nil || st.LocalStorage != nil {

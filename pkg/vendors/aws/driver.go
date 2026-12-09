@@ -368,6 +368,7 @@ var (
 	_ vendors.ImageReporter      = (*Driver)(nil)
 	_ vendors.NodeOptions        = (*Driver)(nil)
 	_ vendors.SettingsRefuser    = (*Driver)(nil)
+	_ vendors.SettingsChecker    = (*Driver)(nil)
 	_ vendors.EpochReporter      = (*Driver)(nil)
 	_ vendors.ManagedResources   = (*Driver)(nil)
 	_ vendors.QuotaReporter      = (*Driver)(nil)

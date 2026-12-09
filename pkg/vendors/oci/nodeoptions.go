@@ -90,6 +90,16 @@ func (d *Driver) Supported(vendors.CatalogType, string, vendors.Profiles) map[st
 	return nil
 }
 
+// SupportsSettings implements vendors.SettingsChecker: the performance level of
+// the boot volume is one Keeper lists as bootable for the shape.
+func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
+	st, err := decodeSettings(s)
+	if err != nil {
+		return true // the launch reports the broken settings
+	}
+	return it.Bootable(st.Storage.Root.Performance)
+}
+
 // PriceDelta implements vendors.NodeOptions: the root volume's GB times the GB-month price of the
 // region and performance level over 730 hours (the level's price includes its VPUs: balanced
 // 0.0425 = 0.0255 + 10 x 0.0017). It is incomplete when the price is unknown, for a volume with more
@@ -226,6 +236,7 @@ func (d *Driver) requireGroups(ctx context.Context, req vendors.PrepareRequest, 
 
 var (
 	_ vendors.NodeOptions         = (*Driver)(nil)
+	_ vendors.SettingsChecker     = (*Driver)(nil)
 	_ vendors.EpochReporter       = (*Driver)(nil)
 	_ vendors.KeeperPriceConsumer = (*Driver)(nil)
 	_ vendors.RegionPriced        = (*Driver)(nil)

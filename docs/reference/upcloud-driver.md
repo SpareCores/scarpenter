@@ -97,10 +97,14 @@ platform); `NodeClassValidator` refuses it.
   labels must say the pinned release (ADR-017): another release is `ImageVersionMismatch`, none `ImageVersionUnknown`.
 - **Tiers.** A clone keeps the tier of its template. A selector that matches one template per tier is fine: the
   MaxIOPS one is the resolved image, and the launch takes the sibling of the same release in the root tier it needs
-  (`storage.root.tier`, else the plan's included tier where such a template exists, else the resolved template's tier).
+  (`storage.root.tier`, which must be a tier Keeper lists as bootable for the plan (`bootable_storage_ids`); else the first of
+  `maxiops`, `standard`, `hdd` that the plan boots from and a template of the release exists for). A plan for which
+  Keeper has no bootable data (null) is dropped as `NotLaunchable`; a launch whose root tier the plan cannot boot from
+  is `Unsupported` (`NotBootable`).
   A tier with no template is `Unsupported` with the label to import. Two templates of one tier under the default
-  select are ambiguous. So a Starter plan (included disk Standard) clones the Standard template when one exists, at
-  the plan's price, and the MaxIOPS one otherwise; a Standard clone takes minutes (L5), which is the launch time.
+  select are ambiguous. So a Starter plan (Keeper lists Standard and HDD, no MaxIOPS) clones the Standard template, at the
+  plan's price, and is `Unsupported` (`NotBootable`) in a zone that has only a MaxIOPS template; a Standard clone takes
+  minutes (L5), which is the launch time.
 - `ReportImages` lists the account's templates once and applies the selector per zone: a zone without a template is
   not ready, with the zone named and "import the Flatcar template for <version>".
 - The template's size is the image's root disk size. amd64 only (UpCloud has x86_64 plans only): an `arm64` request is `Unsupported` with or
@@ -238,7 +242,7 @@ profile: `nicModel` exists and has no use (ADR-017).
 
 | Setting | Value |
 |---|---|
-| `storage.root.tier` | `maxiops` or `standard`. Default: the plan's included tier where a template of it exists, else the template's tier. The one type-dependent default of the driver, like GCP's Hyperdisk series. |
+| `storage.root.tier` | `maxiops` or `standard`. A pinned tier must be one Keeper lists as bootable for the plan. Default: the first of `maxiops`, `standard`, `hdd` that the plan boots from (`bootable_storage_ids`) and a template of the release exists for. The one type-dependent default of the driver, like GCP's Hyperdisk series. |
 | `storage.root.size` | 10 to 1024 (UpCloud's GB are read as GiB). Default: the plan's included storage, at least 25 GB. A disk larger than the plan's is billed in full, so the default is the plan's. The scheduler's ephemeral storage is this size (`RootDiskForType`). |
 | `storage.root.encrypted` | default `true` (free) |
 | `storage.data[]` | `name`, `filesystem`, `mountPath`, `tier` (`maxiops`, `standard`, `hdd`), `size`, `encrypted`; at most three; created in the create call, labelled as the root disk is, and deleted with the server. The first-boot unit finds the device by the virtio serial pattern `*` and the size (the UpCloud serial is the first 20 hex digits of the storage UUID, unknown before the create), so equal-size disks rely on the unit's lock. |

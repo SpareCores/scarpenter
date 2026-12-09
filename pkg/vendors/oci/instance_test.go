@@ -201,7 +201,7 @@ func TestSizeBeyondNumaNode(t *testing.T) {
 
 // launchable is LaunchableType of an API reference, inverted to read as "refused".
 func launchable(d *driver.Driver, apiReference string) (string, bool) {
-	ok, why := d.LaunchableType(vendors.CatalogType{Vendor: driver.Name, APIReference: apiReference})
+	ok, why := d.LaunchableType(vendors.CatalogType{Vendor: driver.Name, APIReference: apiReference, BootableStorage: bootable})
 	return why, !ok
 }
 

@@ -190,12 +190,16 @@ func numaError(t InstanceType, si *shapeInfo) error {
 
 var _ vendors.TypeChecker = (*Driver)(nil)
 
-// LaunchableType implements vendors.TypeChecker: a bare metal shape while the
+// LaunchableType implements vendors.TypeChecker: a shape Keeper has no bootable
+// storage data for (the boot volume level must be one it boots from), a bare metal shape while the
 // registration timeout is too short for it, and a size beyond one NUMA node of
 // its shape is not launched, by the limits of any shape table the driver has
 // read (shapeInfo changes bump NodeOptionsEpoch). Until a table is read the type
 // is launchable.
 func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if it.BootableStorage == nil {
+		return false, vendors.BootableUnknownReason(it.APIReference)
+	}
 	t, err := ParseType(it.APIReference)
 	if err != nil {
 		return true, ""

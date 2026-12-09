@@ -36,7 +36,7 @@ const diskSerialPattern = "*"
 // refused in some zones), a public IPv4 of up to 100 Mbit/s pay by traffic, and
 // metadata access without a token, which Ignition's aliyun provider needs. The
 // category is left out on purpose: it is cloud_essd PL0 where the type takes it
-// and the next category it takes otherwise (systemDiskCategory), while a
+// and the next category Keeper lists as bootable for the type (systemDiskCategory), while a
 // category the NodeClass sets is pinned.
 const defaultSettings = `{"storage":{"root":{"size":"64Gi",` +
 	`"encrypted":false}},` +
@@ -116,7 +116,7 @@ func (d *Driver) Supported(it vendors.CatalogType, zone string, p vendors.Profil
 			ok := false
 			switch kind {
 			case vendors.ProfileStorage:
-				ok = d.supportsStorage(block, it.APIReference, zone, ti, known)
+				ok = d.supportsStorage(block, it, zone, ti, known)
 			case vendors.ProfileNetwork:
 				ok = decodeNetwork(block) == nil
 			case vendors.ProfilePlacement:
@@ -134,6 +134,16 @@ func (d *Driver) Supported(it vendors.CatalogType, zone string, p vendors.Profil
 	return out
 }
 
+// LaunchableType implements vendors.TypeChecker: the system disk category is the
+// driver's choice, so a type Keeper has no bootable storage data for is not
+// offered.
+func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if it.BootableStorage == nil {
+		return false, vendors.BootableUnknownReason(it.APIReference)
+	}
+	return true, ""
+}
+
 // entryFamily says whether the type belongs to the families that sell
 // cloud_essd_entry (ecs.u1 and ecs.e: plan 21 section 4).
 func entryFamily(instanceType string) bool {
@@ -145,7 +155,10 @@ func entryFamily(instanceType string) bool {
 	return name == "u1" || strings.HasPrefix(name, "e-") || name == "e"
 }
 
-func (d *Driver) supportsStorage(block json.RawMessage, instanceType, zone string, ti TypeInfo, known bool) bool {
+func (d *Driver) supportsStorage(
+	block json.RawMessage, it vendors.CatalogType, zone string, ti TypeInfo, known bool,
+) bool {
+	instanceType := it.APIReference
 	st, err := decodeStorage(block)
 	if err != nil {
 		return false
@@ -155,7 +168,7 @@ func (d *Driver) supportsStorage(block json.RawMessage, instanceType, zone strin
 	if root.Encrypted && encryptedRootDenied[zone] {
 		return false
 	}
-	if _, ok := d.systemDiskCategory(instanceType, zone, Settings{Storage: &st}); !ok {
+	if _, ok := d.systemDiskCategory(instanceType, zone, it.BootableStorage, Settings{Storage: &st}); !ok {
 		return false
 	}
 	disks := make([]resolvedDisk, 0, 1+len(st.Data))
@@ -201,7 +214,7 @@ func (d *Driver) PriceDelta(s vendors.VendorSettings, o vendors.Offering) (float
 		}
 	}
 	root := rootDisk(st)
-	if c, ok := d.systemDiskCategory(o.APIReference, o.Zone, st); ok && c != root.Category {
+	if c, ok := d.systemDiskCategory(o.APIReference, o.Zone, o.Type.BootableStorage, st); ok && c != root.Category {
 		root = resolvedDisk{Category: c, GiB: root.GiB}
 	}
 	disk(root)

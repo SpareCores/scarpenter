@@ -24,6 +24,7 @@ func baseRequest() vendors.CreateRequest {
 	return vendors.CreateRequest{
 		Region: "ap-southeast-1", Zone: "ap-southeast-1a", InstanceType: "ecs.g8y.large",
 		CapacityType: vendors.CapacityOnDemand, Arch: "arm64",
+		Type:     vendors.CatalogType{Vendor: Vendor, APIReference: "ecs.g8y.large", BootableStorage: bootAll},
 		Image:    vendors.Image{Ref: "m-flatcar-arm64", RootDiskBytes: 9 << 30},
 		UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{

@@ -132,6 +132,9 @@ func NewLaunchSpec(
 	if err := l.validate(); err != nil {
 		return LaunchSpec{}, err
 	}
+	if root := st.Root(); root.Ephemeral == nil && !req.Type.Bootable(root.StorageAccountType) {
+		return LaunchSpec{}, vendors.NotBootable(req.Type, root.StorageAccountType)
+	}
 	return l, nil
 }
 

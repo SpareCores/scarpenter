@@ -33,11 +33,14 @@ type candidate struct {
 	apiReference string
 	// compatibleStorage are the storage types the type can attach (empty: unknown).
 	compatibleStorage []string
-	typeName          string
-	region            string
-	zone              string
-	capacityType      string
-	price             float64
+	// bootableStorage are the storage types the type can boot from (nil:
+	// unknown; empty: its local disk only).
+	bootableStorage []string
+	typeName        string
+	region          string
+	zone            string
+	capacityType    string
+	price           float64
 	// headroom is the quota headroom of the offering (the minimum over the
 	// buckets it consumes), -1 when the quota is unknown.
 	headroom int64
@@ -105,8 +108,9 @@ func (c *CloudProvider) candidates(
 			}
 			cand := candidate{
 				vendor: ref.Vendor, apiReference: ref.APIReference, compatibleStorage: ref.CompatibleStorage,
-				typeName: it.Name,
-				region:   off.Requirements.Get(corev1.LabelTopologyRegion).Any(), zone: off.Zone(),
+				bootableStorage: ref.BootableStorage,
+				typeName:        it.Name,
+				region:          off.Requirements.Get(corev1.LabelTopologyRegion).Any(), zone: off.Zone(),
 				capacityType: off.CapacityType(), price: off.Price, headroom: -1, it: it, off: off,
 			}
 			if !c.settle(ctx, nc, res, reqs, &cand) {

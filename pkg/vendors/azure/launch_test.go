@@ -261,3 +261,35 @@ func TestAdminKeyOverridesGenerated(t *testing.T) {
 	l := e.spec(t, request{nodeClaim: "a", raw: `{"adminSSHPublicKey":"ssh-ed25519 OPERATOR"}`})
 	require.Equal(t, "ssh-ed25519 OPERATOR", l.SSHPublicKey)
 }
+
+// The root disk's type must be one Keeper lists as bootable for the size; an
+// ephemeral root has none.
+func TestLaunchSpecChecksTheBootDisk(t *testing.T) {
+	e := newEnv(t)
+	skus := skuTable(t, e, testRegion)
+	for name, tc := range map[string]struct {
+		raw      string
+		bootable []string
+		refused  bool
+	}{
+		"the default":             {``, []string{"Premium_LRS"}, false},
+		"a pinned bootable type":  {`{"storage":{"root":{"storageAccountType":"StandardSSD_LRS"}}}`, []string{"Premium_LRS", "StandardSSD_LRS"}, false},
+		"a pinned other type":     {`{"storage":{"root":{"storageAccountType":"StandardSSD_ZRS"}}}`, []string{"Premium_LRS", "StandardSSD_LRS"}, true},
+		"the default, not listed": {``, []string{"StandardSSD_LRS"}, true},
+		"no data":                 {``, nil, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			req, img := request{nodeClaim: "a", raw: tc.raw}.build(t)
+			req.Type.BootableStorage = tc.bootable
+			sku := skus[req.InstanceType]
+			_, err := NewLaunchSpec(req, testCluster, img, nil, "", &sku, "key")
+			if !tc.refused {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			require.Equal(t, vendors.Unsupported, vendors.ClassOf(err))
+			require.Equal(t, vendors.CodeNotBootable, vendors.CodeOf(err))
+		})
+	}
+}

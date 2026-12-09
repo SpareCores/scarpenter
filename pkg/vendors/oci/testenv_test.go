@@ -183,11 +183,15 @@ func restart(t testing.TB, c *fake.Cloud, cluster string, opts ...driver.Option)
 	return &env{d: d, c: c, clock: clk}
 }
 
+// bootable are the boot volume levels Keeper lists for the test shapes.
+var bootable = []string{"balanced", "higher-performance", "ultra-high-performance"}
+
 // request is a launch of the seeded subnet, on-demand, in the first zone.
 func request(typ string) vendors.CreateRequest {
 	return vendors.CreateRequest{
 		Region: testRegion, Zone: testZone, InstanceType: typ, CapacityType: vendors.CapacityOnDemand, Arch: "amd64",
 		Image:    vendors.Image{Ref: fake.SeedImage},
+		Type:     vendors.CatalogType{Vendor: driver.Name, APIReference: typ, BootableStorage: bootable},
 		UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: testCluster, vendors.TagNodeClaim: "claim-1", vendors.TagNodePool: "pool",

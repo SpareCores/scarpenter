@@ -202,6 +202,9 @@ func flatcarImage(region, arch, channel, version string) fake.Image {
 	}
 }
 
+// bootable are the volume types Keeper lists as bootable for the test types.
+var bootable = []string{"gp2", "gp3", "io1", "io2", "standard"}
+
 var launchCounter int
 
 // request is a launch request of the tests: on-demand in the first zone.
@@ -210,6 +213,7 @@ func request(region, zone, typ, capacity string) vendors.CreateRequest {
 	name := "claim-" + typ + "-" + region + "-" + strings.Repeat("x", launchCounter%5) + string(rune('a'+launchCounter%26))
 	return vendors.CreateRequest{
 		Region: region, Zone: zone, InstanceType: typ, CapacityType: capacity, Arch: "amd64",
+		Type:  vendors.CatalogType{Vendor: "aws", APIReference: typ, BootableStorage: bootable},
 		Image: vendors.Image{Ref: "ami-0000000000000image"}, UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: testCluster, vendors.TagNodeClaim: name, vendors.TagNodePool: "pool",

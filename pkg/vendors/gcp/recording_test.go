@@ -36,7 +36,8 @@ func TestRecordedKeeperPricesAreFoundByName(t *testing.T) {
 	}
 	// The way the catalog hands rows to drivers: through the facts.
 	facts.New(facts.Options{Registry: vendors.NewRegistryFrom(d)}).SetKeeperPrices(data.Version, data.StoragePrices, data.IPv4Prices)
-	off := vendors.Offering{Region: "europe-west3", APIReference: "e2-small"}
+	off := vendors.Offering{Region: "europe-west3", APIReference: "e2-small",
+		Type: vendors.CatalogType{BootableStorage: bootable}}
 	if price, complete := d.PriceDelta(d.Defaults(), off); !complete || price <= 0 {
 		t.Errorf("PriceDelta in europe-west3 = %v, complete %v; want the default disk and address priced", price, complete)
 	}

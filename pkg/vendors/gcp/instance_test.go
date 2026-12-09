@@ -24,6 +24,9 @@ import (
 
 var reqCounter atomic.Int32
 
+// bootable are the disk types Keeper lists as bootable for e2-small.
+var bootable = []string{"pd-standard", "pd-balanced", "pd-ssd"}
+
 // request is a launch of e2-small in zone a with the seeded subnetwork.
 func request(settings string) vendors.CreateRequest {
 	n := reqCounter.Add(1)
@@ -32,7 +35,7 @@ func request(settings string) vendors.CreateRequest {
 	return vendors.CreateRequest{
 		Region: fake.SeedRegion, Zone: fake.SeedZoneA, InstanceType: "e2-small", CapacityType: vendors.CapacityOnDemand,
 		Arch: "amd64", Image: vendors.Image{Ref: "image"}, UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
-		Settings: s,
+		Settings: s, Type: vendors.CatalogType{Vendor: "gcp", APIReference: "e2-small", BootableStorage: bootable},
 		Prepared: &vendors.Prepared{Resources: []vendors.ResourceRef{
 			{Kind: gcp.KindSubnets, Region: fake.SeedRegion, ID: gcp.SubnetworkURL(testProject, fake.SeedRegion, fake.SeedSubnet)},
 			{Kind: gcp.KindFirewalls, ID: "nodes"}, {Kind: gcp.KindRunFirewalls, ID: "scarpenter-run-1"},

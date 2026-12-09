@@ -68,8 +68,6 @@ func TestValidateNodeClass(t *testing.T) {
 	bad("an image project of an architecture", nodeClass(&gcpapi.Settings{ImageProjects: &gcpapi.ImageProjects{ARM64: "X"}}), "not a project ID")
 	bad("a service account", nodeClass(&gcpapi.Settings{ServiceAccount: "me@example.com"}), "service account e-mail")
 	bad("a reserved metadata key", nodeClass(&gcpapi.Settings{Metadata: map[string]string{"user-data": "x"}}), "reserved")
-	bad("a root disk that cannot boot", nodeClass(&gcpapi.Settings{Storage: &gcpapi.Storage{
-		Root: &gcpapi.RootDisk{DiskType: "hyperdisk-ml", SizeGb: new(int64(100))}}}), "cannot be boot disks")
 	bad("a root disk too small", nodeClass(&gcpapi.Settings{Storage: &gcpapi.Storage{
 		Root: &gcpapi.RootDisk{SizeGb: new(int64(5))}}}), "boot disks are 10 to 65536")
 	bad("IOPS on a PD", nodeClass(&gcpapi.Settings{Storage: &gcpapi.Storage{

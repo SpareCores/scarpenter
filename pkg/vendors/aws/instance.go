@@ -209,6 +209,9 @@ func (d *Driver) runInput(ctx context.Context, req vendors.CreateRequest) (*ec2.
 	}
 	root := d.rootDevice(ctx, req.Region, req.Image.Ref)
 	rv := rootVolume(st)
+	if !req.Type.Bootable(string(rv.Type)) {
+		return nil, vendors.NotBootable(req.Type, string(rv.Type))
+	}
 	if want := int64(rv.GiB) * giB; req.Image.RootDiskBytes > want {
 		return nil, vendors.NewError(vendors.Fatal, codeInvalidSettings, fmt.Errorf(
 			"the root volume of %d GiB is smaller than the image's root disk of %d GiB", rv.GiB,

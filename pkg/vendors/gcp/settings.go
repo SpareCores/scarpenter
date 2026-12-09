@@ -15,10 +15,10 @@ import (
 )
 
 // The built-in defaults (00a section 5.3, layer 1): a 64 GiB root disk; its type
-// is pd-balanced, or hyperdisk-balanced where Keeper lists no pd-balanced for
-// the machine type (DefaultRootDiskType, decided per machine type at launch, which is
-// why the default block names no type: a pinned pd-balanced and the default
-// must stay distinguishable).
+// comes from the disk types Keeper lists as bootable for the machine type
+// (DefaultRootDiskType, decided per machine type at launch, which is why the
+// default block names no type: a pinned pd-balanced and the default must stay
+// distinguishable).
 const (
 	defaultRootGiB = 64
 	giB            = int64(1) << 30
@@ -77,8 +77,8 @@ func decodeStorage(raw json.RawMessage) (gcpapi.Storage, error) {
 }
 
 // rootDisk returns the resolved boot disk of the settings for a machine type.
-func rootDisk(st gcpapi.Settings, compatible []string) Disk {
-	d := Disk{Type: DefaultRootDiskType(compatible), SizeGb: defaultRootGiB}
+func rootDisk(st gcpapi.Settings, bootable []string) Disk {
+	d := Disk{Type: DefaultRootDiskType(bootable), SizeGb: defaultRootGiB}
 	if st.Storage == nil || st.Storage.Root == nil {
 		return d
 	}
