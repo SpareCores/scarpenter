@@ -678,26 +678,41 @@ func TestKeeperPrices(t *testing.T) {
 }
 
 // TestKeeperPricesFromSnapshot reads the committed Keeper snapshot, whose ESSD
-// ids are cloud_essd-plN, and finds the PL0 price of a region.
+// ids are cloud_essd-plN, and finds the prices of a region.
 func TestKeeperPricesFromSnapshot(t *testing.T) {
 	type row struct {
 		RegionID  string  `json:"region_id"`
 		StorageID string  `json:"storage_id"`
 		Unit      string  `json:"unit"`
 		Price     float64 `json:"price"`
+		Currency  string  `json:"currency"`
+		Status    string  `json:"status"`
 	}
-	rows := vendortest.SnapshotRows[row](t, "storage_price", "alicloud")
-	storage := make([]vendors.StoragePrice, 0, len(rows))
-	for _, r := range rows {
-		storage = append(storage, vendors.StoragePrice{Region: r.RegionID, StorageID: r.StorageID, Unit: r.Unit, USD: r.Price})
+	var storage []vendors.StoragePrice
+	for _, r := range vendortest.SnapshotRows[row](t, "storage_price", "alicloud") {
+		if r.Status == "active" && r.Currency == "USD" && r.Price > 0 {
+			storage = append(storage, vendors.StoragePrice{Region: r.RegionID, StorageID: r.StorageID, Unit: r.Unit, USD: r.Price})
+		}
 	}
 	k := newKeeperPrices()
 	k.set(vendors.KeeperPrices{Hash: "snapshot", Storage: storage})
-	for _, level := range []string{"PL0", "PL1", "PL2", "PL3"} {
-		if v, ok := k.StoragePrice("ap-northeast-1", "cloud_essd", level); !ok || v <= 0 {
-			t.Errorf("no cloud_essd %s price in the snapshot: %v, %v", level, v, ok)
+	const region = "ap-northeast-1"
+	price := func(category, level string) float64 {
+		t.Helper()
+		v, ok := k.StoragePrice(region, category, level)
+		if !ok || v <= 0 {
+			t.Fatalf("no %s %s price in the snapshot: %v, %v", category, level, v, ok)
 		}
+		return v
 	}
+	pl0, pl3 := price("cloud_essd", "PL0"), price("cloud_essd", "PL3")
+	price("cloud_essd", "PL1")
+	price("cloud_essd", "PL2")
+	if pl0 >= pl3 {
+		t.Errorf("PL0 (%v) is not cheaper than PL3 (%v)", pl0, pl3)
+	}
+	price("cloud_efficiency", "")
+	price("cloud_ssd", "")
 }
 
 // engineEnv is a driver behind the core's resource engine.
