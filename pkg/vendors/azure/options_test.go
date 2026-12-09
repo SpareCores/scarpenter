@@ -103,11 +103,11 @@ func TestSupportsSettings(t *testing.T) {
 		"pinned, not bootable": {`{"storage":{"root":{"storageAccountType":"StandardSSD_ZRS"}}}`, false},
 		"broken":               {`{`, true},
 	} {
-		require.Equal(t, tc.want, d.SupportsSettings(vendors.VendorSettings{Raw: json.RawMessage(tc.raw)}, d5), name)
+		require.Equal(t, tc.want, d.UnsupportedSettings(vendors.VendorSettings{Raw: json.RawMessage(tc.raw)}, d5) == "", name)
 	}
 	// Keeper has no bootable data: LaunchableType drops the size, with the reason.
 	nodata := catalogType("Standard_D2s_v6")
-	require.False(t, d.SupportsSettings(vendors.VendorSettings{Raw: json.RawMessage(defaultSettings)}, nodata))
+	require.False(t, d.UnsupportedSettings(vendors.VendorSettings{Raw: json.RawMessage(defaultSettings)}, nodata) == "")
 	ok, why := d.LaunchableType(nodata)
 	require.False(t, ok)
 	require.Contains(t, why, "no bootable storage data")
@@ -155,13 +155,11 @@ func TestDefaultRouteFollowsTheRootDiskType(t *testing.T) {
 	require.Equal(t, []string{"plain", "ssd"}, f.Supported(Vendor, withProfiles(azure.Settings{Storage: &azure.Storage{
 		Root: &azure.RootDisk{StorageAccountType: "StandardSSD_LRS"}}}), d2v5, "1")[labels.ProfileStorage])
 
-	require.False(t, f.DefaultSupported(Vendor, class(azure.Settings{}), d2v5))
 	require.Contains(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), d2v5), "cannot boot from Premium_LRS volumes")
 	require.Empty(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), d2sv6))
-	require.True(t, f.DefaultSupported(Vendor, class(azure.Settings{}), d2sv6))
-	require.True(t, f.DefaultSupported(Vendor, pinned, d2v5))
-	require.True(t, f.DefaultSupported(Vendor, pinned, d2sv6))
-	require.False(t, f.DefaultSupported(Vendor, class(azure.Settings{}), server("Standard_D2_v5")), "no list: not bootable")
+	require.Empty(t, f.DefaultRefusal(Vendor, pinned, d2v5))
+	require.Empty(t, f.DefaultRefusal(Vendor, pinned, d2sv6))
+	require.NotEmpty(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), server("Standard_D2_v5")), "no list: not bootable")
 }
 
 func manyDisks(n int) string {

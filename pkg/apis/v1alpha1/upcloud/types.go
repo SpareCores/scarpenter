@@ -104,9 +104,11 @@ type Storage struct {
 // RootVolume configures the root disk.
 type RootVolume struct {
 	// tier of the root disk. A clone keeps the tier of its template, so the
-	// tier must be one an image template of the zone was made with. Built-in
-	// default: the plan's included tier where a template of it exists, else the
-	// tier of the template.
+	// tier must be one an image template of the zone was made with, and one
+	// Keeper lists as bootable for the plan. Built-in default: the plan's
+	// included tier when the plan boots from it, else the first of maxiops,
+	// standard and hdd it boots from; without a template of that tier the
+	// launch fails and says which one to import.
 	// +optional
 	Tier StorageTier `json:"tier,omitempty"`
 

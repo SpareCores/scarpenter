@@ -66,7 +66,7 @@ func (d *Driver) RootDiskForType(vendors.VendorSettings, vendors.CatalogType) (i
 // The facts come from the SKU table, read at runtime; until they are known a
 // profile that depends on them is not offered, and the epoch of the node options
 // changes when they arrive. The default profile is not decided here: the
-// catalog asks SupportsSettings for the default route and for every storage
+// catalog asks UnsupportedSettings for the default route and for every storage
 // profile, with Keeper's compatible storage of the size.
 func (d *Driver) Supported(it vendors.CatalogType, _ string, p vendors.Profiles) map[string][]string {
 	out := map[string][]string{}
@@ -118,8 +118,8 @@ func supportsStorage(block json.RawMessage, sku SKU, known bool) bool {
 // driver's choice, so a size Keeper has no bootable storage data for is not
 // offered.
 func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
-	if it.BootableStorage == nil {
-		return false, vendors.BootableUnknownReason(it.APIReference)
+	if len(it.BootableStorage) == 0 {
+		return false, vendors.NotBootableReason(it, "") // no data, or no boot volume type at all
 	}
 	return true, ""
 }
@@ -131,17 +131,12 @@ func attachable(types, compatible []string) bool {
 	return len(compatible) == 0 || !slices.ContainsFunc(types, notListed)
 }
 
-// SupportsSettings implements vendors.SettingsChecker: Keeper lists the root
+// UnsupportedSettings implements vendors.SettingsChecker: Keeper lists the root
 // disk's type of the resolved settings (the default Premium_LRS unless the
 // NodeClass pins another; an ephemeral root has none) as bootable for the size,
 // and the data disks' types as attachable. Sizes without premium storage are not
 // offered with a Premium root: SCarpenter never downgrades it (ADR-017).
-func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
-	return d.UnsupportedReason(s, it) == ""
-}
-
-// UnsupportedReason implements vendors.SettingsExplainer.
-func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
+func (d *Driver) UnsupportedSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := DecodeSettings(s)
 	if err != nil {
 		return "" // the launch reports the broken settings

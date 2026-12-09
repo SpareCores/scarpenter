@@ -687,21 +687,14 @@ type TypeChecker interface {
 	LaunchableType(it CatalogType) (ok bool, reason string)
 }
 
-// SettingsChecker is an optional extension of NodeOptions: whether the type can
-// host the resolved settings, by what the driver knows of the type (Azure: its
-// compatible disk types, for the root disk the defaults and the NodeClass's
-// block leave as they are). The catalog asks it for the default route and for
-// every profile, which the settings it resolves to must pass.
+// SettingsChecker is an optional extension of NodeOptions: why the type cannot
+// host the resolved settings, by what the driver knows of the type (the root
+// disk type it cannot boot from, the disk types it cannot attach); empty when it
+// can. The catalog asks it for the default route and for every storage profile,
+// which the settings it resolves to must pass; the reason is the detail of the
+// StorageIncompatible drop.
 type SettingsChecker interface {
-	SupportsSettings(s VendorSettings, it CatalogType) bool
-}
-
-// SettingsExplainer is an optional extension of SettingsChecker: why the type
-// cannot host the settings (the root disk type it cannot boot from, for
-// example); empty when it can. The catalog gives it as the detail of a type it
-// drops because the default route does not work.
-type SettingsExplainer interface {
-	UnsupportedReason(s VendorSettings, it CatalogType) string
+	UnsupportedSettings(s VendorSettings, it CatalogType) (reason string)
 }
 
 // SettingsRefuser is an optional extension of NodeOptions: whether the settings

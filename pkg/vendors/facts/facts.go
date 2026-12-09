@@ -741,7 +741,7 @@ func (f *Facts) storageHostable(
 		}
 		f.defaults.Store(key, r)
 	}
-	return r.ok && sc.SupportsSettings(r.settings, ct)
+	return r.ok && sc.UnsupportedSettings(r.settings, ct) == ""
 }
 
 // TypeLaunchable implements catalog.TypeFacts: the driver says whether it can
@@ -753,31 +753,16 @@ func (f *Facts) TypeLaunchable(vendor string, srv *model.Server) (bool, string) 
 	return true, ""
 }
 
-// DefaultSupported implements catalog.DefaultRouteFacts: the type can host the
-// class's default settings.
-func (f *Facts) DefaultSupported(vendor string, class *catalog.Class, srv *model.Server) bool {
-	no := f.nodeOptions(vendor)
-	if no == nil {
-		return true
-	}
-	sc, ok := no.(vendors.SettingsChecker)
-	if !ok {
-		return true
-	}
-	s, ok := f.defaultsFor(vendor, class, no)
-	return !ok || sc.SupportsSettings(s, catalogType(vendor, srv))
-}
-
-// DefaultRefusal implements catalog.DefaultRouteReasonFacts: why the type
-// cannot host the class's default settings (vendors.SettingsExplainer).
+// DefaultRefusal implements catalog.DefaultRouteFacts: why the type cannot host
+// the class's default settings (vendors.SettingsChecker); empty when it can.
 func (f *Facts) DefaultRefusal(vendor string, class *catalog.Class, srv *model.Server) string {
 	no := f.nodeOptions(vendor)
-	se, ok := no.(vendors.SettingsExplainer)
+	sc, ok := no.(vendors.SettingsChecker)
 	if !ok {
 		return ""
 	}
 	if s, ok := f.defaultsFor(vendor, class, no); ok {
-		return se.UnsupportedReason(s, catalogType(vendor, srv))
+		return sc.UnsupportedSettings(s, catalogType(vendor, srv))
 	}
 	return ""
 }

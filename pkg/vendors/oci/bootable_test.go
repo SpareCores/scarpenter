@@ -29,12 +29,12 @@ func TestBootVolumeLevelMustBeBootable(t *testing.T) {
 		"a pinned level Keeper omits":    {level("higher-performance"), false},
 		"ultra-high-performance omitted": {level("ultra-high-performance"), false},
 	} {
-		if got := e.d.SupportsSettings(tc.s, balanced); got != tc.want {
+		if got := e.d.UnsupportedSettings(tc.s, balanced) == ""; got != tc.want {
 			t.Errorf("%s: SupportsSettings = %v, want %v", name, got, tc.want)
 		}
 	}
 	// lower-cost is no boot volume level of the driver: ignored, never chosen.
-	if e.d.SupportsSettings(e.d.Defaults(), vendors.CatalogType{BootableStorage: []string{"lower-cost"}}) {
+	if e.d.UnsupportedSettings(e.d.Defaults(), vendors.CatalogType{BootableStorage: []string{"lower-cost"}}) == "" {
 		t.Error("the default balanced level on a shape that lists lower-cost only")
 	}
 	if ok, why := e.d.LaunchableType(vendors.CatalogType{Vendor: "oci", APIReference: testType}); ok || why == "" {

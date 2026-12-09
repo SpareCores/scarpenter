@@ -76,11 +76,14 @@ func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
 	return true, ""
 }
 
-// SupportsSettings implements vendors.SettingsChecker: a diskless plan boots from
-// a block storage volume, which v1 does not do (StorageIncompatible, as no storage
-// profile helps).
-func (d *Driver) SupportsSettings(_ vendors.VendorSettings, it vendors.CatalogType) bool {
-	return !isDiskless(it.APIReference, int(it.LocalStorageGB))
+// UnsupportedSettings implements vendors.SettingsChecker: a diskless plan boots
+// from a block storage volume, which v1 does not do (StorageIncompatible, as no
+// storage profile helps).
+func (d *Driver) UnsupportedSettings(_ vendors.VendorSettings, it vendors.CatalogType) string {
+	if isDiskless(it.APIReference, int(it.LocalStorageGB)) {
+		return it.APIReference + " is a diskless plan, which boots from a block storage volume (not supported)"
+	}
+	return ""
 }
 
 // FirewallGroupParams are the create parameters of a managed firewall group: the

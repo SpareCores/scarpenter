@@ -181,9 +181,10 @@ func (c *Catalog) buildVendor(snap *snapshot, class *Class, vendor string) *vend
 		}
 		// A type that cannot host the default settings is offered with a
 		// storage profile that makes it work, else not at all.
-		defaultOK := defaultRouteSupported(facts, vendor, class, srv)
+		defaultWhy := defaultRefusal(facts, vendor, class, srv)
+		defaultOK := defaultWhy == ""
 		if !defaultOK && len(union[labels.ProfileStorage]) == 0 {
-			drop(StorageIncompatible, defaultRefusal(facts, vendor, class, srv))
+			drop(StorageIncompatible, defaultWhy)
 			continue
 		}
 		for _, o := range offs {
@@ -391,19 +392,12 @@ func typeRefusal(facts Facts, vendor string, class *Class, srv *model.Server, pr
 }
 
 // defaultRefusal asks the facts why the type does not work with the class's
-// default settings.
+// default settings; facts that cannot say support it.
 func defaultRefusal(facts Facts, vendor string, class *Class, srv *model.Server) string {
-	if rf, ok := facts.(DefaultRouteReasonFacts); ok {
-		return rf.DefaultRefusal(vendor, class, srv)
+	if df, ok := facts.(DefaultRouteFacts); ok {
+		return df.DefaultRefusal(vendor, class, srv)
 	}
 	return ""
-}
-
-// defaultRouteSupported asks the facts whether the type works with the class's
-// default settings; facts that cannot say support it.
-func defaultRouteSupported(facts Facts, vendor string, class *Class, srv *model.Server) bool {
-	df, ok := facts.(DefaultRouteFacts)
-	return !ok || df.DefaultSupported(vendor, class, srv)
 }
 
 // withoutUnlaunchable removes the offerings the driver says cannot launch, and

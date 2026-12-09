@@ -2264,7 +2264,7 @@
                             "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$"
                           },
                           "tier": {
-                            "description": "tier of the root disk. A clone keeps the tier of its template, so the\ntier must be one an image template of the zone was made with. Built-in\ndefault: the plan's included tier where a template of it exists, else the\ntier of the template.",
+                            "description": "tier of the root disk. A clone keeps the tier of its template, so the\ntier must be one an image template of the zone was made with, and one\nKeeper lists as bootable for the plan. Built-in default: the plan's\nincluded tier when the plan boots from it, else the first of maxiops,\nstandard and hdd it boots from; without a template of that tier the\nlaunch fails and says which one to import.",
                             "enum": [
                               "maxiops",
                               "standard",
@@ -14112,7 +14112,7 @@
                           "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$"
                         },
                         "tier": {
-                          "description": "tier of the root disk. A clone keeps the tier of its template, so the\ntier must be one an image template of the zone was made with. Built-in\ndefault: the plan's included tier where a template of it exists, else the\ntier of the template.",
+                          "description": "tier of the root disk. A clone keeps the tier of its template, so the\ntier must be one an image template of the zone was made with, and one\nKeeper lists as bootable for the plan. Built-in default: the plan's\nincluded tier when the plan boots from it, else the first of maxiops,\nstandard and hdd it boots from; without a template of that tier the\nlaunch fails and says which one to import.",
                           "enum": [
                             "maxiops",
                             "standard",

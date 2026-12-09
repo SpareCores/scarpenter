@@ -167,7 +167,9 @@ Decisions that differ from AWS (each an open question of the plan, decided by de
   `cloud_efficiency` and any category a profile pins, per region on the refresh of the offerings (no call per type or
   zone). The candidates are the categories Keeper lists as bootable for the type (`bootable_storage_ids`; an
   ESSD is listed by its performance level, `cloud_essd-pl1`, and the level of the settings, PL0 by default, must be listed), checked against the
-  zone. A type for which Keeper has no bootable data (null) is dropped as `NotLaunchable`. A NodeClass that sets
+  zone. A type for which Keeper has no bootable data (null, or none) is dropped as `NotLaunchable`. The catalog also
+  drops a type (with the reason) when the settings' system disk category and level, pinned or by the driver's
+  order, are not listed as bootable, or a data disk's are not in Keeper's compatible storage. A NodeClass that sets
   `storage.root.category` pins it: a type that does not list it as bootable, or does not take it in the zone, is not
   offered. Without one the disk is `cloud_essd` where the type lists and takes it, else `cloud_ssd`, else
   `cloud_efficiency` (that order is the driver's; Keeper's ids the driver has no category order for, such as

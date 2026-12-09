@@ -704,8 +704,8 @@ func resolveStorageIDs(ids []string, names map[string]string) []string {
 
 // bootableStorageNames resolves the storage types a server can boot from. A null
 // list is nil (unknown) and an empty one stays empty (the local disk only),
-// unlike compatibleStorageNames. A non-empty list that resolves to nothing is
-// unknown.
+// unlike the compatible list (resolveStorageIDs). A non-empty list that
+// resolves to nothing is unknown.
 func bootableStorageNames(ids []string, names map[string]string) []string {
 	if ids == nil {
 		return nil

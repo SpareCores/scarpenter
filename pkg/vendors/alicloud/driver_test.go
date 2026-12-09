@@ -600,12 +600,6 @@ func TestSupportedProfiles(t *testing.T) {
 	if !contains(sup[vendors.ProfileStorage], "entry") {
 		t.Errorf("entry on a type that lists it = %v", sup[vendors.ProfileStorage])
 	}
-	// Data disks follow Keeper's compatible list where it has one.
-	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll,
-		CompatibleStorage: []string{"cloud_ssd"}}, testZoneA, p)
-	if contains(sup[vendors.ProfileStorage], "data2") {
-		t.Errorf("data disks of a category Keeper does not list as compatible = %v", sup[vendors.ProfileStorage])
-	}
 }
 
 func TestPriceDelta(t *testing.T) {
@@ -1187,5 +1181,38 @@ func TestLaunchUsesKeepersBootableCategories(t *testing.T) {
 	}
 	if ok, _ := e.d.LaunchableType(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll}); !ok {
 		t.Error("a type with bootable data is launchable")
+	}
+}
+
+// The catalog's check of the settings is Keeper's alone (no zone): the root
+// category and ESSD level must be listed as bootable, data disks as compatible.
+func TestUnsupportedSettingsFollowsKeeper(t *testing.T) {
+	d := New()
+	settings := func(raw string) vendors.VendorSettings { return vendors.VendorSettings{Raw: json.RawMessage(raw)} }
+	root := func(c, level string) vendors.VendorSettings {
+		return settings(`{"storage":{"root":{"category":"` + c + `","performanceLevel":"` + level + `"}}}`)
+	}
+	g7 := vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll}
+	for name, tc := range map[string]struct {
+		s    vendors.VendorSettings
+		it   vendors.CatalogType
+		want string // a part of the reason; "" is supported
+	}{
+		"the default":                        {settings(`{}`), g7, ""},
+		"a pinned category Keeper lists":     {root("cloud_ssd", ""), g7, ""},
+		"cloud_essd_entry not listed":        {settings(`{"storage":{"root":{"category":"cloud_essd_entry"}}}`), g7, "cloud_essd_entry"},
+		"PL3 not listed":                     {settings(`{"storage":{"root":{"performanceLevel":"PL3"}}}`), g7, "cloud_essd-pl3"},
+		"PL1 listed":                         {settings(`{"storage":{"root":{"performanceLevel":"PL1"}}}`), g7, ""},
+		"cloud_essd_entry listed (u2a)":      {settings(`{"storage":{"root":{"category":"cloud_essd_entry"}}}`), vendors.CatalogType{BootableStorage: []string{"cloud_essd_entry"}}, ""},
+		"no listed category the driver uses": {settings(`{}`), vendors.CatalogType{APIReference: "x", BootableStorage: []string{"cloud_auto"}}, "cannot boot from"},
+		"no data":                            {settings(`{}`), vendors.CatalogType{APIReference: "x"}, "no bootable storage data"},
+		"a data disk Keeper lists":           {settings(`{"storage":{"data":[{"name":"a","size":"10Gi","category":"cloud_ssd","mountPath":"/a"}]}}`), vendors.CatalogType{BootableStorage: bootAll, CompatibleStorage: []string{"cloud_ssd"}}, ""},
+		"a data disk Keeper does not list":   {settings(`{"storage":{"data":[{"name":"a","size":"10Gi","mountPath":"/a"}]}}`), vendors.CatalogType{BootableStorage: bootAll, CompatibleStorage: []string{"cloud_ssd"}}, "cannot attach cloud_essd-pl0"},
+		"no compatible list: unknown":        {settings(`{"storage":{"data":[{"name":"a","size":"10Gi","mountPath":"/a"}]}}`), g7, ""},
+	} {
+		got := d.UnsupportedSettings(tc.s, tc.it)
+		if (tc.want == "") != (got == "") || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
 	}
 }

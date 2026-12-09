@@ -197,8 +197,8 @@ var _ vendors.TypeChecker = (*Driver)(nil)
 // read (shapeInfo changes bump NodeOptionsEpoch). Until a table is read the type
 // is launchable.
 func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
-	if it.BootableStorage == nil {
-		return false, vendors.BootableUnknownReason(it.APIReference)
+	if len(it.BootableStorage) == 0 {
+		return false, vendors.NotBootableReason(it, "") // no data, or no boot volume type at all
 	}
 	t, err := ParseType(it.APIReference)
 	if err != nil {

@@ -98,18 +98,12 @@ type TypeFacts interface {
 	TypeLaunchable(vendor string, srv *model.Server) (ok bool, reason string)
 }
 
-// DefaultRouteFacts is an optional extension of Facts: whether the driver can
-// host the type with the class's default settings (no profile selected). A type
-// it cannot is offered only with a storage profile that makes it work, and not
-// at all when none does (reason StorageIncompatible).
+// DefaultRouteFacts is an optional extension of Facts: why the driver cannot
+// host the type with the class's default settings (no profile selected); empty
+// when it can. A type it cannot is offered only with a storage profile that
+// makes it work, and not at all when none does (reason StorageIncompatible, the
+// detail is why).
 type DefaultRouteFacts interface {
-	DefaultSupported(vendor string, class *Class, srv *model.Server) bool
-}
-
-// DefaultRouteReasonFacts is an optional extension of DefaultRouteFacts: why the
-// driver cannot host the type with the class's default settings, as the detail
-// of the StorageIncompatible drop; empty when it does not know.
-type DefaultRouteReasonFacts interface {
 	DefaultRefusal(vendor string, class *Class, srv *model.Server) string
 }
 

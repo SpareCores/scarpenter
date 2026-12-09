@@ -368,9 +368,9 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 // templateFor returns the template a launch clones: the resolved one (image.Ref)
 // or, when the root tier asks for another, its sibling of the same release in the
 // tier. The tier is the NodeClass's (it must be one the plan boots from, Keeper's
-// bootable storage) or, without one, the plan's included tier, then the order of
-// tierPreference, among the tiers the plan boots from and a template of the
-// release exists for. A reference the driver
+// bootable storage) or, without one, the plan's included tier when the plan boots
+// from it, else the first of tierPreference it boots from. A tier without a
+// template of the release is TierMismatch, never another tier. A reference the driver
 // has not resolved itself (a restart, a test) is read from the API.
 func (d *Driver) templateFor(
 	ctx context.Context, zone, ref, wantTier string, plan Plan, it vendors.CatalogType,
@@ -412,31 +412,17 @@ func (d *Driver) templateFor(
 		return Template{}, vendors.NotBootable(it, want)
 	}
 	if want == "" {
-		// The plan's included tier first (the launch, the price and the quota
-		// agree on it), then the order of tierPreference; only tiers the plan
-		// boots from.
-		var order []string
+		// The plan's included tier when the plan boots from it, else the first
+		// of tierPreference it boots from: launch, price and quota agree on it.
+		// A template of that tier is needed (TierMismatch below says which).
 		for _, tier := range append([]string{plan.DefaultRootTier()}, tierPreference...) {
-			if it.Bootable(tier) && !slices.Contains(order, tier) {
-				order = append(order, tier)
-			}
-		}
-		if len(order) == 0 {
-			return Template{}, vendors.NotBootable(it, base.Tier)
-		}
-		hasTemplate := func(tier string) bool {
-			return tier == base.Tier || slices.ContainsFunc(known, func(t Template) bool {
-				return t.Tier == tier && t.Channel == base.Channel && t.Version == base.Version && t.amd64()
-			})
-		}
-		// Without a template of any of them the first one is wanted, and the
-		// sibling lookup below says which template to import.
-		want = order[0]
-		for _, tier := range order {
-			if hasTemplate(tier) {
+			if it.Bootable(tier) {
 				want = tier
 				break
 			}
+		}
+		if want == "" {
+			return Template{}, vendors.NotBootable(it, base.Tier)
 		}
 	}
 	if want == base.Tier {
@@ -447,10 +433,13 @@ func (d *Driver) templateFor(
 			return t, nil
 		}
 	}
+	hint := fmt.Sprintf("import one and label it %s=%s", LabelFlatcarTier, want)
+	if it.Bootable(base.Tier) {
+		hint += ", or set storage.root.tier to " + base.Tier
+	}
 	return Template{}, vendors.NewError(vendors.Unsupported, "TierMismatch", fmt.Errorf(
-		"a %s root disk needs a %s Flatcar template of %s %s in %s; only a %s template is known "+
-			"(import one, label it %s=%s, or set storage.root.tier to %s)",
-		want, want, base.Channel, base.Version, zone, base.Tier, LabelFlatcarTier, want, base.Tier))
+		"a %s root disk needs a %s Flatcar template of %s %s in %s; only a %s template is known (%s)",
+		want, want, base.Channel, base.Version, zone, base.Tier, hint))
 }
 
 // VendorArch implements vendors.ArchNamer: UpCloud has x86_64 plans only.

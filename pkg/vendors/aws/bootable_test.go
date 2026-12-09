@@ -37,12 +37,15 @@ func TestRootVolumeMustBeBootable(t *testing.T) {
 		"an empty list":                    {def, vendors.CatalogType{APIReference: testType, BootableStorage: []string{}}, false},
 		"only adaptive volumes":            {def, vendors.CatalogType{APIReference: testType, BootableStorage: []string{"gp3a"}}, false},
 	} {
-		if got := e.d.SupportsSettings(tc.s, tc.it); got != tc.want {
+		if got := e.d.UnsupportedSettings(tc.s, tc.it) == ""; got != tc.want {
 			t.Errorf("%s: SupportsSettings = %v, want %v", name, got, tc.want)
 		}
 	}
 	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: testType}); ok || why == "" {
 		t.Errorf("null bootable data: %v %q", ok, why)
+	}
+	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: testType, BootableStorage: []string{}}); ok || why == "" {
+		t.Errorf("an empty list boots from no EBS type: %v %q", ok, why)
 	}
 	if ok, _ := e.d.LaunchableType(m7i); !ok {
 		t.Error("a type with bootable data is launchable")

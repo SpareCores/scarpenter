@@ -32,7 +32,7 @@ func TestBootFromVolumeNeedsABootableVolumeType(t *testing.T) {
 		"a volume on a local-boot-only": {volume, vendors.CatalogType{BootableStorage: []string{}}, false},
 		"a volume, no data":             {volume, vendors.CatalogType{}, false},
 	} {
-		if got := d.SupportsSettings(tc.s, tc.it); got != tc.want {
+		if got := d.UnsupportedSettings(tc.s, tc.it) == ""; got != tc.want {
 			t.Errorf("%s: SupportsSettings = %v, want %v", name, got, tc.want)
 		}
 	}

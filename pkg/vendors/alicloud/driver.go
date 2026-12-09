@@ -294,7 +294,7 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 			return listsCategory(req.Type.BootableStorage, c, rootDisk(st).Level)
 		}) {
 			// Keeper's list has none of the categories the settings allow (or no list).
-			return nil, vendors.NotBootable(req.Type, strings.Join(cands, " or "))
+			return nil, vendors.NotBootable(req.Type, keeperIDs(cands, rootDisk(st).Level))
 		}
 		if !ok {
 			return nil, vendors.NewError(vendors.Unsupported, "NoSystemDiskCategory", fmt.Errorf(
@@ -509,13 +509,27 @@ var systemDiskPreference = []string{CategoryESSD, CategorySSD, CategoryEfficienc
 // (cloud_essd-pl1), so for cloud_essd the level counts; the other categories
 // are listed by name. Ids the driver has no category for are ignored.
 func listsCategory(ids []string, category, level string) bool {
-	want := category
-	if category == CategoryESSD {
-		want += "-" + strings.ToLower(level)
-	}
+	want := keeperID(category, level)
 	return slices.ContainsFunc(ids, func(id string) bool {
 		return strings.ReplaceAll(strings.ToLower(id), "_pl", "-pl") == want
 	})
+}
+
+// keeperID is the name of a disk category (and ESSD level) in Keeper's storage ids.
+func keeperID(category, level string) string {
+	if category == CategoryESSD {
+		return category + "-" + strings.ToLower(level)
+	}
+	return category
+}
+
+// keeperIDs names the candidate categories as Keeper does, for messages.
+func keeperIDs(categories []string, level string) string {
+	ids := make([]string, len(categories))
+	for i, c := range categories {
+		ids[i] = keeperID(c, level)
+	}
+	return strings.Join(ids, " or ")
 }
 
 // systemDiskCategory chooses the system disk category of a type in a zone: the
@@ -613,6 +627,7 @@ var (
 	_ vendors.OfferingLister      = (*Driver)(nil)
 	_ vendors.BillingDescriber    = (*Driver)(nil)
 	_ vendors.TypeChecker         = (*Driver)(nil)
+	_ vendors.SettingsChecker     = (*Driver)(nil)
 	_ vendors.InstanceMetadata    = (*Driver)(nil)
 	_ vendors.InterruptionNotices = (*Driver)(nil)
 )

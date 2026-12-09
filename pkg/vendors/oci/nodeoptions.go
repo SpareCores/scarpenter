@@ -90,14 +90,9 @@ func (d *Driver) Supported(vendors.CatalogType, string, vendors.Profiles) map[st
 	return nil
 }
 
-// SupportsSettings implements vendors.SettingsChecker: the performance level of
-// the boot volume is one Keeper lists as bootable for the shape.
-func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
-	return d.UnsupportedReason(s, it) == ""
-}
-
-// UnsupportedReason implements vendors.SettingsExplainer.
-func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
+// UnsupportedSettings implements vendors.SettingsChecker: the performance level
+// of the boot volume is one Keeper lists as bootable for the shape.
+func (d *Driver) UnsupportedSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := decodeSettings(s)
 	if err != nil {
 		return "" // the launch reports the broken settings
@@ -245,7 +240,6 @@ func (d *Driver) requireGroups(ctx context.Context, req vendors.PrepareRequest, 
 var (
 	_ vendors.NodeOptions         = (*Driver)(nil)
 	_ vendors.SettingsChecker     = (*Driver)(nil)
-	_ vendors.SettingsExplainer   = (*Driver)(nil)
 	_ vendors.EpochReporter       = (*Driver)(nil)
 	_ vendors.KeeperPriceConsumer = (*Driver)(nil)
 	_ vendors.RegionPriced        = (*Driver)(nil)

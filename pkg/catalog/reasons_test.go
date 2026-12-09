@@ -108,11 +108,7 @@ type noDefaultFacts struct {
 	apiReference string
 }
 
-func (f noDefaultFacts) DefaultSupported(_ string, _ *catalog.Class, srv *model.Server) bool {
-	return srv.APIReference != f.apiReference
-}
-
-// DefaultRefusal is the detail of the drop.
+// DefaultRefusal is why the type cannot host the default settings.
 func (f noDefaultFacts) DefaultRefusal(_ string, _ *catalog.Class, srv *model.Server) string {
 	if srv.APIReference == f.apiReference {
 		return "cannot boot from st1 volumes"

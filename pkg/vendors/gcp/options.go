@@ -34,7 +34,7 @@ const (
 // machine type can honour (ADR-017: nothing is degraded silently). The series
 // facts are the tables of series.go.
 //   - storage: data disks must be types the machine type attaches (the root
-//     disk is checked by SupportsSettings); local storage (mount or raid0) needs a type that
+//     disk is checked by UnsupportedSettings); local storage (mount or raid0) needs a type that
 //     bundles local SSDs;
 //   - network: Tier 1 needs a series and size that offer it;
 //   - placement: compact placement needs a series that supports it; spread and
@@ -85,21 +85,16 @@ var _ vendors.TypeChecker = (*Driver)(nil)
 // driver's choice, so a type Keeper has no bootable storage data for is not
 // offered.
 func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
-	if it.BootableStorage == nil {
-		return false, vendors.BootableUnknownReason(it.APIReference)
+	if len(it.BootableStorage) == 0 {
+		return false, vendors.NotBootableReason(it, "") // no data, or no boot volume type at all
 	}
 	return true, ""
 }
 
-// SupportsSettings implements vendors.SettingsChecker: the root disk of the
+// UnsupportedSettings implements vendors.SettingsChecker: the root disk of the
 // resolved settings (the default of the machine type unless the NodeClass pins
 // a type) is a type Keeper lists as bootable for it.
-func (d *Driver) SupportsSettings(s vendors.VendorSettings, it vendors.CatalogType) bool {
-	return d.UnsupportedReason(s, it) == ""
-}
-
-// UnsupportedReason implements vendors.SettingsExplainer.
-func (d *Driver) UnsupportedReason(s vendors.VendorSettings, it vendors.CatalogType) string {
+func (d *Driver) UnsupportedSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
 	st, err := decodeSettings(s)
 	if err != nil {
 		return "" // the launch reports the broken settings

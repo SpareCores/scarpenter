@@ -310,15 +310,15 @@ func TestSupportsSettingsChecksTheBootDisk(t *testing.T) {
 		"hyperdisk-balanced-high-availability only": {settings(`{}`), vendors.CatalogType{BootableStorage: []string{"hyperdisk-balanced-high-availability"}}, false},
 		"broken settings are left to the launch":    {settings(`{`), n2, true},
 	} {
-		if got := d.SupportsSettings(tc.s, tc.it); got != tc.want {
+		if got := d.UnsupportedSettings(tc.s, tc.it) == ""; got != tc.want {
 			t.Errorf("%s: SupportsSettings = %v, want %v", name, got, tc.want)
 		}
 	}
 	if ok, why := d.LaunchableType(vendors.CatalogType{APIReference: "x"}); ok || why == "" {
 		t.Errorf("a type without bootable data: %v %q", ok, why)
 	}
-	if ok, _ := d.LaunchableType(vendors.CatalogType{APIReference: "x", BootableStorage: []string{}}); !ok {
-		t.Error("an empty list is data (the profiles refuse it)")
+	if ok, why := d.LaunchableType(vendors.CatalogType{APIReference: "x", BootableStorage: []string{}}); ok || why == "" {
+		t.Errorf("a type that boots from no disk type: %v %q", ok, why)
 	}
 }
 

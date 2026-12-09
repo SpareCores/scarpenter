@@ -324,9 +324,43 @@ func TestRootTierFollowsKeepersBootableList(t *testing.T) {
 	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: testType}); ok || why == "" {
 		t.Errorf("null bootable data: %v %q", ok, why)
 	}
+	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: testType, BootableStorage: []string{}}); ok || why == "" {
+		t.Errorf("an empty bootable list: %v %q", ok, why)
+	}
 	hdd := settings(t, e.d, `{"storage":{"root":{"tier":"hdd"}}}`, defaultNet(), nil, options.Selection{})
 	it := vendors.CatalogType{APIReference: testType, BootableStorage: []string{"maxiops", "standard"}}
-	if e.d.SupportsSettings(hdd, it) || e.d.UnsupportedReason(hdd, it) == "" {
+	if e.d.UnsupportedSettings(hdd, it) == "" {
 		t.Error("a pinned hdd root on a plan that does not boot from hdd")
+	}
+}
+
+// The default tier has no fallback: without a template of it the launch is
+// TierMismatch, and the hint to use the resolved template's tier is only given
+// when the plan can boot from it.
+func TestDefaultTierNeedsItsTemplate(t *testing.T) {
+	e := newEnv(t, envOptions{}) // a MaxIOPS template only
+	img, err := e.d.ResolveImage(e.ctx(), imageReq(testZone))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		plan     string
+		bootable []string
+		hint     bool
+	}{
+		"Standard included, no Standard template": {"STARTER-1xCPU-1GB", []string{"maxiops", "standard", "hdd"}, true},
+		"MaxIOPS is no tier the plan boots from":  {testType, []string{"standard", "hdd"}, false},
+	} {
+		req := e.request("n-"+strings.ToLower(tc.plan[:4]), tc.plan)
+		req.Image.Ref = img.Ref
+		req.Type.BootableStorage = tc.bootable
+		_, err := e.d.CreateInstance(e.ctx(), req)
+		if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != "TierMismatch" {
+			t.Errorf("%s: %v, want Unsupported TierMismatch", name, err)
+			continue
+		}
+		if got := strings.Contains(err.Error(), "set storage.root.tier to maxiops"); got != tc.hint {
+			t.Errorf("%s: the hint to use maxiops is %v, want %v: %v", name, got, tc.hint, err)
+		}
 	}
 }

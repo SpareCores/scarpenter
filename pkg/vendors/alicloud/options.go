@@ -137,10 +137,36 @@ func (d *Driver) Supported(it vendors.CatalogType, zone string, p vendors.Profil
 // driver's choice, so a type Keeper has no bootable storage data for is not
 // offered.
 func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
-	if it.BootableStorage == nil {
-		return false, vendors.BootableUnknownReason(it.APIReference)
+	if len(it.BootableStorage) == 0 {
+		return false, vendors.NotBootableReason(it, "") // no data, or no boot volume type at all
 	}
 	return true, ""
+}
+
+// UnsupportedSettings implements vendors.SettingsChecker, from Keeper's lists
+// alone (the zone is not known here; supportsStorage and the launch check it):
+// a system disk category (and ESSD level) the type does not list as bootable,
+// whether pinned or by the driver's order, and data disks of a category (and
+// level) the type does not list as compatible, where Keeper has a list.
+func (d *Driver) UnsupportedSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
+	st, err := decodeSettings(s)
+	if err != nil {
+		return "" // the launch reports the broken settings
+	}
+	level := rootDisk(st).Level
+	cands, _ := systemDiskCandidates(st)
+	if !slices.ContainsFunc(cands, func(c string) bool { return listsCategory(it.BootableStorage, c, level) }) {
+		return vendors.NotBootableReason(it, keeperIDs(cands, level))
+	}
+	if len(it.CompatibleStorage) > 0 {
+		for _, dk := range dataDisks(st) {
+			if !listsCategory(it.CompatibleStorage, dk.Category, dk.Level) {
+				return fmt.Sprintf("%s cannot attach %s data disks (Keeper lists %v)", it.APIReference,
+					keeperID(dk.Category, dk.Level), it.CompatibleStorage)
+			}
+		}
+	}
+	return ""
 }
 
 func (d *Driver) supportsStorage(
@@ -158,15 +184,6 @@ func (d *Driver) supportsStorage(
 	}
 	if _, ok := d.systemDiskCategory(instanceType, zone, it.BootableStorage, Settings{Storage: &st}); !ok {
 		return false
-	}
-	// The root disk is checked against Keeper's bootable list above; the data
-	// disks against its compatible list where it has one (empty: unknown).
-	if len(it.CompatibleStorage) > 0 {
-		for _, dk := range dataDisks(Settings{Storage: &st}) {
-			if !listsCategory(it.CompatibleStorage, dk.Category, dk.Level) {
-				return false
-			}
-		}
 	}
 	// The system disk is one of the disks the type takes (DiskQuantity; whether it
 	// counts the system disk is unverified, so the check is the conservative one).
