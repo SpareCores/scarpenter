@@ -4,6 +4,7 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- Alibaba: ESSD disk prices were missing from the cost ranking because Keeper's `cloud_essd-plN` price ids were not recognised, so ESSD root and data disks made an offering's price incomplete (ranked without the disk cost, or dropped when incomplete prices are not allowed). They are now read.
 - New label `scarpenter.sparecores.com/hypervisor` (`bare-metal`, `nitro`, `xen`, `kvm`, `hyper-v`), Keeper's hypervisor of the type, so NodePools can select on it. The requirement is not defined (`DoesNotExist`) on types for which Keeper has no (or an unknown) hypervisor.
 - AWS: bare metal types (`*.metal`, by Keeper's hypervisor) are launched only while Karpenter's `--registration-timeout` is at least 25 minutes, like OCI and Vultr bare metal; while it is shorter they are dropped as `NotLaunchable`. They stay allowed on spot.
 - OCI: bare metal is decided by Keeper's hypervisor instead of the `BM.` name prefix (the 25 minute registration window, no spot, no arm64 launch options).

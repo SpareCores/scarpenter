@@ -23,6 +23,7 @@ import (
 	"github.com/SpareCores/scarpenter/pkg/resources"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 	"github.com/SpareCores/scarpenter/pkg/vendors/alicloud/fake"
+	"github.com/SpareCores/scarpenter/pkg/vendors/vendortest"
 )
 
 func bg() context.Context { return context.Background() }
@@ -644,7 +645,7 @@ func TestKeeperPrices(t *testing.T) {
 	}
 	prices := vendors.KeeperPrices{Hash: "h1", Storage: []vendors.StoragePrice{
 		{Region: "ap-southeast-1", StorageID: "cloud_essd", Unit: "GB/month", USD: 0.1},
-		{Region: "ap-southeast-1", StorageID: "cloud_essd_pl0", Unit: "GB/month", USD: 0.05},
+		{Region: "ap-southeast-1", StorageID: "cloud_essd-pl0", Unit: "GB/month", USD: 0.05},
 		{Region: "ap-southeast-1", StorageID: "cloud_ssd", Unit: "GB/hour", USD: 0.1},
 	}}
 	d.SetKeeperPrices(prices)
@@ -673,6 +674,29 @@ func TestKeeperPrices(t *testing.T) {
 	d.SetKeeperPrices(prices)
 	if d.NodeOptionsEpoch() == epoch {
 		t.Error("the epoch did not change for a new price")
+	}
+}
+
+// TestKeeperPricesFromSnapshot reads the committed Keeper snapshot, whose ESSD
+// ids are cloud_essd-plN, and finds the PL0 price of a region.
+func TestKeeperPricesFromSnapshot(t *testing.T) {
+	type row struct {
+		RegionID  string  `json:"region_id"`
+		StorageID string  `json:"storage_id"`
+		Unit      string  `json:"unit"`
+		Price     float64 `json:"price"`
+	}
+	rows := vendortest.SnapshotRows[row](t, "storage_price", "alicloud")
+	storage := make([]vendors.StoragePrice, 0, len(rows))
+	for _, r := range rows {
+		storage = append(storage, vendors.StoragePrice{Region: r.RegionID, StorageID: r.StorageID, Unit: r.Unit, USD: r.Price})
+	}
+	k := newKeeperPrices()
+	k.set(vendors.KeeperPrices{Hash: "snapshot", Storage: storage})
+	for _, level := range []string{"PL0", "PL1", "PL2", "PL3"} {
+		if v, ok := k.StoragePrice("ap-northeast-1", "cloud_essd", level); !ok || v <= 0 {
+			t.Errorf("no cloud_essd %s price in the snapshot: %v, %v", level, v, ok)
+		}
 	}
 }
 

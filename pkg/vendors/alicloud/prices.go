@@ -77,7 +77,8 @@ func (k *keeperPrices) set(p vendors.KeeperPrices) bool {
 	storage := map[string]float64{}
 	for _, r := range vendors.GBMonth(p.Storage) {
 		id := strings.ToLower(r.StorageID)
-		if cat, lvl, ok := strings.Cut(id, "_pl"); ok {
+		// Keeper's ESSD ids are cloud_essd-pl0 .. cloud_essd-pl3.
+		if cat, lvl, ok := strings.Cut(id, "-pl"); ok {
 			storage[r.Region+"/"+cat+"/pl"+lvl] = r.USD
 			continue
 		}
