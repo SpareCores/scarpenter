@@ -36,9 +36,10 @@ func (p StaticPrices) StoragePrice(region, category, level string) (float64, boo
 }
 
 // lookupPrice finds a price by region and category, with the performance level
-// first: Keeper's row of the category is the price of the level it names, which
-// Keeper does not say (unverified, plan 21 section 4), so a row without a level
-// serves only the disks that have none and PL1, the API's default level.
+// first: Keeper names the level of an ESSD row in its id (cloud_essd-pl0 to
+// cloud_essd-pl3) and has no level-less cloud_essd row. A row without a level
+// serves the disks that have none and, for StaticPrices, PL1, the API's default
+// level.
 func lookupPrice(m map[string]float64, region, category, level string) (float64, bool) {
 	if level != "" {
 		if v, ok := m[region+"/"+category+"/"+strings.ToLower(level)]; ok {
@@ -77,7 +78,8 @@ func (k *keeperPrices) set(p vendors.KeeperPrices) bool {
 	storage := map[string]float64{}
 	for _, r := range vendors.GBMonth(p.Storage) {
 		id := strings.ToLower(r.StorageID)
-		if cat, lvl, ok := strings.Cut(id, "_pl"); ok {
+		// Keeper's ESSD ids are cloud_essd-pl0 .. cloud_essd-pl3.
+		if cat, lvl, ok := strings.Cut(id, "-pl"); ok {
 			storage[r.Region+"/"+cat+"/pl"+lvl] = r.USD
 			continue
 		}

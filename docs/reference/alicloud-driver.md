@@ -179,9 +179,8 @@ Decisions that differ from AWS (each an open question of the plan, decided by de
   different system disk categories, which affects the comparability of benchmarks between them: pin the category when
   that matters.
 - **`PriceDelta`** is the disks at Keeper's GB-month price divided by 730, per region and category (and level for
-  ESSD: a row without a level serves PL1 only); incomplete for `cloud_auto`, a level Keeper has no row for, any
-  provisioned IOPS or bursting, and `PayByBandwidth`. The public IP is free and traffic is not priced. Keeper's
-  storage IDs for Alibaba Cloud were not read from the live API (*unverified*).
+  ESSD, from Keeper's `cloud_essd-plN` ids); incomplete for `cloud_auto`, a level Keeper has no row for, any
+  provisioned IOPS or bursting, and `PayByBandwidth`. The public IP is free and traffic is not priced.
 - **Device hints**: disks exist at launch; the hint is the serial pattern `*` plus the size (the disk ID, the serial of a
   virtio disk without `d-`, is unknown before the launch), and the first-boot unit's size match and lock separate equal
   sizes. The NVMe serial pattern is *unverified*.
