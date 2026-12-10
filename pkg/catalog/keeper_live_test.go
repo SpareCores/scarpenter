@@ -21,8 +21,8 @@ import (
 // The drivers read Keeper's bootable_storage_ids and compatible_storage_ids as
 // they are. Five errors in them are reported in
 // https://github.com/SpareCores/sc-crawler/issues/221; this test asserts the
-// corrected data, one subtest per item of the issue, and fails until Keeper
-// serves it. It is opt-in: it reads the public endpoint
+// corrected data, one subtest per item of the issue, and guards that Keeper
+// keeps serving it. It is opt-in: it reads the public endpoint
 // https://keeper.sparecores.net/v2/server/<vendor>/<server_id> (no key; a few
 // small requests, one server each) and is skipped unless SCARPENTER_KEEPER_LIVE=1:
 //

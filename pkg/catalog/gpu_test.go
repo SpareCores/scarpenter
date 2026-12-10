@@ -318,7 +318,8 @@ func TestAzureOffersTheNVIDIASizesOfThePlan(t *testing.T) {
 			t.Errorf("%s is offered", name)
 		}
 	}
-	// The NV sizes of the pinned snapshot that are still active.
+	// The three GPUVirtual drops are the NV36ads, NV36adms and NV72ads A10 v5 sizes (planned for
+	// retirement); the NVv2 sizes drop as NoPrice and the NV6/12/18 A10 ones as GPUFractional.
 	if got := droppedGauge(t, reg)["c/azure/GPUVirtual"]; got != 3 {
 		t.Errorf("GPUVirtual = %v, want 3", got)
 	}

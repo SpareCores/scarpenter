@@ -104,7 +104,7 @@ platform); `NodeClassValidator` refuses it.
   is `Unsupported` (`NotBootable`).
   A tier with no template is `Unsupported` with the label to import. Two templates of one tier under the default
   select are ambiguous. So a Starter plan (Keeper lists Standard and HDD, no MaxIOPS) clones the Standard template, at the
-  plan's price, and is `Unsupported` (`NotBootable`) in a zone that has only a MaxIOPS template; a Standard clone takes
+  plan's price, and fails with `TierMismatch` in a zone that has only a MaxIOPS template; a Standard clone takes
   minutes (L5), which is the launch time.
 - `ReportImages` lists the account's templates once and applies the selector per zone: a zone without a template is
   not ready, with the zone named and "import the Flatcar template for <version>".

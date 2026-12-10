@@ -25,20 +25,20 @@ func Family(apiReference string) string {
 var launchedFamilies = slices.Concat([]string{"b2", "b3", "c2", "c3", "r2", "r3", "d2", "i1"}, gpuFamilies)
 
 // gpuFamilies are the NVIDIA GPU flavors (T1 and T2 are V100, V100S and the
-// like, RTX 5000, A10, A100, H100, H200, L4, L40S). The core's GPU rules (pkg/nvidia)
+// like, RTX 5000, A10, A100, H100, H200, L4, L40S, B300; the catalog skips the b300 rows while Keeper lists them
+// inactive). The core's GPU rules (pkg/nvidia)
 // decide which of their types the catalog keeps: Volta types get the proprietary
 // driver, the 8-GPU h200 gets Fabric Manager. They are launched like any other
 // flavor; the GPU count has no Nova quota (see the quota reader).
-var gpuFamilies = []string{"t1", "t2", "a10", "a100", "h100", "h200", "l4", "l40s", "rtx5000"}
+var gpuFamilies = []string{"t1", "t2", "a10", "a100", "h100", "h200", "l4", "l40s", "rtx5000", "b300"}
 
 // Excluded families and why. The conformance suite's UnknownQuotaTypes holds
 // exactly these; a test asserts every Keeper OVH family of the snapshot is in
 // one list or the other.
 var (
-	// GPU families Keeper lists as inactive (the first generations, and the
-	// 8-GPU HGX b300, which Keeper has not listed as active yet): excluded
-	// unless Keeper's data shows them active again.
-	retiredGPUFamilies = []string{"b300", "g1", "g2", "g3"}
+	// Retired GPU families (the first generations): excluded unless Keeper's
+	// data shows them active again.
+	retiredGPUFamilies = []string{"g1", "g2", "g3"}
 	// Metal (Ironic bare metal); booting our image there is unverified.
 	metalFamilies = []string{"bm"}
 	// Keeper's inactive legacy families.

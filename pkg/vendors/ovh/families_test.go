@@ -48,6 +48,9 @@ func TestEveryFamilyIsClassified(t *testing.T) {
 	for _, s := range ovhServers(t) {
 		fam := Family(s.APIReference)
 		seen[fam] = seen[fam] || s.Status == "active"
+		if s.Status != "active" && slices.Contains(retiredAtKeeper, fam) {
+			continue // the catalog skips its inactive rows
+		}
 		ok, reason := Launchable(s.APIReference)
 		if !ok && reason == "" {
 			t.Errorf("%s: family %q is neither launched nor excluded", s.APIReference, fam)
@@ -120,7 +123,8 @@ func flavorDiskGB(s snapServer) int64 {
 // multiDiskRootGB table of RootDiskForType agrees with the snapshot.
 func TestMultiDiskRootsMatchKeeper(t *testing.T) {
 	for _, s := range ovhServers(t) {
-		if ok, _ := Launchable(s.APIReference); !ok || len(s.Storages) < 2 {
+		// An inactive row (b300) is skipped by the catalog; once active it needs its table entry.
+		if ok, _ := Launchable(s.APIReference); !ok || s.Status != "active" || len(s.Storages) < 2 {
 			continue
 		}
 		if got, want := flavorDiskGB(s), int64(multiDiskRootGB[Family(s.APIReference)]); got != want {
