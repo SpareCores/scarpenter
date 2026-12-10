@@ -35,9 +35,10 @@ var gpuFamilies = []string{"t1", "t2", "a10", "a100", "h100", "h200", "l4", "l40
 // exactly these; a test asserts every Keeper OVH family of the snapshot is in
 // one list or the other.
 var (
-	// Retired GPU families (the first generations): excluded unless Keeper's
-	// data shows them active again.
-	retiredGPUFamilies = []string{"g1", "g2", "g3"}
+	// GPU families Keeper lists as inactive (the first generations, and the
+	// 8-GPU HGX b300, which Keeper has not listed as active yet): excluded
+	// unless Keeper's data shows them active again.
+	retiredGPUFamilies = []string{"b300", "g1", "g2", "g3"}
 	// Metal (Ironic bare metal); booting our image there is unverified.
 	metalFamilies = []string{"bm"}
 	// Keeper's inactive legacy families.
