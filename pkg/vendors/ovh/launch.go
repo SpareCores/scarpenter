@@ -145,6 +145,9 @@ func BuildCreateRequest(p LaunchPlan) (osapi.CreateServerRequest, error) {
 		req.AvailabilityZone = r.Zone
 	}
 	if b := p.Settings.Storage.Root.BootFromVolume; b != nil {
+		if !r.Type.Bootable(b.VolumeType) {
+			return osapi.CreateServerRequest{}, vendors.NotBootable(r.Type, b.VolumeType)
+		}
 		// The root is a Cinder volume made from the image; the server's imageRef
 		// is empty. The volume goes with the server.
 		req.ImageID = ""

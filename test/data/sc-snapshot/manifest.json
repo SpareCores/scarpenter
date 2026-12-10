@@ -1,12 +1,12 @@
 {
-  "fetched_at": "2026-11-14T01:17:43+00:00",
+  "fetched_at": "2026-12-10T16:11:20+00:00",
   "keeper": {
-    "database_hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-    "database_last_updated": "2026-11-14T00:31:54+00:00",
+    "database_hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+    "database_last_updated": "2026-12-10T15:59:38+00:00",
     "packages": {
-      "sparecores-crawler": "0.10.4",
+      "sparecores-crawler": "0.13.1",
       "sparecores-data": "0.5.1",
-      "sparecores-keeper": "2026.11+g7a8f5c0"
+      "sparecores-keeper": "2026.12+g613d6ae"
     }
   },
   "keeper_url": "https://keeper.sparecores.net",
@@ -16,8 +16,8 @@
       "name": "benchmark_configs",
       "params": {},
       "path": "/benchmark_configs",
-      "rows": 895,
-      "sha256": "7ddb08994bfcb48cd32e896a7a84e848fdf887c68900050e636078efb1c85f44"
+      "rows": 900,
+      "sha256": "3c6445b605163acf07c3b71cbc124e7bf08b13a89bc14b704f47a7321b1df2ca"
     }
   ],
   "snapshot": {
@@ -27,20 +27,20 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "vendor",
-        "rows": 8,
-        "sha256": "e4d21f48f5fc85155343604529d07f2874531c3b9af3112ab2c8210e7c222f27"
+        "rows": 9,
+        "sha256": "dcc2bdba9a03440f0cf0a250ada9ea7d099851888b417ad1b69c6488baee95da"
       },
       {
         "file": "snapshot/region/aws.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/aws",
         "rows": 33,
@@ -51,8 +51,8 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/aws",
         "rows": 104,
@@ -63,56 +63,56 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/aws",
-        "rows": 1396,
-        "sha256": "77faff5ebd46db55bdbd781d66d388fb8d94552abc7dcfc0e1657f3acd5a3925"
+        "rows": 1464,
+        "sha256": "a9f1b5a5fc17b6de670df42eb1e8c8ba50d7eef29a822217422022a6e6837aa3"
       },
       {
         "file": "snapshot/server_price/aws.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/aws",
-        "rows": 135502,
-        "sha256": "7b1650be47410a1e0c21178da18b4d0e476eb9a0315078b66303cf76c65c2e79"
+        "rows": 137434,
+        "sha256": "4fdb27a3e4ea22bdbdd556d95895791ba04deeb81760b019a186478808d69c7f"
       },
       {
         "file": "snapshot/storage/aws.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/aws",
-        "rows": 7,
-        "sha256": "9bd3cf3ff6dd7e5f5067fadaef74767588f7427d43ff5b520c9b7769ba7575a1"
+        "rows": 9,
+        "sha256": "78ed3cfe5bd4bee961e1f0a50994213798e940ff66a439d0dd43ea175de0bb27"
       },
       {
         "file": "snapshot/storage_price/aws.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/aws",
-        "rows": 231,
-        "sha256": "6828ea6c7aac00729778ea08d8754ce6f3ec05d259834e79d3f8c3380fc78b04"
+        "rows": 295,
+        "sha256": "ff6518072d3939f926b3ab956352abddd41ec0e6f60696cf052a00e3b4642394"
       },
       {
         "file": "snapshot/ipv4_price/aws.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/aws",
         "rows": 33,
@@ -123,44 +123,44 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/aws/geekbench:score",
-        "rows": 2274,
-        "sha256": "c75c6f0d1091d7df457aae0fce0454a0b61a2d9b502196329e5e543a30658da7"
+        "rows": 2534,
+        "sha256": "863561c27f628d56593fd438d210ecc81412a38efaaa4029b52ad4e4aec23fd7"
       },
       {
         "file": "snapshot/benchmark_score/aws/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/aws/stress_ng:bestn",
-        "rows": 1168,
-        "sha256": "eb42c0299523a6cecb5b15e4b9d0a343219182a3cb35baa2fa17fd45f21d663c"
+        "rows": 1440,
+        "sha256": "98cf939c0037531606e34dda31776d37d4df7f0c57cd073e44706c3bb94904cd"
       },
       {
         "file": "snapshot/benchmark_score/aws/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/aws/membench:latency",
-        "rows": 2248,
-        "sha256": "6a507f7ac926ca3f113372c7f1745a37e749fc9e4444336fec6a2435e7142291"
+        "rows": 14894,
+        "sha256": "d4713a71982e7ab8dc0ce01772ae8cb3182e52576ca44966a9ebbc628b4aec8a"
       },
       {
         "file": "snapshot/region/gcp.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/gcp",
         "rows": 43,
@@ -171,8 +171,8 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/gcp",
         "rows": 130,
@@ -183,56 +183,56 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/gcp",
-        "rows": 620,
-        "sha256": "f5c36dffb82cd804d469f00c3cd4f432087b93df2f2680fae4e194d5acaa7f6f"
+        "rows": 617,
+        "sha256": "58d921a076e417911f077c76551ab909ef7a0e1d0938d735213dfcffe0d008df"
       },
       {
         "file": "snapshot/server_price/gcp.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/gcp",
-        "rows": 73794,
-        "sha256": "55564324e86ee337385d152179d4950e8e60bfebd4edf068f82d00397687914f"
+        "rows": 75104,
+        "sha256": "508264debc23010b28caaef3357766622c6bc5df43e44d961e2d2ba27ed1ac69"
       },
       {
         "file": "snapshot/storage/gcp.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/gcp",
         "rows": 8,
-        "sha256": "d66ae8dea3bf9b12699357dc7c33d4addf91fdd537e1de902648a54aaf7677b5"
+        "sha256": "0324d1081964b586662a5ec4530e1746285c01a001156ad7859ecc930fb05435"
       },
       {
         "file": "snapshot/storage_price/gcp.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/gcp",
         "rows": 343,
-        "sha256": "02e03dd3484d6f414d439964acab1818a47d640c79cc370edab08345ff0705df"
+        "sha256": "292fb6babaf473932d34efbd50890be98e3017f38f732d9911a358bf9cfed055"
       },
       {
         "file": "snapshot/ipv4_price/gcp.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/gcp",
         "rows": 43,
@@ -243,92 +243,92 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/gcp/geekbench:score",
-        "rows": 756,
-        "sha256": "d98cbde824866853569cc610749636ada251968debfdbd178c06367db0d6aaeb"
+        "rows": 744,
+        "sha256": "a82408b3619645f58f437a4636b972d421d7734c0dcaa788ce62199ed787d465"
       },
       {
         "file": "snapshot/benchmark_score/gcp/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/gcp/stress_ng:bestn",
-        "rows": 394,
-        "sha256": "f5e307d73c61e9739adbd570618974e4cc03df993f8c7654159f96a63f0cbdf8"
+        "rows": 388,
+        "sha256": "707942ef8e1c3def3bc7471e6915620661ae108c3638ada9e5831d11af149bb0"
       },
       {
         "file": "snapshot/benchmark_score/gcp/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/gcp/membench:latency",
-        "rows": 4202,
-        "sha256": "0ede36552a19c84a9b293924406f165bda0d48271a99b6463ee5d198b24e786d"
+        "rows": 4136,
+        "sha256": "c8e459d219e571adfe1dfbfebacd6d0ae84804bfead7d521b36ee573788233ab"
       },
       {
         "file": "snapshot/region/azure.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/azure",
-        "rows": 61,
-        "sha256": "bdec7a7101e548e2e0d307c07f6b172cbf53fef0d3e741faec027889c33078aa"
+        "rows": 63,
+        "sha256": "fceb2e186a2d664b14998806800a4602ab877efcc282cde9d7212982e92809d5"
       },
       {
         "file": "snapshot/zone/azure.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/azure",
-        "rows": 140,
-        "sha256": "8df30e8c5c2ade374087813258849aea94fc29c5ae7866e030b354d5824e8c42"
+        "rows": 146,
+        "sha256": "cf2ec1cbf17336802bd9ceac87f6f6fad469e0d27dfadc8f97791419e04f6890"
       },
       {
         "file": "snapshot/server/azure.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/azure",
-        "rows": 1440,
-        "sha256": "41dc050c57ae5ef8cfdd81e9e36b4fe5357214da5f7cff551931a3feec781463"
+        "rows": 1709,
+        "sha256": "6fe197339544cd421021bbed128cbe805c8fcecba7c462bdcb35aa8c1864e3fd"
       },
       {
         "file": "snapshot/server_price/azure.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/azure",
-        "rows": 294674,
-        "sha256": "2f8658197c03a936d1bfc8916f1fcc518fffd81ea8e2bf5a0e98e96a49c15f04"
+        "rows": 299673,
+        "sha256": "6b42ad12386f7ff59e2376eca6822e1937be9f8bad10ac5afe02aa69697aab1c"
       },
       {
         "file": "snapshot/storage/azure.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/azure",
         "rows": 7,
@@ -339,200 +339,200 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/azure",
-        "rows": 361,
-        "sha256": "66d404993a1fdfaa03bc4eb2411716bf416606af7c89b245be2b736cf644f0d8"
+        "rows": 371,
+        "sha256": "e50f0fa05f1934f32cb598bd38bc9241b1dd2c3c4a16009816575172853f8d5d"
       },
       {
         "file": "snapshot/ipv4_price/azure.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/azure",
-        "rows": 58,
-        "sha256": "b5ae59b681756b732fbee07688ac3432c9dbfe4a0fd8b9cce587accef24ffb2a"
+        "rows": 60,
+        "sha256": "4d705cc4d6cd3f4ae52ec71c59ac25e7fcd40e98dad2176e91af269356b2759d"
       },
       {
         "file": "snapshot/benchmark_score/azure/geekbench_score.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/azure/geekbench:score",
-        "rows": 1970,
-        "sha256": "ce00e98ff7a068694c59ac3b0ae37637d52c6c15a10c2dec3a3bba0723971508"
+        "rows": 2034,
+        "sha256": "a333da686e3baa32ef6ef1e63a07f3ed3214b42d4ebdbffb078b215de7708b57"
       },
       {
         "file": "snapshot/benchmark_score/azure/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/azure/stress_ng:bestn",
-        "rows": 1186,
-        "sha256": "4af47154f9abc6ce58998d27b0d586726b2ffcf8a7ecd76c384f382e0d8a5828"
+        "rows": 1218,
+        "sha256": "0637ead5e9c863675f73002ea3527c0c1ef5606ba83ea585c08137cccdb87bf4"
       },
       {
         "file": "snapshot/benchmark_score/azure/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/azure/membench:latency",
-        "rows": 9299,
-        "sha256": "9f24bd7b4561c309808ecc32d4f199f59009a376fe4a10271ab0bf3e32a6898b"
+        "rows": 9635,
+        "sha256": "ddf7a292d6417607094f49210315f664d634583079c3d3747c56d052a3fcbb82"
       },
       {
         "file": "snapshot/region/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/alicloud",
-        "rows": 33,
-        "sha256": "40bf5e7ef14106f2fa73ab74b0566e9f877a1b0fccb511d890634594be4de830"
+        "rows": 32,
+        "sha256": "36241f19f9a5d06cdc028ee43384d2c58a716bbdf5f4219791bcfae1957facc4"
       },
       {
         "file": "snapshot/zone/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/alicloud",
-        "rows": 108,
-        "sha256": "c31c48c887d2552f857c25676763d6b4d60e69da8c60330e25215ec99223ae21"
+        "rows": 110,
+        "sha256": "f1784c8043410fa1ae7ebe8aac82684eff8b01b27aa1cdb1d1859f76bd5c5b2f"
       },
       {
         "file": "snapshot/server/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/alicloud",
-        "rows": 1067,
-        "sha256": "a254e8b7d8b9578765e515fe5953ef950db9354c224dec065235b8f4f656510d"
+        "rows": 2009,
+        "sha256": "d503afce98545e2424111dad22d8ef4f2671c79d4ae32da73ecc164b7322a584"
       },
       {
         "file": "snapshot/server_price/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/alicloud",
-        "rows": 11572,
-        "sha256": "43b8c4a4e8d83ec0bc62a5d16f773ad2d7e33f60e733e9375c025280f7c4d1ed"
+        "rows": 16074,
+        "sha256": "f7df53b5d36fce306aa8f45f61be5d388d73e7ebb4dc1bc4b7ec1ace7b767863"
       },
       {
         "file": "snapshot/storage/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/alicloud",
-        "rows": 7,
-        "sha256": "a459a8b4710ee9e8f5540868d03a04c439cab1ffb78d81b69d3036ac50f67649"
+        "rows": 9,
+        "sha256": "bf284f87b5a7fbaab06fcff3a03e5df57e486ff61c1b6c4c77bc6f4d09373191"
       },
       {
         "file": "snapshot/storage_price/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/alicloud",
-        "rows": 182,
-        "sha256": "40facb2ef3c53151a8327f89c929ff153fdbd2f6df0c95419aac57d968b583e3"
+        "rows": 237,
+        "sha256": "bb0d136256c83bd447d13afcc422c1b125660d8e22b13711dca33918e58f295f"
       },
       {
         "file": "snapshot/ipv4_price/alicloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/alicloud",
-        "rows": 33,
-        "sha256": "d93c7924d26260599c00f1a1ce766af5927f066b3c677850c4a90821e77aca35"
+        "rows": 32,
+        "sha256": "6c9cd6dcb7b10bbe293600ebf7b4130e018a17e97a3d262e5108fc9aa5fa344a"
       },
       {
         "file": "snapshot/benchmark_score/alicloud/geekbench_score.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/alicloud/geekbench:score",
-        "rows": 884,
-        "sha256": "8dc1945ddd9dcab643d9254a7778556b83679a0fb3ba782928dc0bb54fbf89d2"
+        "rows": 886,
+        "sha256": "f41b968977d74b616b08f753e5f13dfa59ec7eced559bc06311851581f040020"
       },
       {
         "file": "snapshot/benchmark_score/alicloud/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/alicloud/stress_ng:bestn",
-        "rows": 511,
-        "sha256": "6362530dc0bc2e9f7cf42352059347cd373ebf12d1719e1e6a513bcbf6cf16c9"
+        "rows": 512,
+        "sha256": "19c0e32f92e862230ff746a8f660e19a4fe4da28ef66883c131e2fa6b183c2d0"
       },
       {
         "file": "snapshot/benchmark_score/alicloud/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/alicloud/membench:latency",
-        "rows": 5437,
-        "sha256": "aef864d2b94fa673e90e117c2bef96cd7951a1b415e08b2e4d54498b7bb3b4d7"
+        "rows": 5448,
+        "sha256": "5de7a5c41551171a8307355f6fc0402d1ba88e42a5596e57d5a224ece61f6456"
       },
       {
         "file": "snapshot/region/hcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/hcloud",
         "rows": 6,
-        "sha256": "28a36dcd94348633dae10a663babfbecb057e72a6a4ab2e8be885b752a77e403"
+        "sha256": "ff0c9976866f251857fc1ffcced48c1719b6eda34c199bd981b2f65318a2c9f7"
       },
       {
         "file": "snapshot/zone/hcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/hcloud",
         "rows": 6,
@@ -543,32 +543,32 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/hcloud",
-        "rows": 26,
-        "sha256": "60bdf02e627add933204508b24a46f47f3e2fc8e6411156cacda419a68e6a311"
+        "rows": 35,
+        "sha256": "e4e73cb6d214719b508614ad1aa44d97423df9da3aa6ac0642fe9e14bb6ea6f7"
       },
       {
         "file": "snapshot/server_price/hcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/hcloud",
         "rows": 74,
-        "sha256": "64e4407324608af296a70b128e0765893733608bf2def174a38dcf0d1b62489f"
+        "sha256": "c6c38e6e43acd0b8acabb768adcd88fef924c6bd3bc9434b95ea449acdc9b304"
       },
       {
         "file": "snapshot/storage/hcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/hcloud",
         "rows": 1,
@@ -579,68 +579,68 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/hcloud",
         "rows": 6,
-        "sha256": "333dd16f27a7abbb2b659f5680fb5793a39ff3c5c21e45a7a06961cb802a5b43"
+        "sha256": "528f834a14a1c4db329dcebd43c6ed7b6a2beb0768ffa918bf6d053b2bf15ef9"
       },
       {
         "file": "snapshot/ipv4_price/hcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/hcloud",
         "rows": 6,
-        "sha256": "73dd7efab0da206368be60020bad5260702d0cb257ae6a3d6bec90df74a94706"
+        "sha256": "d5b15283e6dfde9d5eb9120efc88f8c90a93accd7f38b69130b3b6284edc6841"
       },
       {
         "file": "snapshot/benchmark_score/hcloud/geekbench_score.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/hcloud/geekbench:score",
-        "rows": 46,
-        "sha256": "c7de36913ba2417baae573e6e2b8194b237b0772c846e79946838f6ad499d28c"
+        "rows": 64,
+        "sha256": "03cb15138e69f9d07dc446aa3cf8f7615a2f050ab86e8e241e7e955fa9ff43df"
       },
       {
         "file": "snapshot/benchmark_score/hcloud/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/hcloud/stress_ng:bestn",
-        "rows": 26,
-        "sha256": "b2823ff4ee6f4b3c8a7bbd9466b00f5ed03ed4e0d06a503deeecfc641bc34aae"
+        "rows": 31,
+        "sha256": "ecd48742c7c3dfb30be92f9b6b483677ce0b8a803739c9abc5fb4cd73aff0a27"
       },
       {
         "file": "snapshot/benchmark_score/hcloud/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/hcloud/membench:latency",
-        "rows": 280,
-        "sha256": "520ac84004f1b1ff1c912ae481d69f8fff2bcbc88768f12c2f7de255932fc963"
+        "rows": 278,
+        "sha256": "0b3424caf59f02eb57ebb7094d1cb87984e0d4ab5dcfba9aff495f2bcbbcca0b"
       },
       {
         "file": "snapshot/region/ovh.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/ovh",
         "rows": 26,
@@ -651,8 +651,8 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/ovh",
         "rows": 30,
@@ -663,32 +663,32 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/ovh",
-        "rows": 110,
-        "sha256": "a3750634c49cda8cec3941b2839f15538df49f4c847ec8eecff57aa58aa598e7"
+        "rows": 138,
+        "sha256": "fb6b2e191b676c277eacc25b98d71f990d4c071614b380e3335b86f327ef866f"
       },
       {
         "file": "snapshot/server_price/ovh.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/ovh",
-        "rows": 1257,
-        "sha256": "a5d98487140db3316eaed6a9d577ee3bdc4628acf03ea7e576fd1c17a249d726"
+        "rows": 1243,
+        "sha256": "efcfb785eb603b37b939a3ca0baef396dbf1e31eafc45f33f1e77f2ab7f81dc6"
       },
       {
         "file": "snapshot/storage/ovh.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/ovh",
         "rows": 3,
@@ -699,188 +699,188 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/ovh",
         "rows": 47,
-        "sha256": "3b4ee1d71148918203920a4a8591e790813397bf4334716cfacaeb6dd9428da1"
+        "sha256": "3de2ae5dffac077eb3942bdf20d9a2139316f5b74b8fd05e5be86c96ae255a8a"
       },
       {
         "file": "snapshot/ipv4_price/ovh.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/ovh",
         "rows": 16,
-        "sha256": "8ca26acf9bf42d5488c1cff2ad722c3c0ca0879e6c031a34ad1109f5e9b02cc0"
+        "sha256": "e39d395c2c56eb5127d5de28a142bb90c54b0401137c51e3baac1eb6b3d42660"
       },
       {
         "file": "snapshot/benchmark_score/ovh/geekbench_score.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/ovh/geekbench:score",
         "rows": 184,
-        "sha256": "39fa0277f18fee9e9cf9d6175ee7161e5c0f11731848df44545f0b43ed3ae9bc"
+        "sha256": "aa481bf9bac01df4e244e061e667762f1a185c56e47a14d24f847de183ee30e9"
       },
       {
         "file": "snapshot/benchmark_score/ovh/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/ovh/stress_ng:bestn",
         "rows": 102,
-        "sha256": "c88cd752d88b4c0c5c8b97cff92b6ea4c6f727dccb1491121d05a3204303c959"
+        "sha256": "8c0b188be18a3d8c13b55b396653c2d3f9ff7c9fdb05d314ad13a0d366c81352"
       },
       {
         "file": "snapshot/benchmark_score/ovh/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/ovh/membench:latency",
-        "rows": 905,
-        "sha256": "7a6045ac6c64e7814877356cf5b6bdce9fbe73c93e584b079b246147c9088009"
+        "rows": 915,
+        "sha256": "94a74734c5147107a6a169a64ea676137a9f13eb26774d669b2ff62ba5684939"
       },
       {
         "file": "snapshot/region/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/upcloud",
-        "rows": 15,
-        "sha256": "b3e0941d1b1d7506b38ccc9a9dd25425c8569c62d93a328958476d179e622331"
+        "rows": 16,
+        "sha256": "0bbaa279415a4e3e8d50c525a95d456ef8675aa7cfe69ad61c00485823e3bc7a"
       },
       {
         "file": "snapshot/zone/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/upcloud",
-        "rows": 15,
-        "sha256": "f710001099a1549a3781f439d707e51a6fb409488a0389360f949a0951cc1e39"
+        "rows": 16,
+        "sha256": "b47cd9b31f60333efa8b406e59f91921f161d62843ef07c22c31651972e2e48b"
       },
       {
         "file": "snapshot/server/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/upcloud",
-        "rows": 90,
-        "sha256": "cee7d941bc5bec2d5302fb177386418b4390d507ccc870405b8ac768368528b0"
+        "rows": 153,
+        "sha256": "4bacea311fa634f0a0ebdecdc1ab3a6b85008f1aa893e9911745da6d017a37ab"
       },
       {
         "file": "snapshot/server_price/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/upcloud",
-        "rows": 1154,
-        "sha256": "3690d408364fe9aa56b4e5a07d48589071cdc34c36246221edb88767b3ac52e9"
+        "rows": 1818,
+        "sha256": "dd1ba1814f3549012e040c9db20e5ed7d797a613ce6c3e50e5d5f1956ca952b0"
       },
       {
         "file": "snapshot/storage/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/upcloud",
         "rows": 3,
-        "sha256": "d9a0206bf92d9b362c9c258a96d8989d0604cfa16460cdb08386fdce7d0fa2a0"
+        "sha256": "053c51072c95139fa5a2482df35c8e41b0004c9988df916c2469171d7ff1f6d6"
       },
       {
         "file": "snapshot/storage_price/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/upcloud",
-        "rows": 45,
-        "sha256": "96b3f698e6fa175dcb33dabf7acf1af1f80ab1f140947c1c1f60a53b5f00e77f"
+        "rows": 48,
+        "sha256": "622d16bfc96b237f773fd0a29e06d62cc42c3dd4b32c46481a83e49f9f4ebb4b"
       },
       {
         "file": "snapshot/ipv4_price/upcloud.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/upcloud",
-        "rows": 15,
-        "sha256": "2f84f1a8197bbb36151fb93d96289ddfa947df1409c253f4b9a5c94959789b21"
+        "rows": 16,
+        "sha256": "ff05eac0c4701dafdbda3de5a4d3ff423b35704a44254b2971fb7a9938b8c376"
       },
       {
         "file": "snapshot/benchmark_score/upcloud/geekbench_score.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/upcloud/geekbench:score",
-        "rows": 166,
-        "sha256": "35bc09b684af4813642546cdd23cd5f3d6707a8c10f4bf1f4c4873f06a5c8ef0"
+        "rows": 254,
+        "sha256": "4a1002984407abe424f25dcb63f5102485ec5ab3deba9c56517f73c23cc2f5dd"
       },
       {
         "file": "snapshot/benchmark_score/upcloud/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/upcloud/stress_ng:bestn",
-        "rows": 90,
-        "sha256": "121e0747cf27250ede52a9d3f9edc6c24ded5400f88fab41a51891b054db284c"
+        "rows": 144,
+        "sha256": "9a31cb40895a502c7d507609e0341781d339bc221e2f1f0f0f902e44859df780"
       },
       {
         "file": "snapshot/benchmark_score/upcloud/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/upcloud/membench:latency",
-        "rows": 977,
-        "sha256": "8db00ac304a9e82e3c093963dc5d8f4ba9f11979dfebf89a47ee9d66240bd7e4"
+        "rows": 1513,
+        "sha256": "0703bc2545e55da64b59206b55a123eabce14d5971c8c6e423e17b91cbfb58f9"
       },
       {
         "file": "snapshot/region/vultr.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "region/vultr",
         "rows": 33,
@@ -891,8 +891,8 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "zone/vultr",
         "rows": 33,
@@ -903,32 +903,32 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server/vultr",
-        "rows": 132,
-        "sha256": "73d160c4a97e0ff1ec17837307ba791036bdb99ad2cf5fb4011b7bfd1417967d"
+        "rows": 205,
+        "sha256": "5c2fa62a1310ba7137441ca22a7e472f5ee4b52eef1303ccfb099d805b6efb94"
       },
       {
         "file": "snapshot/server_price/vultr.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "server_price/vultr",
         "rows": 2869,
-        "sha256": "7d55b6185ec4cdcb53427a36adc713836a61ee1f7c08a517fc810b0d59b19a9e"
+        "sha256": "cf23a9547ab577562df4730b52040541c9a7812fb2860c7b15c250c4bf38f967"
       },
       {
         "file": "snapshot/storage/vultr.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage/vultr",
         "rows": 2,
@@ -939,8 +939,8 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "storage_price/vultr",
         "rows": 43,
@@ -951,8 +951,8 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "ipv4_price/vultr",
         "rows": 33,
@@ -963,54 +963,53 @@
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/vultr/geekbench:score",
-        "rows": 228,
-        "sha256": "5105b11ef6e1f8a1a697e7089bf1dc1c4980ab12857bd73fc40672426cbcc4c1"
+        "rows": 262,
+        "sha256": "bcb927adf70e74ab186488dee63e1a4ee3f547c6905c6c5b63bbacee8f220b7a"
       },
       {
         "file": "snapshot/benchmark_score/vultr/stress_ng_bestn.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/vultr/stress_ng:bestn",
-        "rows": 127,
-        "sha256": "5b7f3bf3dbad9791dcd1b578ebbef74a723d6bffd34746afba9b0ba522c437c5"
+        "rows": 146,
+        "sha256": "1586a21a0c669797eb7a40da2a7e975c2ae902c46339f6c4731c35788ed03f08"
       },
       {
         "file": "snapshot/benchmark_score/vultr/membench_latency.json.gz",
         "headers": {
           "Cache-Control": "private, max-age=86400, immutable",
           "Content-Type": "application/json",
-          "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-          "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+          "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+          "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
         },
         "path": "benchmark_score/vultr/membench:latency",
-        "rows": 1329,
-        "sha256": "e6038324597d8792def06e0fa57fd55049effd4f1db68dbb6f2cae4d19f2e7d8"
+        "rows": 1502,
+        "sha256": "67627d06da1ee815afeb6332b40e7f0bea81fe9dc39fb8a6957d2c6796c2779d"
       }
     ],
-    "hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
+    "hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
     "healthcheck": {
-      "database_alembic_version": "c7d8e9f0a1b2",
-      "database_hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-      "database_last_updated": 1794616314.9639406,
-      "database_published_at": "2026-11-14T00:08:26Z",
-      "inspector_rules": "github@3dfe2eeced8b1525c38f1c21540fa1c03e0ab789",
+      "database_alembic_version": "009420e30e28",
+      "database_hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+      "database_last_updated": 1796918378.5333269,
+      "database_published_at": "2026-12-10T15:40:32Z",
+      "inspector_rules": "github@fb10048118a8276eb48bfbc97920ad95a102421c",
       "packages": {
-        "sparecores-crawler": "0.10.4",
+        "sparecores-crawler": "0.13.1",
         "sparecores-data": "0.5.1",
-        "sparecores-keeper": "2026.11+g7a8f5c0"
+        "sparecores-keeper": "2026.12+g613d6ae"
       },
       "snapshot_hashes": [
-        "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-        "3024c0241007661d0a5d114f740301b429fd89ef",
-        "3796e7310f283d17107c82590ac8fad5acda82c2"
+        "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+        "e7f2b1abedaecb2337f99d2a2cce3d5237752de9"
       ]
     },
     "manifest": {
@@ -1018,11 +1017,11 @@
       "headers": {
         "Cache-Control": "private, max-age=86400, immutable",
         "Content-Type": "application/json",
-        "Sc-Data-Hash": "2c401c21664c45b8540083c06ab22fe68ae47ae0",
-        "Sc-Data-Published-At": "2026-11-14T00:08:26Z"
+        "Sc-Data-Hash": "e86c9ff7f8359b4a0b7e3c15563e48a72700fd38",
+        "Sc-Data-Published-At": "2026-12-10T15:40:32Z"
       }
     },
-    "published_at": "2026-11-14T00:08:26Z"
+    "published_at": "2026-12-10T15:40:32Z"
   },
   "vendors": {
     "alicloud": {

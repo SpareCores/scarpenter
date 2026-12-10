@@ -277,7 +277,7 @@ func conformanceFixture0(
 	}
 	return conformance.Fixture{
 		New:    func(t *testing.T) vendors.Driver { return conformanceWorld(t).d },
-		Region: confRegion, Zone: confZone, InstanceType: confType, MaxUserData: azure.MaxUserData,
+		Region: confRegion, Zone: confZone, InstanceType: confType, BootableStorage: confBootable, MaxUserData: azure.MaxUserData,
 		InstanceTypes: all,
 		Inject: func(t *testing.T, d vendors.Driver, class vendors.Class, _ vendors.CreateRequest) {
 			t.Helper()
@@ -322,9 +322,9 @@ func conformanceFixture0(
 			},
 		},
 		ProfileTypes: []vendors.CatalogType{
-			{Vendor: "azure", APIReference: "Standard_D2s_v5", Family: "DSv5", VCPUs: 2},
-			{Vendor: "azure", APIReference: "Standard_D2ps_v6", Family: "Dpsv6", VCPUs: 2, Arch: "arm64"},
-			{Vendor: "azure", APIReference: "Standard_B2ats_v2", Family: "Basv2", VCPUs: 2},
+			{Vendor: "azure", APIReference: "Standard_D2s_v5", Family: "DSv5", VCPUs: 2, BootableStorage: confBootable},
+			{Vendor: "azure", APIReference: "Standard_D2ps_v6", Family: "Dpsv6", VCPUs: 2, Arch: "arm64", BootableStorage: confBootable},
+			{Vendor: "azure", APIReference: "Standard_B2ats_v2", Family: "Basv2", VCPUs: 2, BootableStorage: confBootable},
 		},
 		ResourceKind: kind, ResourceParams: params,
 		Seed: func(t *testing.T, d vendors.Driver, k vendors.ResourceKind, region string, spec conformance.SeedSpec) vendors.ResourceRef {
@@ -422,3 +422,6 @@ func TestConformance(t *testing.T) {
 		})
 	}
 }
+
+// confBootable are the disk types Keeper lists as bootable for the test sizes.
+var confBootable = []string{"Premium_LRS", "StandardSSD_LRS", "Standard_LRS"}

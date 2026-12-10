@@ -121,7 +121,7 @@ func conformanceFixture0(t *testing.T, kind vendors.ResourceKind, params func(*t
 	all, unknown := conformanceTypes(t)
 	return conformance.Fixture{
 		New:    func(t *testing.T) vendors.Driver { return conformanceEnv(t).d },
-		Region: testRegion, Zone: testZone, InstanceType: testType, MaxUserData: 16 * 1024,
+		Region: testRegion, Zone: testZone, InstanceType: testType, BootableStorage: bootable, MaxUserData: 16 * 1024,
 		InstanceTypes: all, UnknownQuotaTypes: unknown,
 		Inject: func(t *testing.T, d vendors.Driver, class vendors.Class, req vendors.CreateRequest) {
 			t.Helper()

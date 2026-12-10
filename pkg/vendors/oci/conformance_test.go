@@ -97,7 +97,7 @@ func fixture(t *testing.T, kind vendors.ResourceKind) conformance.Fixture {
 	}
 	fx := conformance.Fixture{
 		New:    newDriver,
-		Region: testRegion, Zone: testZone, InstanceType: testType, MaxUserData: driver.MaxUserData,
+		Region: testRegion, Zone: testZone, InstanceType: testType, BootableStorage: bootable, MaxUserData: driver.MaxUserData,
 		StoresIdempotencyKey: true, CapacityType: vendors.CapacitySpot,
 		Now:           time.Now,
 		InstanceTypes: all, UnknownQuotaTypes: unknown,
@@ -131,9 +131,9 @@ func fixture(t *testing.T, kind vendors.ResourceKind) conformance.Fixture {
 		},
 		// OCI has no profile blocks in v1: nothing is supported, and the types are checked for that.
 		ProfileTypes: []vendors.CatalogType{
-			{Vendor: "oci", APIReference: testType, Family: "Standard", VCPUs: 4},
-			{Vendor: "oci", APIReference: "VM.Standard.A1.Flex.4-8", Family: "Standard", VCPUs: 4, Arch: "arm64"},
-			{Vendor: "oci", APIReference: "BM.Standard3.64", Family: "Standard", VCPUs: 128},
+			{Vendor: "oci", APIReference: testType, Family: "Standard", VCPUs: 4, BootableStorage: bootable},
+			{Vendor: "oci", APIReference: "VM.Standard.A1.Flex.4-8", Family: "Standard", VCPUs: 4, Arch: "arm64", BootableStorage: bootable},
+			{Vendor: "oci", APIReference: "BM.Standard3.64", Family: "Standard", VCPUs: 128, BootableStorage: bootable},
 		},
 		ResourceKind: kind,
 		ResourceParams: func(t *testing.T, d vendors.Driver, _ string) json.RawMessage {

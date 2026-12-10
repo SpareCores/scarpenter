@@ -96,6 +96,9 @@ type Server struct {
 	// CompatibleStorage are the names of the vendor's storage types the server
 	// can attach (Keeper's compatible_storage_ids); empty: unknown.
 	CompatibleStorage []string
+	// BootableStorage are the names of the storage types the server can boot
+	// from: nil is unknown, empty non-nil is the server's own local disk only.
+	BootableStorage []string
 }
 
 // Key identifies a server across the catalog.

@@ -652,8 +652,8 @@ func TestUnlaunchablePlansNeedNoStock(t *testing.T) {
 		if ok != c.launchable || (!ok && why == "") {
 			t.Errorf("TypeLaunchable(%s) = %v %q, want %v", c.id, ok, why, c.launchable)
 		}
-		if got := f.DefaultSupported(vultr.Vendor, &class, server(c.id, c.disk)); got != c.defaultable {
-			t.Errorf("DefaultSupported(%s, %v GB) = %v, want %v", c.id, c.disk, got, c.defaultable)
+		if why := f.DefaultRefusal(vultr.Vendor, &class, server(c.id, c.disk)); (why == "") != c.defaultable {
+			t.Errorf("DefaultRefusal(%s, %v GB) = %q, want defaultable %v", c.id, c.disk, why, c.defaultable)
 		}
 	}
 	req := vendors.CreateRequest{

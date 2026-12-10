@@ -108,8 +108,12 @@ type noDefaultFacts struct {
 	apiReference string
 }
 
-func (f noDefaultFacts) DefaultSupported(_ string, _ *catalog.Class, srv *model.Server) bool {
-	return srv.APIReference != f.apiReference
+// DefaultRefusal is why the type cannot host the default settings.
+func (f noDefaultFacts) DefaultRefusal(_ string, _ *catalog.Class, srv *model.Server) string {
+	if srv.APIReference == f.apiReference {
+		return "cannot boot from st1 volumes"
+	}
+	return ""
 }
 
 // noSettingsFacts says that the driver cannot host the class's settings on one
@@ -218,7 +222,7 @@ func TestBuildReasons(t *testing.T) {
 		},
 		"StorageIncompatible: the default route cannot host the type, no profile helps": {
 			facts: noDefaultFacts{syntheticFacts(), "big"},
-			want:  map[string]catalog.Reason{"v.big": {Code: catalog.StorageIncompatible}},
+			want:  map[string]catalog.Reason{"v.big": {Code: catalog.StorageIncompatible, Detail: "cannot boot from st1 volumes"}},
 		},
 		"NotLaunchable: the driver cannot host the class's settings on the type": {
 			facts: noSettingsFacts{syntheticFacts(), "big"},

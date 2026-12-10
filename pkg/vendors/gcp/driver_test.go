@@ -122,7 +122,8 @@ func newPricedDriver(t *testing.T) *gcp.Driver {
 // prices a node.
 func TestKeeperPrices(t *testing.T) {
 	d := newPricedDriver(t)
-	off := vendors.Offering{Region: fake.SeedRegion, APIReference: "e2-small"}
+	off := vendors.Offering{Region: fake.SeedRegion, APIReference: "e2-small",
+		Type: vendors.CatalogType{BootableStorage: bootable}}
 	if _, complete := d.PriceDelta(d.Defaults(), off); complete {
 		t.Error("the price is complete before any price was set")
 	}
@@ -176,7 +177,8 @@ func TestIPv4PriceOverrideWinsOverKeeper(t *testing.T) {
 	t.Setenv(gcp.IPv4PriceEnv, "0")
 	d := newPricedDriver(t)
 	d.SetKeeperPrices(prices)
-	price, complete := d.PriceDelta(d.Defaults(), vendors.Offering{Region: fake.SeedRegion})
+	price, complete := d.PriceDelta(d.Defaults(), vendors.Offering{Region: fake.SeedRegion,
+		Type: vendors.CatalogType{BootableStorage: bootable}})
 	if want := 64 * 0.146 / 730; !complete || price < want-1e-9 || price > want+1e-9 {
 		t.Errorf("PriceDelta = %v, %v; want %v (a free address, not Keeper's)", price, complete, want)
 	}
@@ -220,7 +222,8 @@ func TestEveryCallKeepsItsDeadline(t *testing.T) {
 	go func() {
 		defer close(done)
 		req := vendors.CreateRequest{Region: fake.SeedRegion, Zone: fake.SeedZoneA, InstanceType: "e2-small",
-			CapacityType: vendors.CapacityOnDemand, IdempotencyKey: "uid-1", Node: vendors.NodeInfo{Name: "n1"}}
+			CapacityType: vendors.CapacityOnDemand, IdempotencyKey: "uid-1", Node: vendors.NodeInfo{Name: "n1"},
+			Type: vendors.CatalogType{Vendor: "gcp", APIReference: "e2-small", BootableStorage: bootable}}
 		if _, err := d.CreateInstance(t.Context(), req); !vendors.IsClass(err, vendors.Retryable) {
 			t.Errorf("CreateInstance on a hung API: %v, want Retryable", err)
 		}

@@ -27,3 +27,12 @@ var (
 	ByAPIReference      = byAPIReference
 	ServerFromTable     = serverFromTable
 )
+
+// ServerStorageRow and the name resolvers expose the storage columns of a
+// server row, for their tests.
+type ServerStorageRow = serverStorageRow
+
+var (
+	BootableStorageNames = bootableStorageNames
+	ResolveStorageIDs    = resolveStorageIDs
+)

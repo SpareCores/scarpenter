@@ -56,7 +56,7 @@ func TestRootDiskIsThePlansUnlessTheNodeClassSetsIt(t *testing.T) {
 func offering(plan string, gb float64) vendors.Offering {
 	return vendors.Offering{
 		Region: testZone, Zone: testZone, CapacityType: vendors.CapacityOnDemand, APIReference: plan,
-		Type: vendors.CatalogType{APIReference: plan, LocalStorageGB: gb},
+		Type: vendors.CatalogType{APIReference: plan, LocalStorageGB: gb, BootableStorage: bootableOf(plan)},
 	}
 }
 
@@ -81,7 +81,7 @@ func TestPriceDeltaChargesWhatThePlanDoesNotInclude(t *testing.T) {
 		t.Errorf("a 100 GB root: %v, %v", p, ok)
 	}
 	// Another tier than the plan's is billed in full.
-	if p, ok := delta(`{"storage":{"root":{"tier":"standard"}}}`, testType, 50, defaultNet()); !ok || math.Abs(p-50*33.6/672) > 1e-9 {
+	if p, ok := delta(`{"storage":{"root":{"tier":"standard"}}}`, testType, 50, defaultNet()); !ok || math.Abs(p-54*33.6/672) > 1e-9 {
 		t.Errorf("a standard root on a maxiops plan: %v, %v", p, ok)
 	}
 	// A Cloud Native plan has no disk and no IPv4 address included.
@@ -181,9 +181,11 @@ func TestKeeperPricesBumpTheEpochOnlyWhenTheyChange(t *testing.T) {
 func TestValidateNodeClass(t *testing.T) {
 	e := newEnv(t, envOptions{})
 	ok := class(testVersion, []string{"fi-hel1", "de-fra1"}, nil)
-	ok.Spec.Vendors.UpCloud.Storage = &ucapi.Storage{Root: &ucapi.RootVolume{Tier: "maxiops"}}
-	if err := e.d.ValidateNodeClass(e.ctx(), ok); err != nil {
-		t.Errorf("a valid NodeClass: %v", err)
+	for _, tier := range []ucapi.StorageTier{"maxiops", "standard", "hdd"} {
+		ok.Spec.Vendors.UpCloud.Storage = &ucapi.Storage{Root: &ucapi.RootVolume{Tier: tier}}
+		if err := e.d.ValidateNodeClass(e.ctx(), ok); err != nil {
+			t.Errorf("a valid NodeClass with a %s root: %v", tier, err)
+		}
 	}
 	size := func(s string) *ucapi.Storage {
 		q := parseQuantity(s)
@@ -203,9 +205,9 @@ func TestValidateNodeClass(t *testing.T) {
 		"root too small": {mk(func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.UpCloud.Storage = size("5Gi") }),
 			"10 to 1024 GB"},
 		"root too big": {mk(func(nc *v1alpha1.SCNodeClass) { nc.Spec.Vendors.UpCloud.Storage = size("2000Gi") }), "10 to 1024 GB"},
-		"hdd root": {mk(func(nc *v1alpha1.SCNodeClass) {
-			nc.Spec.Vendors.UpCloud.Storage = &ucapi.Storage{Root: &ucapi.RootVolume{Tier: "hdd"}}
-		}), "not a tier a root disk can have"},
+		"unknown root tier": {mk(func(nc *v1alpha1.SCNodeClass) {
+			nc.Spec.Vendors.UpCloud.Storage = &ucapi.Storage{Root: &ucapi.RootVolume{Tier: "ssd"}}
+		}), "is not a tier (maxiops, standard or hdd)"},
 		"too many disks": {mk(func(nc *v1alpha1.SCNodeClass) {
 			st := &ucapi.Storage{}
 			for _, n := range []string{"a", "b", "c", "d"} {

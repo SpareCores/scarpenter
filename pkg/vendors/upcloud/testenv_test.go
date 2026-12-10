@@ -191,12 +191,22 @@ func (e *env) template(zone string) string {
 	return ""
 }
 
+// bootableOf are the tiers Keeper lists as bootable for a plan: STARTER plans
+// have no MaxIOPS.
+func bootableOf(plan string) []string {
+	if strings.HasPrefix(plan, "STARTER-") {
+		return []string{"standard", "hdd"}
+	}
+	return []string{"maxiops", "standard", "hdd"}
+}
+
 // request builds a create request for the plan in the zone with the template.
 func (e *env) request(name, plan string) vendors.CreateRequest {
 	e.t.Helper()
 	return vendors.CreateRequest{
 		Region: testZone, Zone: testZone, InstanceType: plan, CapacityType: vendors.CapacityOnDemand, Arch: "amd64",
 		Image:    vendors.Image{Ref: e.template(testZone)},
+		Type:     vendors.CatalogType{Vendor: "upcloud", APIReference: plan, BootableStorage: bootableOf(plan)},
 		UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: e.opts.cluster, vendors.TagNodeClaim: name, vendors.TagNodePool: "pool",

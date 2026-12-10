@@ -111,6 +111,7 @@ func (r request) build(t *testing.T) (vendors.CreateRequest, ImageRef) {
 	}
 	return vendors.CreateRequest{
 		Region: testRegion, Zone: r.zone, InstanceType: r.size, CapacityType: r.capacity, Arch: "amd64",
+		Type:     vendors.CatalogType{Vendor: Vendor, APIReference: r.size, BootableStorage: bootable},
 		UserData: r.userData, Tags: tags, ExtraTags: r.extraTags,
 		Settings: vendors.VendorSettings{Raw: []byte(r.raw)},
 		Prepared: &vendors.Prepared{Resources: []vendors.ResourceRef{
@@ -119,6 +120,9 @@ func (r request) build(t *testing.T) (vendors.CreateRequest, ImageRef) {
 		Node: vendors.NodeInfo{Name: r.nodeClaim},
 	}, ImageRef{Publisher: DefaultPublisher, Offer: OfferAMD64, SKU: "stable-gen2", Version: "4547.1.0"}
 }
+
+// bootable are the disk types Keeper lists as bootable for the test sizes.
+var bootable = []string{"Premium_LRS", "Premium_ZRS", "StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"}
 
 // spec builds the LaunchSpec of a request against the env's SKU table.
 func (e *env) spec(t *testing.T, r request) LaunchSpec {

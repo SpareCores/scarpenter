@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- UpCloud: a plan that boots from MaxIOPS in a zone that only has a standard template now fails with `TierMismatch` instead of falling back to standard.
+- The boot volume type of AWS, GCP, Azure, Alibaba Cloud, UpCloud, OCI and OVH (`bootFromVolume`) now comes from Keeper's `bootable_storage_ids` instead of static tables. A type is offered only with a boot volume type Keeper lists for it; a pinned one that is not listed makes the type unavailable (reason in the drop detail, `Unsupported` at launch), and a type with no bootable data is dropped as `NotLaunchable`. GCP never uses `hyperdisk-balanced-high-availability`. UpCloud accepts `hdd` as a root tier and defaults to the plan's included tier when bootable.
 - Alibaba: ESSD disk prices were missing from the cost ranking because Keeper's `cloud_essd-plN` price ids were not recognised, so ESSD root and data disks made an offering's price incomplete (ranked without the disk cost, or dropped when incomplete prices are not allowed). They are now read.
 - New label `scarpenter.sparecores.com/hypervisor` (`bare-metal`, `nitro`, `xen`, `kvm`, `hyper-v`), Keeper's hypervisor of the type, so NodePools can select on it. The requirement is not defined (`DoesNotExist`) on types for which Keeper has no (or an unknown) hypervisor.
 - AWS: bare metal types (`*.metal`, by Keeper's hypervisor) are launched only while Karpenter's `--registration-timeout` is at least 25 minutes, like OCI and Vultr bare metal; while it is shorter they are dropped as `NotLaunchable`. They stay allowed on spot.

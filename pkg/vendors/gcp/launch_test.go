@@ -241,16 +241,20 @@ func TestBuildInsertValidation(t *testing.T) {
 
 func TestDefaultRootDiskType(t *testing.T) {
 	for name, tc := range map[string]struct {
-		compatible []string
-		want       string
+		bootable []string
+		want     string
 	}{
-		"n2":      {[]string{"hyperdisk-balanced", "pd-balanced", "pd-ssd"}, "pd-balanced"},
-		"c4":      {[]string{"hyperdisk-balanced", "hyperdisk-throughput"}, "hyperdisk-balanced"},
-		"m4":      {[]string{"hyperdisk-balanced"}, "hyperdisk-balanced"},
-		"unknown": {nil, "pd-balanced"},
+		"n2":    {[]string{"pd-standard", "pd-balanced", "pd-ssd"}, "pd-balanced"},
+		"c4":    {[]string{"hyperdisk-balanced"}, "hyperdisk-balanced"},
+		"both":  {[]string{"hyperdisk-balanced", "pd-balanced"}, "pd-balanced"},
+		"other": {[]string{"pd-ssd", "pd-standard"}, "pd-ssd"},
+		"the high availability type is never chosen": {[]string{"hyperdisk-balanced-high-availability"}, ""},
+		"unknown ids are skipped":                    {[]string{"hyperdisk-balanced-high-availability", "unknown", "hyperdisk-ml"}, "hyperdisk-ml"},
+		"no data":                                    {nil, ""},
+		"none":                                       {[]string{}, ""},
 	} {
-		if got := DefaultRootDiskType(tc.compatible); got != tc.want {
-			t.Errorf("%s: DefaultRootDiskType = %s, want %s", name, got, tc.want)
+		if got := DefaultRootDiskType(tc.bootable); got != tc.want {
+			t.Errorf("%s: DefaultRootDiskType = %q, want %q", name, got, tc.want)
 		}
 	}
 	if DataDevicePath("data0") != "/dev/disk/by-id/google-data0" {

@@ -679,7 +679,8 @@ func catalogTypeOf(cand *candidate) vendors.CatalogType {
 		Vendor: cand.vendor, APIReference: cand.apiReference, Family: one(v1alpha1.LabelFamily),
 		Arch: one(corev1.LabelArchStable), VCPUs: int(num(v1alpha1.LabelVCPUs)), MemoryMiB: num(v1alpha1.LabelMemoryMiB),
 		LocalStorageGB: num(v1alpha1.LabelLocalStorageGB), LocalStorageCount: int(num(v1alpha1.LabelLocalStorageCount)),
-		CompatibleStorage: cand.compatibleStorage, Hypervisor: one(v1alpha1.LabelHypervisor),
+		CompatibleStorage: cand.compatibleStorage,
+		BootableStorage:   cand.bootableStorage, Hypervisor: one(v1alpha1.LabelHypervisor),
 	}
 }
 

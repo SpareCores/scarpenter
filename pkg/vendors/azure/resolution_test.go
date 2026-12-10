@@ -253,6 +253,7 @@ func TestLaunchThroughTheEngine(t *testing.T) {
 	req := vendors.CreateRequest{
 		Region: confRegion, Zone: confZone, InstanceType: confType, CapacityType: vendors.CapacityOnDemand, Arch: "amd64",
 		Image:    vendors.Image{Ref: azure.ImageRef{Publisher: azure.DefaultPublisher, Offer: azure.OfferAMD64, SKU: "stable-gen2", Version: confVersion}.URN()},
+		Type:     vendors.CatalogType{Vendor: azure.Vendor, APIReference: confType, BootableStorage: confBootable},
 		UserData: []byte(`{}`), Prepared: prep, Settings: settings,
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: conformanceCluster, vendors.TagNodeClaim: "claim", vendors.TagNodePool: "pool",

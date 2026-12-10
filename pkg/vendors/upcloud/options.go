@@ -125,6 +125,31 @@ func needsRunKey(pl ucapi.Placement) bool {
 	return pl.ServerGroup != nil && pl.ServerGroup.Use == nil
 }
 
+// LaunchableType implements vendors.TypeChecker: the root tier is the driver's
+// choice, so a plan Keeper has no bootable storage data for, or lists none, is
+// not offered.
+func (d *Driver) LaunchableType(it vendors.CatalogType) (bool, string) {
+	if len(it.BootableStorage) == 0 {
+		// No data, or a plan that boots from none of the tiers.
+		return false, vendors.NotBootableReason(it, "")
+	}
+	return true, ""
+}
+
+// UnsupportedSettings implements vendors.SettingsChecker: a root tier the
+// settings pin is one the plan boots from. Without one the driver picks a
+// bootable tier at launch.
+func (d *Driver) UnsupportedSettings(s vendors.VendorSettings, it vendors.CatalogType) string {
+	st, err := decodeSettings(s)
+	if err != nil {
+		return "" // the launch reports the broken settings
+	}
+	if tier := rootOf(st).Tier; tier != "" && !it.Bootable(tier) {
+		return vendors.NotBootableReason(it, tier)
+	}
+	return ""
+}
+
 func supportsStorage(block json.RawMessage, tiers []string) bool {
 	st, err := decodeStorage(block)
 	if err != nil {

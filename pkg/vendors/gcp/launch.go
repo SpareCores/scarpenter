@@ -15,6 +15,7 @@ import (
 
 	"cloud.google.com/go/compute/apiv1/computepb"
 
+	gcpapi "github.com/SpareCores/scarpenter/pkg/apis/v1alpha1/gcp"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 )
 
@@ -281,15 +282,25 @@ func initParams(
 	return p
 }
 
-// DefaultRootDiskType is the one type-dependent default of the root disk
-// (plan 16, section 6): pd-balanced, or hyperdisk-balanced where Keeper says the
-// machine type cannot attach pd-balanced. Without Keeper's list (unknown) it is
-// pd-balanced.
-func DefaultRootDiskType(compatible []string) string {
-	if slices.Contains(compatible, "pd-balanced") || !slices.Contains(compatible, "hyperdisk-balanced") {
-		return "pd-balanced"
+// DefaultRootDiskType is the one type-dependent default of the root disk, chosen
+// from the disk types Keeper says the machine type boots from: pd-balanced, then
+// hyperdisk-balanced, then the first other type of the list that the driver
+// knows. Types it does not know are skipped, among them
+// hyperdisk-balanced-high-availability, which boots only as a regional disk
+// with replica zones while SCarpenter creates zonal boot disks. "" when none
+// qualifies.
+func DefaultRootDiskType(bootable []string) string {
+	for _, t := range []string{string(gcpapi.DiskTypePDBalanced), string(gcpapi.DiskTypeHyperdiskBalanced)} {
+		if slices.Contains(bootable, t) {
+			return t
+		}
 	}
-	return "hyperdisk-balanced"
+	for _, t := range bootable {
+		if _, ok := diskTable[gcpapi.DiskType(t)]; ok {
+			return t
+		}
+	}
+	return ""
 }
 
 // DataDevicePath is the guest path of a data volume (the device name is chosen

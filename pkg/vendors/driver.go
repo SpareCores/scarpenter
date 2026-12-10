@@ -504,6 +504,9 @@ type CatalogType struct {
 	// CompatibleStorage are the names of the vendor's storage types the type
 	// can attach (Keeper); empty: unknown, which no check acts on.
 	CompatibleStorage []string
+	// BootableStorage are the names of the storage types the type can boot from:
+	// nil is unknown (Keeper has no data), empty non-nil is the local disk only.
+	BootableStorage []string
 	// GPU is whether the catalog (Keeper) says the type has GPUs, by the rule
 	// that selects the NVIDIA driver: accelerator type GPU and a count above
 	// zero. False: none, or unknown. Set by the catalog, not at launch.
@@ -674,7 +677,9 @@ type NodeOptions interface {
 
 // TypeChecker is an optional extension of NodeOptions: whether the driver can
 // launch the type at all, from what it knows of the type alone (Vultr: the
-// plan families it does not create), whatever the settings and the stock. The
+// plan families it does not create; the drivers that choose the boot volume
+// type: a type Keeper has no bootable storage for), whatever the settings and
+// the stock. The
 // catalog asks it for every type; the reason is the detail of NotLaunchable. A
 // type the driver has no data for is not refused. A driver whose answer can
 // change at runtime must bump NodeOptionsEpoch (EpochReporter).
@@ -682,13 +687,14 @@ type TypeChecker interface {
 	LaunchableType(it CatalogType) (ok bool, reason string)
 }
 
-// SettingsChecker is an optional extension of NodeOptions: whether the type can
-// host the resolved settings, by what the driver knows of the type (Azure: its
-// compatible disk types, for the root disk the defaults and the NodeClass's
-// block leave as they are). The catalog asks it for the default route and for
-// every profile, which the settings it resolves to must pass.
+// SettingsChecker is an optional extension of NodeOptions: why the type cannot
+// host the resolved settings, by what the driver knows of the type (the root
+// disk type it cannot boot from, the disk types it cannot attach); empty when it
+// can. The catalog asks it for the default route and for every storage profile,
+// which the settings it resolves to must pass; the reason is the detail of the
+// StorageIncompatible drop.
 type SettingsChecker interface {
-	SupportsSettings(s VendorSettings, it CatalogType) bool
+	UnsupportedSettings(s VendorSettings, it CatalogType) (reason string)
 }
 
 // SettingsRefuser is an optional extension of NodeOptions: whether the settings

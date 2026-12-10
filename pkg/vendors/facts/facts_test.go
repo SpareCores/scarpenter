@@ -317,8 +317,11 @@ func TestRegionPricedFollowsTheDriver(t *testing.T) {
 // at least 100 GiB.
 type checker struct{ *driver }
 
-func (c checker) SupportsSettings(s vendors.VendorSettings, _ vendors.CatalogType) bool {
-	return c.RootDiskBytes(s) >= 100<<30
+func (c checker) UnsupportedSettings(s vendors.VendorSettings, _ vendors.CatalogType) string {
+	if c.RootDiskBytes(s) < 100<<30 {
+		return "the root disk is under 100 GiB"
+	}
+	return ""
 }
 
 func TestSettingsCheckerDecidesTheDefaultRouteAndTheProfiles(t *testing.T) {
@@ -334,7 +337,7 @@ func TestSettingsCheckerDecidesTheDefaultRouteAndTheProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.DefaultSupported("aws", &small, srv) || !f.DefaultSupported("aws", &big, srv) {
+	if f.DefaultRefusal("aws", &small, srv) == "" || f.DefaultRefusal("aws", &big, srv) != "" {
 		t.Error("the default route follows the NodeClass's root disk")
 	}
 	// The profiles resolve over the NodeClass's block: the same answer.

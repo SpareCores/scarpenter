@@ -26,7 +26,8 @@ const bmType = "BM.Standard.E2.64"
 // bareMetal is the catalog type of a shape that Keeper says is bare metal; the
 // driver decides by that, not by the name.
 func bareMetal(shape string) vendors.CatalogType {
-	return vendors.CatalogType{Vendor: driver.Name, APIReference: shape, Hypervisor: v1alpha1.HypervisorBareMetal}
+	return vendors.CatalogType{Vendor: driver.Name, APIReference: shape, Hypervisor: v1alpha1.HypervisorBareMetal,
+		BootableStorage: bootable}
 }
 
 func launchableType(d *driver.Driver, it vendors.CatalogType) (why string, refused bool) {
@@ -142,12 +143,14 @@ func TestBareMetalArm64Launch(t *testing.T) {
 // hypervisor the BM. prefix is the fail-safe.
 func TestBareMetalIsKeepersDecision(t *testing.T) {
 	e := bareMetalEnv(t, 0)
-	notBM := vendors.CatalogType{Vendor: driver.Name, APIReference: bmType, Hypervisor: v1alpha1.HypervisorKVM}
+	notBM := vendors.CatalogType{Vendor: driver.Name, APIReference: bmType, Hypervisor: v1alpha1.HypervisorKVM,
+		BootableStorage: bootable}
 	if why, refused := launchableType(e.d, notBM); refused {
 		t.Errorf("%s with hypervisor kvm refused: %s", bmType, why)
 	}
 	// With no hypervisor from Keeper the BM. prefix is the fail-safe.
-	if _, refused := launchableType(e.d, vendors.CatalogType{Vendor: driver.Name, APIReference: bmType}); !refused {
+	if _, refused := launchableType(e.d, vendors.CatalogType{Vendor: driver.Name, APIReference: bmType,
+		BootableStorage: bootable}); !refused {
 		t.Errorf("%s with no hypervisor is offered", bmType)
 	}
 	if _, refused := launchableType(e.d, bareMetal(testType)); !refused {

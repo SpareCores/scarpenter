@@ -222,14 +222,14 @@ func TestAWSOffersTheNVIDIAFamiliesOfThePlan(t *testing.T) {
 }
 
 // TestOVHOffersItsNVIDIAFlavors is the OVH list of plan 12 on 4757.2.3 over the snapshot:
-// the priced t1 and t2 (V100), RTX 5000, L4 flavors and the 8-GPU h200 (with Fabric
-// Manager) are offered with their whole GPU count as capacity; the a10, a100, h100
-// and l40s flavors of the snapshot have no price yet and are dropped as NoPrice.
+// the priced t1 and t2 (V100), RTX 5000, L40S (90) flavors and the 8-GPU h200 (with Fabric
+// Manager) are offered with their whole GPU count as capacity; the a10, a100, h100,
+// l4 and the other l40s flavors of the snapshot have no price yet and are dropped as NoPrice.
 func TestOVHOffersItsNVIDIAFlavors(t *testing.T) {
 	reg := prometheus.NewRegistry()
 	_, its := gpuCatalog(t, "4757.2.3", catalogtestFacts(t), reg, "ovh")
 	for name, count := range map[string]int64{
-		"ovh.t1-le-45": 1, "ovh.t1-180": 4, "ovh.t2-90": 2, "ovh.rtx5000-28": 1, "ovh.l4-90": 1, "ovh.l4-180": 2, "ovh.h200-1920-eph": 8,
+		"ovh.t1-le-45": 1, "ovh.t1-180": 4, "ovh.t2-90": 2, "ovh.rtx5000-28": 1, "ovh.l40s-90": 1, "ovh.h200-1920-eph": 8,
 	} {
 		it := byName(its, name)
 		if it == nil {
@@ -318,25 +318,26 @@ func TestAzureOffersTheNVIDIASizesOfThePlan(t *testing.T) {
 			t.Errorf("%s is offered", name)
 		}
 	}
-	// The six NV sizes of the pinned snapshot.
-	if got := droppedGauge(t, reg)["c/azure/GPUVirtual"]; got != 6 {
-		t.Errorf("GPUVirtual = %v, want 6", got)
+	// The three GPUVirtual drops are the NV36ads, NV36adms and NV72ads A10 v5 sizes (planned for
+	// retirement); the NVv2 sizes drop as NoPrice and the NV6/12/18 A10 ones as GPUFractional.
+	if got := droppedGauge(t, reg)["c/azure/GPUVirtual"]; got != 3 {
+		t.Errorf("GPUVirtual = %v, want 3", got)
 	}
 }
 
-// TestUpCloudOffersL40SAndH100OfThePlan is the UpCloud list of plan 12 (step j) on 4757.2.3
-// over the snapshot: the L40S and H100 plans are offered, the RTX PRO 6000 ones wait for a
+// TestUpCloudOffersL40SOfThePlan is the UpCloud list of plan 12 (step j) on 4757.2.3
+// over the snapshot: the active L40S plans are offered (the H100 plans are inactive at Keeper now), the RTX PRO 6000 one waits for a
 // release that builds a 580-open driver.
-func TestUpCloudOffersL40SAndH100OfThePlan(t *testing.T) {
+func TestUpCloudOffersL40SOfThePlan(t *testing.T) {
 	_, its := gpuCatalog(t, "4757.2.3", catalogtestFacts(t), nil, "upcloud")
 	for _, name := range []string{
-		"upcloud.GPU-8xCPU-64GB-1xL40S", "upcloud.GPU-16xCPU-192GB-2xL40S", "upcloud.GPU-12xCPU-240GB-1xH100",
+		"upcloud.GPU-8xCPU-64GB-1xL40S", "upcloud.GPU-16xCPU-192GB-1xL40S", "upcloud.GPU-20xCPU-256GB-1xL40S",
 	} {
 		if byName(its, name) == nil {
 			t.Errorf("%s is not offered", name)
 		}
 	}
-	for _, name := range []string{"upcloud.GPU-16xCPU-80GB-1xRTXPRO6000", "upcloud.GPU-64xCPU-320GB-4xRTXPRO6000"} {
+	for _, name := range []string{"upcloud.GPU-16xCPU-80GB-1xRTXPRO6000"} {
 		if byName(its, name) != nil {
 			t.Errorf("%s is offered", name)
 		}
@@ -370,8 +371,9 @@ func TestUnsupportedGPUTypesAreDroppedWithTheirReason(t *testing.T) {
 	if got["c/aws/GPUVirtual"] != 1 {
 		t.Errorf("GPUVirtual = %v, want 1", got["c/aws/GPUVirtual"])
 	}
-	if _, ok := got["c/aws/GPUManufacturer"]; ok {
-		t.Error("AWS has no non-NVIDIA GPU, yet GPUManufacturer is exported")
+	// Keeper types trn3.48xlarge (Annapurna Trainium3) as a GPU: not NVIDIA's, dropped.
+	if got["c/aws/GPUManufacturer"] != 1 {
+		t.Errorf("GPUManufacturer = %v, want 1 (trn3.48xlarge)", got["c/aws/GPUManufacturer"])
 	}
 }
 
@@ -519,6 +521,8 @@ type snapshotServer struct {
 // the table: a vendor's own label, with no architecture to read off it.
 var unclassified = map[string]string{
 	"G59": "an Alibaba Cloud label of an 8-GPU type, no public architecture",
+	// Its driver branch range, open-module rule and NVSwitch and Fabric Manager needs are not verified: dropped as ModelUnknown.
+	"Rubin": "NVIDIA Rubin (AWS p7-rubin): a new architecture, not classified yet",
 }
 
 // TestEveryNVIDIAModelOfTheSnapshotsIsClassified makes a new model in Keeper's

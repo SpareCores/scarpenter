@@ -35,9 +35,9 @@ func ovhServers(t testing.TB) []snapServer {
 	return out
 }
 
-// retiredAtKeeper are the classified families the snapshot has no type of,
-// because Keeper keeps their types as inactive rows.
-var retiredAtKeeper = slices.Concat(legacyFamilies, []string{"g1", "g2", "g3"})
+// retiredAtKeeper are the classified families the snapshot has no active type of:
+// Keeper keeps their types as inactive rows.
+var retiredAtKeeper = slices.Concat(legacyFamilies, []string{"b300", "g1", "g2", "g3"})
 
 // Every Keeper OVH family of the committed snapshot is launched or excluded, a
 // launched one is an active x86_64 type, one with accelerators is of a GPU family,
@@ -47,7 +47,10 @@ func TestEveryFamilyIsClassified(t *testing.T) {
 	seen := map[string]bool{}
 	for _, s := range ovhServers(t) {
 		fam := Family(s.APIReference)
-		seen[fam] = true
+		seen[fam] = seen[fam] || s.Status == "active"
+		if s.Status != "active" && slices.Contains(retiredAtKeeper, fam) {
+			continue // the catalog skips its inactive rows
+		}
 		ok, reason := Launchable(s.APIReference)
 		if !ok && reason == "" {
 			t.Errorf("%s: family %q is neither launched nor excluded", s.APIReference, fam)
@@ -66,8 +69,8 @@ func TestEveryFamilyIsClassified(t *testing.T) {
 		}
 	}
 	for _, f := range slices.Concat(LaunchedFamilies(), ExcludedFamilies()) {
-		// Keeper's snapshot has the active types only: the families it retired
-		// stay classified, so that a running node of one still resolves.
+		// A family with no active type in the snapshot is one Keeper retired: it
+		// stays classified, so that a running node of one still resolves.
 		if retired := slices.Contains(retiredAtKeeper, f); retired == seen[f] {
 			t.Errorf("family %s is classified, in the snapshot: %v, listed as retired at Keeper: %v (stale or unlisted)",
 				f, seen[f], retired)
@@ -120,7 +123,8 @@ func flavorDiskGB(s snapServer) int64 {
 // multiDiskRootGB table of RootDiskForType agrees with the snapshot.
 func TestMultiDiskRootsMatchKeeper(t *testing.T) {
 	for _, s := range ovhServers(t) {
-		if ok, _ := Launchable(s.APIReference); !ok || len(s.Storages) < 2 {
+		// An inactive row (b300) is skipped by the catalog; once active it needs its table entry.
+		if ok, _ := Launchable(s.APIReference); !ok || s.Status != "active" || len(s.Storages) < 2 {
 			continue
 		}
 		if got, want := flavorDiskGB(s), int64(multiDiskRootGB[Family(s.APIReference)]); got != want {

@@ -580,11 +580,11 @@ func TestSupportedProfiles(t *testing.T) {
 	}, vendors.ProfileNetwork: {"bad": json.RawMessage(`[]`), "ok": json.RawMessage(`{}`)},
 		vendors.ProfilePlacement: {"bad": json.RawMessage(`[]`), "ok": json.RawMessage(`{}`)}}
 	// ecs.e-c1m2.large takes 5 disks in the fake: 1 system + 2 data fit.
-	sup := e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large"}, testZoneB, p)
+	sup := e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll}, testZoneB, p)
 	if strings.Join(sup[vendors.ProfileStorage], ",") != "data2,enc,ignore" {
 		t.Errorf("g7 storage = %v", sup)
 	}
-	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.e-c1m2.large"}, testZoneA, p)
+	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.e-c1m2.large", BootableStorage: append([]string{"cloud_essd_entry"}, bootAll...)}, testZoneA, p)
 	if strings.Join(sup[vendors.ProfileStorage], ",") != "data2,entry,ignore" {
 		t.Errorf("entry storage in 1a = %v", sup[vendors.ProfileStorage])
 	}
@@ -592,12 +592,14 @@ func TestSupportedProfiles(t *testing.T) {
 		t.Errorf("%v", sup)
 	}
 	// Unknown types: a profile with data disks is not offered.
-	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.nope.large"}, testZoneA, p)
+	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.nope.large", BootableStorage: bootAll}, testZoneA, p)
 	if contains(sup[vendors.ProfileStorage], "data2") {
 		t.Error("data disks of an unknown type")
 	}
-	if !entryFamily("ecs.u1.xlarge") || entryFamily("ecs.g7.large") {
-		t.Error("entryFamily")
+	// Keeper decides, not the family: a type that lists cloud_essd_entry as bootable offers it.
+	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: append([]string{"cloud_essd_entry"}, bootAll...)}, testZoneA, p)
+	if !contains(sup[vendors.ProfileStorage], "entry") {
+		t.Errorf("entry on a type that lists it = %v", sup[vendors.ProfileStorage])
 	}
 }
 
@@ -730,7 +732,7 @@ func newEngineEnv(t *testing.T) *engineEnv {
 func (e *engineEnv) prepare(nc *v1alpha1.SCNodeClass, zone string, s vendors.VendorSettings, runKey string) (*vendors.Prepared, error) {
 	return e.d.Prepare(bg(), vendors.PrepareRequest{
 		Region: testRegion, Zone: zone, InstanceType: "ecs.g7.large", CapacityType: vendors.CapacityOnDemand,
-		Type: vendors.CatalogType{Vendor: Vendor, APIReference: "ecs.g7.large"}, Settings: s, RunKey: runKey,
+		Type: vendors.CatalogType{Vendor: Vendor, APIReference: "ecs.g7.large", BootableStorage: bootAll}, Settings: s, RunKey: runKey,
 		Tags: map[vendors.TagKey]string{vendors.TagCluster: testCluster, vendors.TagNodeClaim: "claim", vendors.TagNodeClass: nc.Name,
 			vendors.TagManagedBy: vendors.ManagedByValue},
 		Resources: e.engine.Provider(nc, Vendor, testRegion, zone),
@@ -955,6 +957,10 @@ func TestSettingsHelpers(t *testing.T) {
 	}
 }
 
+// bootAll are the system disk categories Keeper lists for a type that boots from
+// all of them (it names an ESSD by its performance level).
+var bootAll = []string{"cloud_essd-pl0", "cloud_essd-pl1", "cloud_efficiency", "cloud_ssd"}
+
 // oldType takes the old system disk categories only, like ecs.xn4.
 var oldType = fake.TypeSpec{
 	Name: "ecs.xn4.small", VCPUs: 1, MemoryGiB: 1, Disks: 17, SystemDisks: []string{"cloud_efficiency", "cloud_ssd"},
@@ -975,20 +981,39 @@ func TestSystemDiskCategoryChoice(t *testing.T) {
 		return st
 	}
 	unpinned, ssd := root(`{}`), root(`{"storage":{"root":{"category":"cloud_ssd"}}}`)
+	pl1 := root(`{"storage":{"root":{"performanceLevel":"PL1"}}}`)
+	pl2 := root(`{"storage":{"root":{"performanceLevel":"PL2"}}}`)
 	pinnedEssd := root(`{"storage":{"root":{"category":"cloud_essd"}}}`)
 	cases := []struct {
 		name, typ string
 		st        Settings
+		boot      []string
 		want      string
 	}{
-		{"a modern type keeps cloud_essd", "ecs.g7.large", unpinned, CategoryESSD},
-		{"an old type falls back to cloud_ssd", oldType.Name, unpinned, CategorySSD},
-		{"a pinned category is kept when taken", oldType.Name, ssd, CategorySSD},
-		{"a pinned category is strict", oldType.Name, pinnedEssd, ""},
-		{"a type no category lists is dropped", "ecs.nope.large", unpinned, ""},
+		{"a modern type keeps cloud_essd", "ecs.g7.large", unpinned, bootAll, CategoryESSD},
+		{"an old type falls back to cloud_ssd", oldType.Name, unpinned, bootAll, CategorySSD},
+		{"a pinned category is kept when taken", oldType.Name, ssd, bootAll, CategorySSD},
+		{"a pinned category is strict", oldType.Name, pinnedEssd, bootAll, ""},
+		{"a type no category lists is dropped", "ecs.nope.large", unpinned, bootAll, ""},
+		// Keeper's bootable list narrows the candidates; the order stays the driver's.
+		{"Keeper lists cloud_ssd and cloud_efficiency only", "ecs.g7.large", unpinned,
+			[]string{"cloud_efficiency", "cloud_ssd"}, CategorySSD},
+		{"Keeper lists cloud_efficiency only", "ecs.g7.large", unpinned, []string{"cloud_efficiency"}, CategoryEfficiency},
+		{"a pinned category Keeper does not list", "ecs.g7.large", ssd, []string{"cloud_essd-pl0"}, ""},
+		{"ids the driver has no category for are ignored", "ecs.g7.large", unpinned,
+			[]string{"cloud_auto", "cloud_essd_entry"}, ""},
+		// The performance level counts: cloud_essd-pl0 is the default level.
+		{"only PL1 listed, the default level is PL0", "ecs.g7.large", unpinned,
+			[]string{"cloud_essd-pl1"}, ""},
+		{"only PL1 listed, falls to cloud_ssd", "ecs.g7.large", unpinned,
+			[]string{"cloud_essd-pl1", "cloud_ssd"}, CategorySSD},
+		{"PL1 pinned and listed", "ecs.g7.large", pl1, []string{"cloud_essd-pl1"}, CategoryESSD},
+		{"PL2 pinned, only PL1 listed", "ecs.g7.large", pl2, []string{"cloud_essd-pl1"}, ""},
+		{"Keeper has no data", "ecs.g7.large", unpinned, nil, ""},
+		{"Keeper lists no bootable type", "ecs.g7.large", unpinned, []string{}, ""},
 	}
 	for _, c := range cases {
-		got, ok := e.d.systemDiskCategory(c.typ, testZoneA, c.st)
+		got, ok := e.d.systemDiskCategory(c.typ, testZoneA, c.boot, c.st)
 		if got != c.want || ok != (c.want != "") {
 			t.Errorf("%s: %q %v, want %q", c.name, got, ok, c.want)
 		}
@@ -1003,11 +1028,11 @@ func TestSupportedAndPriceUseTheChosenCategory(t *testing.T) {
 		"essd":    json.RawMessage(`{"root":{"category":"cloud_essd"}}`),
 		"ssd":     json.RawMessage(`{"root":{"category":"cloud_ssd"}}`),
 	}}
-	sup := e.d.Supported(vendors.CatalogType{APIReference: oldType.Name}, testZoneA, p)
+	sup := e.d.Supported(vendors.CatalogType{APIReference: oldType.Name, BootableStorage: bootAll}, testZoneA, p)
 	if strings.Join(sup[vendors.ProfileStorage], ",") != "default,ssd" {
 		t.Errorf("old type = %v", sup)
 	}
-	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large"}, testZoneA, p)
+	sup = e.d.Supported(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll}, testZoneA, p)
 	if len(sup[vendors.ProfileStorage]) != 3 {
 		t.Errorf("g7 = %v", sup)
 	}
@@ -1126,7 +1151,7 @@ func TestPerformanceLevelPinsESSD(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c, ok := e.d.systemDiskCategory(oldType.Name, testZoneA, st); ok {
+	if c, ok := e.d.systemDiskCategory(oldType.Name, testZoneA, bootAll, st); ok {
 		t.Errorf("an old type with a performance level got %q", c)
 	}
 }
@@ -1141,14 +1166,92 @@ func TestEmptyDiskAnswerIsUnknown(t *testing.T) {
 	}
 	e.warm(testRegion)
 	st, _ := decodeSettings(vendors.VendorSettings{Raw: []byte(`{}`)})
-	if c, ok := e.d.systemDiskCategory("ecs.g7.large", testZoneA, st); !ok || c != CategoryESSD {
+	if c, ok := e.d.systemDiskCategory("ecs.g7.large", testZoneA, bootAll, st); !ok || c != CategoryESSD {
 		t.Errorf("empty cloud_essd answer: %q %v", c, ok)
 	}
 	// A sold-out type still counts for the category.
 	e.acct.Offer(testRegion, testZoneA, fake.OnDemand, "SoldOut", oldType.Name)
 	e.warm(testRegion)
 	pin, _ := decodeSettings(vendors.VendorSettings{Raw: []byte(`{"storage":{"root":{"category":"cloud_efficiency"}}}`)})
-	if c, ok := e.d.systemDiskCategory(oldType.Name, testZoneA, pin); !ok || c != CategoryEfficiency {
+	if c, ok := e.d.systemDiskCategory(oldType.Name, testZoneA, bootAll, pin); !ok || c != CategoryEfficiency {
 		t.Errorf("sold out: %q %v", c, ok)
+	}
+}
+
+// Keeper's bootable list decides which system disk categories a launch may use;
+// the zone check still applies to them.
+func TestLaunchUsesKeepersBootableCategories(t *testing.T) {
+	e := oldTypeEnv(t)
+	e.warm(testRegion)
+	launch := func(name, typ string, bootable []string, settings string) (*vendors.Instance, error) {
+		req := e.claim(name, typ, vendors.CapacityOnDemand)
+		req.Type.BootableStorage = bootable
+		req.Settings = vendors.VendorSettings{Raw: []byte(settings)}
+		return e.d.CreateInstance(bg(), req)
+	}
+	// The zone takes cloud_efficiency and cloud_ssd for the old type: Keeper's
+	// list narrows them, the order stays the driver's.
+	if _, err := launch("claim-a", oldType.Name, []string{"cloud_efficiency", "cloud_ssd"}, `{}`); err != nil {
+		t.Fatalf("a bootable category the zone takes: %v", err)
+	}
+	// Keeper lists cloud_essd only, which the zone does not give the old type.
+	_, err := launch("claim-b", oldType.Name, []string{"cloud_essd-pl0"}, `{}`)
+	if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != "NoSystemDiskCategory" {
+		t.Errorf("a bootable category the zone lacks: %v", err)
+	}
+	// A pinned category Keeper does not list, no data, no bootable category.
+	for name, tc := range map[string]struct {
+		bootable []string
+		settings string
+	}{
+		"pinned":     {[]string{"cloud_essd-pl0"}, `{"storage":{"root":{"category":"cloud_ssd","size":"64Gi"}}}`},
+		"no data":    {nil, `{}`},
+		"none":       {[]string{}, `{}`},
+		"unmapped":   {[]string{"cloud_auto", "cloud_essd_entry"}, `{}`},
+		"no ESSD id": {[]string{"cloud_ssd"}, `{"storage":{"root":{"performanceLevel":"PL1"}}}`},
+	} {
+		_, err := launch("claim-c-"+strings.ReplaceAll(name, " ", "-"), "ecs.g7.large", tc.bootable, tc.settings)
+		if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != vendors.CodeNotBootable {
+			t.Errorf("%s: %v, want Unsupported NotBootable", name, err)
+		}
+	}
+	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: "ecs.g7.large"}); ok || why == "" {
+		t.Errorf("null bootable data is launchable: %v %q", ok, why)
+	}
+	if ok, _ := e.d.LaunchableType(vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll}); !ok {
+		t.Error("a type with bootable data is launchable")
+	}
+}
+
+// The catalog's check of the settings is Keeper's alone (no zone): the root
+// category and ESSD level must be listed as bootable, data disks as compatible.
+func TestUnsupportedSettingsFollowsKeeper(t *testing.T) {
+	d := New()
+	settings := func(raw string) vendors.VendorSettings { return vendors.VendorSettings{Raw: json.RawMessage(raw)} }
+	root := func(c, level string) vendors.VendorSettings {
+		return settings(`{"storage":{"root":{"category":"` + c + `","performanceLevel":"` + level + `"}}}`)
+	}
+	g7 := vendors.CatalogType{APIReference: "ecs.g7.large", BootableStorage: bootAll}
+	for name, tc := range map[string]struct {
+		s    vendors.VendorSettings
+		it   vendors.CatalogType
+		want string // a part of the reason; "" is supported
+	}{
+		"the default":                        {settings(`{}`), g7, ""},
+		"a pinned category Keeper lists":     {root("cloud_ssd", ""), g7, ""},
+		"cloud_essd_entry not listed":        {settings(`{"storage":{"root":{"category":"cloud_essd_entry"}}}`), g7, "cloud_essd_entry"},
+		"PL3 not listed":                     {settings(`{"storage":{"root":{"performanceLevel":"PL3"}}}`), g7, "cloud_essd-pl3"},
+		"PL1 listed":                         {settings(`{"storage":{"root":{"performanceLevel":"PL1"}}}`), g7, ""},
+		"cloud_essd_entry listed (u2a)":      {settings(`{"storage":{"root":{"category":"cloud_essd_entry"}}}`), vendors.CatalogType{BootableStorage: []string{"cloud_essd_entry"}}, ""},
+		"no listed category the driver uses": {settings(`{}`), vendors.CatalogType{APIReference: "x", BootableStorage: []string{"cloud_auto"}}, "cannot boot from"},
+		"no data":                            {settings(`{}`), vendors.CatalogType{APIReference: "x"}, "no bootable storage data"},
+		"a data disk Keeper lists":           {settings(`{"storage":{"data":[{"name":"a","size":"10Gi","category":"cloud_ssd","mountPath":"/a"}]}}`), vendors.CatalogType{BootableStorage: bootAll, CompatibleStorage: []string{"cloud_ssd"}}, ""},
+		"a data disk Keeper does not list":   {settings(`{"storage":{"data":[{"name":"a","size":"10Gi","mountPath":"/a"}]}}`), vendors.CatalogType{BootableStorage: bootAll, CompatibleStorage: []string{"cloud_ssd"}}, "cannot attach cloud_essd-pl0"},
+		"no compatible list: unknown":        {settings(`{"storage":{"data":[{"name":"a","size":"10Gi","mountPath":"/a"}]}}`), g7, ""},
+	} {
+		got := d.UnsupportedSettings(tc.s, tc.it)
+		if (tc.want == "") != (got == "") || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
 	}
 }

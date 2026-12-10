@@ -45,10 +45,14 @@ func golden(t *testing.T, name string, v any) {
 	}
 }
 
+// bootable are the volume types Keeper lists as bootable for the test flavors.
+var bootable = []string{"classic", "high-speed", "high-speed-gen2"}
+
 func baseRequest() vendors.CreateRequest {
 	return vendors.CreateRequest{
 		Region: "GRA11", Zone: "gra11-a", InstanceType: "b3-8", CapacityType: vendors.CapacityOnDemand, Arch: "amd64",
 		Image:    vendors.Image{Ref: "9c1f0000-0000-4000-8000-000000000001"},
+		Type:     vendors.CatalogType{Vendor: Vendor, APIReference: "b3-8", BootableStorage: bootable},
 		UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: "my-cluster", vendors.TagNodeClaim: "default-abc12", vendors.TagNodePool: "default",

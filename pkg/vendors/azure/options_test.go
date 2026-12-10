@@ -91,19 +91,28 @@ func TestSupportsSettings(t *testing.T) {
 	d := New()
 	d5 := catalogType("Standard_D2_v5")
 	d5.CompatibleStorage = []string{"StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"}
+	d5.BootableStorage = []string{"StandardSSD_LRS", "Standard_LRS"}
 	for name, tc := range map[string]struct {
 		raw  string
 		want bool
 	}{
-		"defaults":           {defaultSettings, false},
-		"pinned StandardSSD": {`{"storage":{"root":{"storageAccountType":"StandardSSD_LRS"}}}`, true},
-		"ephemeral":          {`{"storage":{"root":{"ephemeral":{"placement":"CacheDisk"}}}}`, true},
-		"premium data disk":  {`{"storage":{"root":{"storageAccountType":"StandardSSD_LRS"},"data":[{"name":"a"}]}}`, false},
-		"broken":             {`{`, true},
+		"defaults":             {defaultSettings, false},
+		"pinned StandardSSD":   {`{"storage":{"root":{"storageAccountType":"StandardSSD_LRS"}}}`, true},
+		"ephemeral":            {`{"storage":{"root":{"ephemeral":{"placement":"CacheDisk"}}}}`, true},
+		"premium data disk":    {`{"storage":{"root":{"storageAccountType":"StandardSSD_LRS"},"data":[{"name":"a"}]}}`, false},
+		"pinned, not bootable": {`{"storage":{"root":{"storageAccountType":"StandardSSD_ZRS"}}}`, false},
+		"broken":               {`{`, true},
 	} {
-		require.Equal(t, tc.want, d.SupportsSettings(vendors.VendorSettings{Raw: json.RawMessage(tc.raw)}, d5), name)
+		require.Equal(t, tc.want, d.UnsupportedSettings(vendors.VendorSettings{Raw: json.RawMessage(tc.raw)}, d5) == "", name)
 	}
-	require.True(t, d.SupportsSettings(vendors.VendorSettings{Raw: json.RawMessage(defaultSettings)}, catalogType("Standard_D2s_v6")), "no list: unknown")
+	// Keeper has no bootable data: LaunchableType drops the size, with the reason.
+	nodata := catalogType("Standard_D2s_v6")
+	require.False(t, d.UnsupportedSettings(vendors.VendorSettings{Raw: json.RawMessage(defaultSettings)}, nodata) == "")
+	ok, why := d.LaunchableType(nodata)
+	require.False(t, ok)
+	require.Contains(t, why, "no bootable storage data")
+	ok, _ = d.LaunchableType(d5)
+	require.True(t, ok)
 }
 
 // A NodeClass without storage profiles keeps sizes without premium storage off
@@ -120,7 +129,8 @@ func TestDefaultRouteFollowsTheRootDiskType(t *testing.T) {
 		return &c
 	}
 	server := func(name string, compatible ...string) *model.Server {
-		return &model.Server{Vendor: Vendor, APIReference: name, CompatibleStorage: compatible}
+		return &model.Server{Vendor: Vendor, APIReference: name, CompatibleStorage: compatible,
+			BootableStorage: append([]string{}, compatible...)}
 	}
 	d2v5 := server("Standard_D2s_v5", "StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS")
 	d2sv6 := server("Standard_D2s_v5", "Premium_LRS", "StandardSSD_LRS", "Standard_LRS")
@@ -145,11 +155,11 @@ func TestDefaultRouteFollowsTheRootDiskType(t *testing.T) {
 	require.Equal(t, []string{"plain", "ssd"}, f.Supported(Vendor, withProfiles(azure.Settings{Storage: &azure.Storage{
 		Root: &azure.RootDisk{StorageAccountType: "StandardSSD_LRS"}}}), d2v5, "1")[labels.ProfileStorage])
 
-	require.False(t, f.DefaultSupported(Vendor, class(azure.Settings{}), d2v5))
-	require.True(t, f.DefaultSupported(Vendor, class(azure.Settings{}), d2sv6))
-	require.True(t, f.DefaultSupported(Vendor, pinned, d2v5))
-	require.True(t, f.DefaultSupported(Vendor, pinned, d2sv6))
-	require.True(t, f.DefaultSupported(Vendor, class(azure.Settings{}), server("Standard_D2_v5")), "no list: unknown")
+	require.Contains(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), d2v5), "cannot boot from Premium_LRS volumes")
+	require.Empty(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), d2sv6))
+	require.Empty(t, f.DefaultRefusal(Vendor, pinned, d2v5))
+	require.Empty(t, f.DefaultRefusal(Vendor, pinned, d2sv6))
+	require.NotEmpty(t, f.DefaultRefusal(Vendor, class(azure.Settings{}), server("Standard_D2_v5")), "no list: not bootable")
 }
 
 func manyDisks(n int) string {

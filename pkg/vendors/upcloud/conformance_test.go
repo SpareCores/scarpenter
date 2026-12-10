@@ -96,7 +96,7 @@ func conformanceFixture(t *testing.T, kind vendors.ResourceKind, params json.Raw
 			opts.fake.Plans = snapshotPlans(t)
 			return warm(t, newEnv(t, opts)).d
 		},
-		Region: testZone, Zone: testZone, InstanceType: testType, MaxUserData: uc.MaxUserData,
+		Region: testZone, Zone: testZone, InstanceType: testType, BootableStorage: bootableOf(testType), MaxUserData: uc.MaxUserData,
 		NoArm64: true, StoresIdempotencyKey: true, AccountWideQuota: true,
 		InstanceTypes: all, UnknownQuotaTypes: unknown,
 		Inject: func(t *testing.T, d vendors.Driver, class vendors.Class, _ vendors.CreateRequest) {
@@ -135,9 +135,9 @@ func conformanceFixture(t *testing.T, kind vendors.ResourceKind, params json.Raw
 			},
 		},
 		ProfileTypes: []vendors.CatalogType{
-			{Vendor: "upcloud", APIReference: "PREMIUM-2xCPU-4GB", Family: "premium", VCPUs: 2, LocalStorageGB: 50},
-			{Vendor: "upcloud", APIReference: "STARTER-1xCPU-1GB", Family: "starter", VCPUs: 1, LocalStorageGB: 10},
-			{Vendor: "upcloud", APIReference: "CLOUDNATIVE-2xCPU-4GB", Family: "cloudnative", VCPUs: 2},
+			{Vendor: "upcloud", APIReference: "PREMIUM-2xCPU-4GB", BootableStorage: bootableOf("PREMIUM-2xCPU-4GB"), Family: "premium", VCPUs: 2, LocalStorageGB: 50},
+			{Vendor: "upcloud", APIReference: "STARTER-1xCPU-1GB", BootableStorage: bootableOf("STARTER-1xCPU-1GB"), Family: "starter", VCPUs: 1, LocalStorageGB: 10},
+			{Vendor: "upcloud", APIReference: "CLOUDNATIVE-2xCPU-4GB", BootableStorage: bootableOf("CLOUDNATIVE-2xCPU-4GB"), Family: "cloudnative", VCPUs: 2},
 		},
 		ResourceKind: kind,
 		ResourceParams: func(*testing.T, vendors.Driver, string) json.RawMessage {

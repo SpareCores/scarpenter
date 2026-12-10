@@ -178,7 +178,7 @@ func TestRefreshReadsTheSnapshotOfTheHealthcheckHash(t *testing.T) {
 	}
 	// The data age is the recording's publication time, and CatalogReady names the hash.
 	st := c.Status("c")
-	if !st.Ready || !strings.Contains(st.Message, hash) || !strings.Contains(st.Message, "2026-11-14T00:08:26Z") {
+	if !st.Ready || !strings.Contains(st.Message, hash) || !strings.Contains(st.Message, "2026-12-10T15:40:32Z") {
 		t.Errorf("status = %+v", st)
 	}
 	if !st.KeeperAuth.Known || !st.KeeperAuth.Authorized {
@@ -252,7 +252,7 @@ func TestRestartOnAFilledCacheDirReadsOnlyTheHealthcheck(t *testing.T) {
 	if got, want := len(all(t, c2, catalog.Filter{})), len(all(t, c, catalog.Filter{})); got != want || got == 0 {
 		t.Errorf("types after the restart = %d, want %d", got, want)
 	}
-	if st := c2.Status("c"); !strings.Contains(st.Message, "2026-11-14T00:08:26Z") {
+	if st := c2.Status("c"); !strings.Contains(st.Message, "2026-12-10T15:40:32Z") {
 		t.Errorf("the restart lost the publication time: %+v", st)
 	}
 }
@@ -518,9 +518,13 @@ func TestMetricsComeFromTheScoreFilesByteForByte(t *testing.T) {
 	// text is {"cores": "single"}; the override keeps one server's row with the
 	// compact spelling a re-encoding would produce.
 	rows := catalogtest.Rows[keeper.BenchmarkScore](t, "benchmark_score/hcloud/geekbench:score")
+	active := map[string]bool{}
+	for _, srv := range catalogtest.Rows[keeper.TableServer](t, "server/hcloud") {
+		active[srv.ServerID] = srv.Status == "active"
+	}
 	var ids []string
 	for _, r := range rows {
-		if string(r.Config) == `{"cores": "single"}` && r.ResourceType == "server" && r.Score != nil && !slices.Contains(ids, r.ResourceID) {
+		if string(r.Config) == `{"cores": "single"}` && r.ResourceType == "server" && r.Score != nil && active[r.ResourceID] && !slices.Contains(ids, r.ResourceID) {
 			ids = append(ids, r.ResourceID)
 		}
 	}
@@ -580,7 +584,15 @@ func TestAnUnknownBenchmarkIsAnInvalidMetric(t *testing.T) {
 	}
 
 	// A benchmark Keeper has no scores of at a vendor: the 200 with empty
-	// arrays of an id the manifest does not list is an invalid metric as well.
+	// arrays Keeper answers for it is an invalid metric as well. The recording
+	// holds no file of the benchmark, so the test brings the empty one.
+	empty := `{"vendor_id":[],"benchmark_id":[],"resource_type":[],"resource_id":[],"config":[],"score":[],"status":[]}`
+	if err := e.H.AddHash(catalogtest.NewHash, map[string][]byte{"benchmark_score/hcloud/nvbandwidth:all:duplex": []byte(empty)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.H.SetCurrent(catalogtest.NewHash); err != nil {
+		t.Fatal(err)
+	}
 	cl = oneMetricClass("hcloud", benchmark("nvbandwidth:all:duplex", `{}`))
 	c = catalog.New(catalog.Options{Source: catalogtest.SourceAt(e.URL), Facts: catalogtest.Facts(t, "hcloud")})
 	c.SetClasses([]catalog.Class{cl})
@@ -796,7 +808,7 @@ func TestPublishedTimestampMetric(t *testing.T) {
 	if err := c.Refresh(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	want := float64(time.Date(2026, 11, 14, 0, 8, 26, 0, time.UTC).Unix())
+	want := float64(time.Date(2026, 12, 10, 15, 40, 32, 0, time.UTC).Unix())
 	if got := gaugeValue(t, reg, "scarpenter_catalog_data_published_timestamp_seconds"); got != want {
 		t.Errorf("published = %v, want %v", got, want)
 	}
@@ -1020,7 +1032,7 @@ func TestPublishedAtSurvivesTheDiskCopyAfterARepin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := time.Date(2026, 11, 14, 0, 8, 26, 0, time.UTC); !data.PublishedAt.Equal(want) {
+	if want := time.Date(2026, 12, 10, 15, 40, 32, 0, time.UTC); !data.PublishedAt.Equal(want) {
 		t.Errorf("PublishedAt = %v, want %v", data.PublishedAt, want)
 	}
 }
@@ -1031,10 +1043,16 @@ func TestPublishedAtSurvivesTheDiskCopyAfterARepin(t *testing.T) {
 func TestRuleRAppliesToTheSnapshotLoader(t *testing.T) {
 	e := newKeeperEnv(t)
 	rows := catalogtest.Rows[keeper.TableServer](t, "server/hcloud")
-	if len(rows) < 3 {
-		t.Fatal("too few hcloud servers")
+	var active []int
+	for i, r := range rows {
+		if r.Status == "active" {
+			active = append(active, i)
+		}
 	}
-	rows[1].APIReference = rows[0].APIReference
+	if len(active) < 3 {
+		t.Fatal("too few active hcloud servers")
+	}
+	rows[active[1]].APIReference = rows[active[0]].APIReference
 	if err := e.H.AddHash(catalogtest.NewHash, map[string][]byte{"server/hcloud": catalogtest.Columns(t, rows)}); err != nil {
 		t.Fatal(err)
 	}
@@ -1049,12 +1067,12 @@ func TestRuleRAppliesToTheSnapshotLoader(t *testing.T) {
 	for _, s := range data.Servers {
 		got[s.ID] = s.APIReference
 	}
-	for _, i := range []int{0, 1} {
+	for _, i := range active[:2] {
 		if got[rows[i].ServerID] != rows[i].ServerID {
 			t.Errorf("%s has api_reference %q, want its server id", rows[i].ServerID, got[rows[i].ServerID])
 		}
 	}
-	if got[rows[2].ServerID] != rows[2].APIReference {
-		t.Errorf("a unique reference changed: %q", got[rows[2].ServerID])
+	if got[rows[active[2]].ServerID] != rows[active[2]].APIReference {
+		t.Errorf("a unique reference changed: %q", got[rows[active[2]].ServerID])
 	}
 }

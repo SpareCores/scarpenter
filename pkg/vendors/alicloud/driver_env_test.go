@@ -223,6 +223,7 @@ func (e *denv) warm(region string) {
 func (e *denv) claim(name, typ, capacity string) vendors.CreateRequest {
 	return vendors.CreateRequest{
 		Region: testRegion, Zone: testZoneA, InstanceType: typ, CapacityType: capacity, Arch: archAMD64,
+		Type:  vendors.CatalogType{Vendor: Vendor, APIReference: typ, BootableStorage: bootAll},
 		Image: vendors.Image{Ref: "image", RootDiskBytes: 9 << 30}, UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: e.cluster, vendors.TagNodeClaim: name, vendors.TagNodePool: "pool",

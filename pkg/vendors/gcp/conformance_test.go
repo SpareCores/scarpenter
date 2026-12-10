@@ -94,8 +94,9 @@ func conformanceFixture(t *testing.T, kind vendors.ResourceKind) conformance.Fix
 		return e.d
 	}
 	fx := conformance.Fixture{
-		New:    newDriver,
-		Region: testRegion, Zone: testZone, InstanceType: testType, MaxUserData: gcp.MaxUserData,
+		BootableStorage: bootable,
+		New:             newDriver,
+		Region:          testRegion, Zone: testZone, InstanceType: testType, MaxUserData: gcp.MaxUserData,
 		StoresIdempotencyKey: true,
 		Now:                  time.Now,
 		InstanceTypes:        all, UnknownQuotaTypes: unknown,
@@ -143,11 +144,11 @@ func conformanceFixture(t *testing.T, kind vendors.ResourceKind) conformance.Fix
 			vendors.ProfileNetwork: {"fast": json.RawMessage(`{"nicType":"GVNIC","tier1":true}`)},
 		},
 		ProfileTypes: []vendors.CatalogType{
-			{Vendor: "gcp", APIReference: "n2-standard-8", Family: "n2", VCPUs: 8},
-			{Vendor: "gcp", APIReference: "n2-standard-32", Family: "n2", VCPUs: 32},
-			{Vendor: "gcp", APIReference: "c4a-standard-4", Family: "c4a", VCPUs: 4, Arch: "arm64"},
-			{Vendor: "gcp", APIReference: "c3-standard-8-lssd", Family: "c3", VCPUs: 8, LocalStorageGB: 750, LocalStorageCount: 2},
-			{Vendor: "gcp", APIReference: "e2-small", Family: "e2", VCPUs: 2},
+			{Vendor: "gcp", APIReference: "n2-standard-8", Family: "n2", VCPUs: 8, BootableStorage: bootable},
+			{Vendor: "gcp", APIReference: "n2-standard-32", Family: "n2", VCPUs: 32, BootableStorage: bootable},
+			{Vendor: "gcp", APIReference: "c4a-standard-4", Family: "c4a", VCPUs: 4, Arch: "arm64", BootableStorage: []string{"hyperdisk-balanced"}},
+			{Vendor: "gcp", APIReference: "c3-standard-8-lssd", Family: "c3", VCPUs: 8, LocalStorageGB: 750, LocalStorageCount: 2, BootableStorage: bootable},
+			{Vendor: "gcp", APIReference: "e2-small", Family: "e2", VCPUs: 2, BootableStorage: bootable},
 		},
 		ResourceKind: kind,
 		ResourceParams: func(t *testing.T, _ vendors.Driver, _ string) json.RawMessage {

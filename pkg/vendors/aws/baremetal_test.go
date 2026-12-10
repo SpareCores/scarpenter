@@ -30,14 +30,14 @@ func metalEnv(t *testing.T, registrationTimeout time.Duration) *env {
 // it from the labels of the catalog.
 func metalRequest(capacity string) vendors.CreateRequest {
 	req := request(testRegion, testZone, metalType, capacity)
-	req.Type = vendors.CatalogType{Vendor: "aws", APIReference: metalType, Hypervisor: v1alpha1.HypervisorBareMetal}
+	req.Type = vendors.CatalogType{Vendor: "aws", APIReference: metalType, Hypervisor: v1alpha1.HypervisorBareMetal, BootableStorage: bootable}
 	return req
 }
 
 // A bare metal type (Keeper's hypervisor) is offered and launched only while the
 // registration timeout covers its boot; the default of 15 minutes does not.
 func TestBareMetalNeedsARegistrationWindow(t *testing.T) {
-	it := vendors.CatalogType{Vendor: "aws", APIReference: metalType, Hypervisor: v1alpha1.HypervisorBareMetal}
+	it := vendors.CatalogType{Vendor: "aws", APIReference: metalType, Hypervisor: v1alpha1.HypervisorBareMetal, BootableStorage: bootable}
 	for _, c := range []struct {
 		timeout time.Duration
 		ok      bool
@@ -63,13 +63,13 @@ func TestBareMetalNeedsARegistrationWindow(t *testing.T) {
 func TestBareMetalWindowFollowsKeeperAndAllowsSpot(t *testing.T) {
 	e := metalEnv(t, 0)
 	for _, h := range []string{"", v1alpha1.HypervisorNitro, v1alpha1.HypervisorXen} {
-		it := vendors.CatalogType{Vendor: "aws", APIReference: metalType, Hypervisor: h}
+		it := vendors.CatalogType{Vendor: "aws", APIReference: metalType, Hypervisor: h, BootableStorage: bootable}
 		if ok, why := e.d.LaunchableType(it); !ok {
 			t.Errorf("hypervisor %q refused: %s", h, why)
 		}
 	}
 	req := request(testRegion, testZone, "m7i.large", vendors.CapacityOnDemand)
-	req.Type = vendors.CatalogType{Vendor: "aws", APIReference: "m7i.large", Hypervisor: v1alpha1.HypervisorNitro}
+	req.Type = vendors.CatalogType{Vendor: "aws", APIReference: "m7i.large", Hypervisor: v1alpha1.HypervisorNitro, BootableStorage: bootable}
 	if _, err := e.d.CreateInstance(context.Background(), req); err != nil {
 		t.Errorf("a Nitro type: %v", err)
 	}

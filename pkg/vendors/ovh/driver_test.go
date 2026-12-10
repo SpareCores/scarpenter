@@ -32,6 +32,7 @@ func launchReq(region, zone string, n int) vendors.CreateRequest {
 	return vendors.CreateRequest{
 		Region: region, Zone: zone, InstanceType: testType, CapacityType: vendors.CapacityOnDemand, Arch: archAMD64,
 		Image: vendors.Image{Ref: "image"}, UserData: []byte(`{"ignition":{"version":"3.4.0"}}`),
+		Type:     vendors.CatalogType{Vendor: Vendor, APIReference: testType, BootableStorage: bootable},
 		Settings: vendors.VendorSettings{Raw: json.RawMessage(defaultSettings)},
 		Tags: map[vendors.TagKey]string{
 			vendors.TagCluster: conformanceCluster, vendors.TagNodeClaim: name, vendors.TagNodeClass: "class",

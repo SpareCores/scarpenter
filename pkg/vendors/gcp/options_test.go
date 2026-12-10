@@ -12,7 +12,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"slices"
 	"testing"
 
 	"github.com/SpareCores/scarpenter/pkg/apis/v1alpha1"
@@ -21,7 +20,6 @@ import (
 	"github.com/SpareCores/scarpenter/pkg/options"
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 	"github.com/SpareCores/scarpenter/pkg/vendors/gcp"
-	"github.com/SpareCores/scarpenter/pkg/vendors/vendortest"
 )
 
 // provider is a ResourceProvider without the engine's policies: it resolves the
@@ -261,10 +259,10 @@ func TestSupportedProfiles(t *testing.T) {
 	}
 	for _, c := range []tc{
 		{vendors.CatalogType{APIReference: "e2-small", VCPUs: 2, CompatibleStorage: []string{"pd-balanced", "pd-ssd"}},
-			map[string][]string{vendors.ProfileStorage: {"ignore", "pd"}, vendors.ProfileNetwork: {"gvnic"},
+			map[string][]string{vendors.ProfileStorage: {"hdroot", "ignore", "pd"}, vendors.ProfileNetwork: {"gvnic"},
 				vendors.ProfilePlacement: {"spread"}}},
 		{vendors.CatalogType{APIReference: "c2-standard-4", VCPUs: 4, CompatibleStorage: []string{"pd-balanced"}},
-			map[string][]string{vendors.ProfileStorage: {"ignore", "pd"}, vendors.ProfileNetwork: {"gvnic"},
+			map[string][]string{vendors.ProfileStorage: {"hdroot", "ignore", "pd"}, vendors.ProfileNetwork: {"gvnic"},
 				vendors.ProfilePlacement: {"compact", "spread"}}},
 		{vendors.CatalogType{APIReference: "n2-standard-32", VCPUs: 32,
 			CompatibleStorage: []string{"hyperdisk-balanced", "pd-balanced"}}, map[string][]string{
@@ -272,9 +270,9 @@ func TestSupportedProfiles(t *testing.T) {
 			vendors.ProfilePlacement: {"compact", "spread"}}},
 		{vendors.CatalogType{APIReference: "c4a-standard-4", VCPUs: 4,
 			CompatibleStorage: []string{"hyperdisk-balanced"}}, map[string][]string{
-			vendors.ProfileStorage: {"hd", "hdroot", "ignore"}, vendors.ProfileNetwork: {"gvnic"},
+			vendors.ProfileStorage: {"hd", "hdroot", "ignore", "pd"}, vendors.ProfileNetwork: {"gvnic"},
 			vendors.ProfilePlacement: {"compact", "spread"}}},
-		// Without Keeper's list nothing is excluded.
+		// Without Keeper's list nothing is excluded (the root disk is SupportsSettings').
 		{vendors.CatalogType{APIReference: "c3-standard-8-lssd", VCPUs: 8, LocalStorageCount: 2}, map[string][]string{
 			vendors.ProfileStorage: {"hd", "hdroot", "ignore", "local", "pd"}, vendors.ProfileNetwork: {"gvnic"},
 			vendors.ProfilePlacement: {"compact", "spread"}}},
@@ -286,11 +284,50 @@ func TestSupportedProfiles(t *testing.T) {
 	}
 }
 
+// The root disk of the resolved settings must be a type Keeper lists as bootable:
+// the default is chosen from the list, a pinned one is checked against it.
+func TestSupportsSettingsChecksTheBootDisk(t *testing.T) {
+	d := gcp.New()
+	settings := func(raw string) vendors.VendorSettings { return vendors.VendorSettings{Raw: json.RawMessage(raw)} }
+	pin := func(typ string) vendors.VendorSettings {
+		return settings(`{"storage":{"root":{"diskType":"` + typ + `","sizeGb":64}}}`)
+	}
+	n2 := vendors.CatalogType{APIReference: "n2-standard-2",
+		BootableStorage: []string{"pd-standard", "pd-balanced", "pd-ssd"}}
+	c4 := vendors.CatalogType{APIReference: "c4-standard-2", BootableStorage: []string{"hyperdisk-balanced"}}
+	for name, tc := range map[string]struct {
+		s    vendors.VendorSettings
+		it   vendors.CatalogType
+		want bool
+	}{
+		"the default on an n2":                      {settings(`{}`), n2, true},
+		"the default on a c4 is hyperdisk-balanced": {settings(`{}`), c4, true},
+		"a pinned bootable type":                    {pin("pd-ssd"), n2, true},
+		"hyperdisk-balanced pinned on an n2":        {pin("hyperdisk-balanced"), n2, false},
+		"pd-balanced pinned on a c4":                {pin("pd-balanced"), c4, false},
+		"a type no one boots from":                  {pin("hyperdisk-ml"), n2, false},
+		"Keeper has no data":                        {settings(`{}`), vendors.CatalogType{APIReference: "x"}, false},
+		"hyperdisk-balanced-high-availability only": {settings(`{}`), vendors.CatalogType{BootableStorage: []string{"hyperdisk-balanced-high-availability"}}, false},
+		"broken settings are left to the launch":    {settings(`{`), n2, true},
+	} {
+		if got := d.UnsupportedSettings(tc.s, tc.it) == ""; got != tc.want {
+			t.Errorf("%s: SupportsSettings = %v, want %v", name, got, tc.want)
+		}
+	}
+	if ok, why := d.LaunchableType(vendors.CatalogType{APIReference: "x"}); ok || why == "" {
+		t.Errorf("a type without bootable data: %v %q", ok, why)
+	}
+	if ok, why := d.LaunchableType(vendors.CatalogType{APIReference: "x", BootableStorage: []string{}}); ok || why == "" {
+		t.Errorf("a type that boots from no disk type: %v %q", ok, why)
+	}
+}
+
 func TestPriceDeltaIncompleteness(t *testing.T) {
 	prices := gcp.StaticPrices{Storage: map[string]float64{testRegion + "/pd-balanced": 0.1, testRegion + "/hyperdisk-balanced": 0.2},
 		IPv4: map[string]float64{testRegion: 0.01}}
 	e := newEnv(t, envOptions{prices: prices})
-	off := vendors.Offering{Region: testRegion, APIReference: "n2-standard-8"}
+	off := vendors.Offering{Region: testRegion, APIReference: "n2-standard-8",
+		Type: vendors.CatalogType{BootableStorage: bootable}}
 	s := e.d.Defaults()
 	if p, ok := e.d.PriceDelta(s, off); !ok || p < 64*0.1/730 {
 		t.Errorf("defaults: %v, %v", p, ok)
@@ -354,38 +391,6 @@ func TestSeriesTables(t *testing.T) {
 	for _, typ := range []string{"a2-highgpu-1g", "a3-highgpu-8g", "a4-highgpu-8g", "g2-standard-4", "g4-standard-48"} {
 		if gcp.MaintenanceFor(typ, false) != "TERMINATE" {
 			t.Errorf("%s migrates", typ)
-		}
-	}
-	// The default root disk of every type of the snapshot is attachable (by
-	// Keeper's list) and bootable.
-	names := map[string]string{}
-	for _, st := range vendortest.SnapshotRows[struct {
-		ID   string `json:"storage_id"`
-		Name string `json:"name"`
-	}](t, "storage", "gcp") {
-		names[st.ID] = st.Name
-	}
-	defaults := map[string]string{}
-	for _, r := range vendortest.SnapshotRows[struct {
-		APIReference string   `json:"api_reference"`
-		Compatible   []string `json:"compatible_storage_ids"`
-	}](t, "server", "gcp") {
-		var compatible []string
-		for _, id := range r.Compatible {
-			compatible = append(compatible, names[id])
-		}
-		def := gcp.DefaultRootDiskType(compatible)
-		defaults[r.APIReference] = def
-		if len(compatible) > 0 && !slices.Contains(compatible, def) {
-			t.Errorf("%s cannot attach its own default %s", r.APIReference, def)
-		}
-	}
-	for typ, want := range map[string]string{
-		"n2-standard-2": "pd-balanced", "e2-standard-2": "pd-balanced", "c4-standard-4": "hyperdisk-balanced",
-		"m4-megamem-28": "hyperdisk-balanced",
-	} {
-		if defaults[typ] != want {
-			t.Errorf("default root disk of %s = %s, want %s", typ, defaults[typ], want)
 		}
 	}
 }

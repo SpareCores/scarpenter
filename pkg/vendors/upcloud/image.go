@@ -145,9 +145,10 @@ const (
 // codeImageNotFound is the reason of a zone without a template of the release.
 const codeImageNotFound = selector.CodeImageNotFound
 
-// tierPreference orders the tiers a zone's templates may have: MaxIOPS is the
-// tier of most plans and the preferred one when a selector names templates of both.
-var tierPreference = []string{upcloud.StorageTierMaxIOPS, upcloud.StorageTierStandard}
+// tierPreference orders the tiers: MaxIOPS is the preferred one when a selector
+// names templates of several, and the first root tier a type boots from that has
+// a template.
+var tierPreference = []string{upcloud.StorageTierMaxIOPS, upcloud.StorageTierStandard, upcloud.StorageTierHDD}
 
 func tierRank(t string) int {
 	if i := slices.Index(tierPreference, t); i >= 0 {
@@ -366,9 +367,14 @@ func (d *Driver) ReportImages(ctx context.Context, nc *v1alpha1.SCNodeClass) ([]
 
 // templateFor returns the template a launch clones: the resolved one (image.Ref)
 // or, when the root tier asks for another, its sibling of the same release in the
-// tier. A reference the driver has not resolved itself (a restart, a test) is
-// read from the API.
-func (d *Driver) templateFor(ctx context.Context, zone, ref, wantTier string, plan Plan) (Template, error) {
+// tier. The tier is the NodeClass's (it must be one the plan boots from, Keeper's
+// bootable storage) or, without one, the plan's included tier when the plan boots
+// from it, else the first of tierPreference it boots from. A tier without a
+// template of the release is TierMismatch, never another tier. A reference the driver
+// has not resolved itself (a restart, a test) is read from the API.
+func (d *Driver) templateFor(
+	ctx context.Context, zone, ref, wantTier string, plan Plan, it vendors.CatalogType,
+) (Template, error) {
 	d.mu.Lock()
 	known := slices.Clone(d.templates[zone])
 	d.mu.Unlock()
@@ -402,14 +408,21 @@ func (d *Driver) templateFor(ctx context.Context, zone, ref, wantTier string, pl
 		known = append(known, base)
 	}
 	want := wantTier
+	if want != "" && !it.Bootable(want) {
+		return Template{}, vendors.NotBootable(it, want)
+	}
 	if want == "" {
-		// The default tier: the plan's included tier where a template of it exists,
-		// else the tier of the resolved template.
-		want = base.Tier
-		if pt := plan.DefaultRootTier(); plan.StorageGB > 0 && slices.ContainsFunc(known, func(t Template) bool {
-			return t.Tier == pt && t.Channel == base.Channel && t.Version == base.Version
-		}) {
-			want = pt
+		// The plan's included tier when the plan boots from it, else the first
+		// of tierPreference it boots from: launch, price and quota agree on it.
+		// A template of that tier is needed (TierMismatch below says which).
+		for _, tier := range append([]string{plan.DefaultRootTier()}, tierPreference...) {
+			if it.Bootable(tier) {
+				want = tier
+				break
+			}
+		}
+		if want == "" {
+			return Template{}, vendors.NotBootable(it, base.Tier)
 		}
 	}
 	if want == base.Tier {
@@ -420,10 +433,13 @@ func (d *Driver) templateFor(ctx context.Context, zone, ref, wantTier string, pl
 			return t, nil
 		}
 	}
+	hint := fmt.Sprintf("import one and label it %s=%s", LabelFlatcarTier, want)
+	if it.Bootable(base.Tier) {
+		hint += ", or set storage.root.tier to " + base.Tier
+	}
 	return Template{}, vendors.NewError(vendors.Unsupported, "TierMismatch", fmt.Errorf(
-		"a %s root disk needs a %s Flatcar template of %s %s in %s; only a %s template is known "+
-			"(import one, label it %s=%s, or set storage.root.tier to %s)",
-		want, want, base.Channel, base.Version, zone, base.Tier, LabelFlatcarTier, want, base.Tier))
+		"a %s root disk needs a %s Flatcar template of %s %s in %s; only a %s template is known (%s)",
+		want, want, base.Channel, base.Version, zone, base.Tier, hint))
 }
 
 // VendorArch implements vendors.ArchNamer: UpCloud has x86_64 plans only.

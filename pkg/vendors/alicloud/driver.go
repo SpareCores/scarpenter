@@ -13,6 +13,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -288,7 +289,13 @@ func (d *Driver) CreateInstance(ctx context.Context, req vendors.CreateRequest) 
 		return nil, err
 	}
 	if st, err := decodeSettings(req.Settings); err == nil {
-		c, ok := d.systemDiskCategory(req.InstanceType, req.Zone, st)
+		c, ok := d.systemDiskCategory(req.InstanceType, req.Zone, req.Type.BootableStorage, st)
+		if cands, _ := systemDiskCandidates(st); !ok && !slices.ContainsFunc(cands, func(c string) bool {
+			return listsCategory(req.Type.BootableStorage, c, rootDisk(st).Level)
+		}) {
+			// Keeper's list has none of the categories the settings allow (or no list).
+			return nil, vendors.NotBootable(req.Type, keeperIDs(cands, rootDisk(st).Level))
+		}
 		if !ok {
 			return nil, vendors.NewError(vendors.Unsupported, "NoSystemDiskCategory", fmt.Errorf(
 				"%s takes none of the system disk categories in %s", req.InstanceType, req.Zone))
@@ -465,7 +472,7 @@ func (d *Driver) LaunchableTypes(ctx context.Context, region string) (map[string
 func (d *Driver) loadDiskTypes(ctx context.Context, region string) {
 	d.mu.Lock()
 	cats := slices.Sorted(maps.Keys(d.diskCats))
-	cats = append(cats, systemDiskFallback...)
+	cats = append(cats, systemDiskPreference...)
 	d.mu.Unlock()
 	slices.Sort(cats)
 	cats = slices.Compact(cats)
@@ -492,40 +499,81 @@ func (d *Driver) loadDiskTypes(ctx context.Context, region string) {
 	}
 }
 
-// systemDiskFallback is the order of the system disk categories tried for a
-// type that refuses the NodeClass's default (ecs.xn4 and the other old
-// generations take cloud_efficiency and cloud_ssd only).
-var systemDiskFallback = []string{CategoryESSD, CategorySSD, CategoryEfficiency}
+// systemDiskPreference is the order in which the driver prefers the system disk
+// categories among the ones Keeper lists as bootable for a type (ordering only;
+// categories the driver has no preference for are never chosen).
+var systemDiskPreference = []string{CategoryESSD, CategorySSD, CategoryEfficiency}
 
-// systemDiskCategory chooses the system disk category of a type in a zone from
-// the categories the vendor reports it takes (loadDiskTypes). A NodeClass that
-// sets storage.root.category (or performanceLevel) pins it: the type either takes it or is not
-// offered. Without one the built-in cloud_essd is tried first, then
-// systemDiskFallback in order. ok is false when no category fits. A zone whose
-// categories are not read yet takes the requested one, and the launch error is
+// listsCategory says whether Keeper's storage ids (bootable or compatible)
+// list the disk category. Keeper names an ESSD by its performance level
+// (cloud_essd-pl1), so for cloud_essd the level counts; the other categories
+// are listed by name. Ids the driver has no category for are ignored.
+func listsCategory(ids []string, category, level string) bool {
+	want := keeperID(category, level)
+	return slices.ContainsFunc(ids, func(id string) bool {
+		return strings.ReplaceAll(strings.ToLower(id), "_pl", "-pl") == want
+	})
+}
+
+// keeperID is the name of a disk category (and ESSD level) in Keeper's storage ids.
+func keeperID(category, level string) string {
+	if category == CategoryESSD {
+		return category + "-" + strings.ToLower(level)
+	}
+	return category
+}
+
+// keeperIDs names the candidate categories as Keeper does, for messages.
+func keeperIDs(categories []string, level string) string {
+	ids := make([]string, len(categories))
+	for i, c := range categories {
+		ids[i] = keeperID(c, level)
+	}
+	return strings.Join(ids, " or ")
+}
+
+// systemDiskCategory chooses the system disk category of a type in a zone: the
+// categories Keeper lists as bootable for the type (bootable), in the order of
+// systemDiskPreference, that the vendor reports the type takes in the zone
+// (loadDiskTypes). A NodeClass that sets storage.root.category (or
+// performanceLevel) pins it: the type must list it as bootable and the zone take
+// it, or the type is not offered. ok is false when no category fits. A zone whose
+// categories are not read yet takes the first candidate, and the launch error is
 // the backstop.
-func (d *Driver) systemDiskCategory(instanceType, zone string, st Settings) (category string, ok bool) {
-	requested := rootDisk(st).Category
-	// A performance level belongs to cloud_essd alone, so it pins that too.
-	pinned := st.Storage != nil && st.Storage.Root != nil &&
-		(st.Storage.Root.Category != "" || st.Storage.Root.PerformanceLevel != "")
-	candidates := []string{requested}
+func (d *Driver) systemDiskCategory(
+	instanceType, zone string, bootable []string, st Settings,
+) (category string, ok bool) {
+	candidates, pinned := systemDiskCandidates(st)
 	if pinned {
 		d.mu.Lock()
-		d.diskCats[requested] = true
+		d.diskCats[candidates[0]] = true
 		d.mu.Unlock()
-	} else {
-		candidates = append(candidates, systemDiskFallback...)
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	for _, c := range candidates {
+		if !listsCategory(bootable, c, rootDisk(st).Level) {
+			continue
+		}
 		types, known := d.diskTypes[zoneDisk{zone, c}]
 		if !known || slices.Contains(types, instanceType) {
 			return c, true
 		}
 	}
 	return "", false
+}
+
+// systemDiskCandidates are the categories the settings allow for the system
+// disk: the pinned one (a NodeClass that sets storage.root.category or
+// performanceLevel; a performance level belongs to cloud_essd alone, so it pins
+// that too), else the driver's preference order.
+func systemDiskCandidates(st Settings) (candidates []string, pinned bool) {
+	pinned = st.Storage != nil && st.Storage.Root != nil &&
+		(st.Storage.Root.Category != "" || st.Storage.Root.PerformanceLevel != "")
+	if pinned {
+		return []string{rootDisk(st).Category}, true
+	}
+	return systemDiskPreference, false
 }
 
 // ---- billing --------------------------------------------------------------------
@@ -578,6 +626,8 @@ var (
 	_ vendors.QuotaReporter       = (*Driver)(nil)
 	_ vendors.OfferingLister      = (*Driver)(nil)
 	_ vendors.BillingDescriber    = (*Driver)(nil)
+	_ vendors.TypeChecker         = (*Driver)(nil)
+	_ vendors.SettingsChecker     = (*Driver)(nil)
 	_ vendors.InstanceMetadata    = (*Driver)(nil)
 	_ vendors.InterruptionNotices = (*Driver)(nil)
 )

@@ -42,7 +42,7 @@ pull requests that touch OCI code, nightly and before every release.
 | `Driver` | subscribed regions, availability domains as zones, `ResolveImage`, `CreateInstance`, `GetInstance`, `FindInstance`, `ListInstances`, `DeleteInstance`, `TagKey` |
 | `NodeClassValidator` | syntax of the `oci` block: regions, boot volume, metadata keys, tags, resource references, and the networking options a managed network cannot honour |
 | `ImageReporter` | `status.vendors.oci.images`, condition `ImagesReady`: one image per region and architecture |
-| `NodeOptions`, `TypeChecker`, `EpochReporter`, `KeeperPriceConsumer` | defaults (64 GB `balanced` boot volume), `PriceDelta` from Keeper's storage rows, `Prepare` (subnet and groups); no profiles; `LaunchableType` drops sizes beyond one NUMA node of their shape |
+| `NodeOptions`, `TypeChecker`, `EpochReporter`, `KeeperPriceConsumer` | defaults (64 GB `balanced` boot volume), `PriceDelta` from Keeper's storage rows, `Prepare` (subnet and groups); no profiles; `LaunchableType` drops sizes beyond one NUMA node of their shape and shapes for which Keeper has no bootable storage data; `SettingsChecker` checks the boot volume level against Keeper's bootable storage |
 | `ManagedResources`, `ZoneChecker` | kinds `subnets`, `networkSecurityGroups` and the internal `runNetworkSecurityGroups`; the use-only `images` selector; zones no brought subnet can serve |
 | `QuotaReporter` | region buckets per quota name from the Limits service (see [Quotas](#quotas-and-availability)) |
 | `InstanceMetadata` | the metadata addresses `169.254.169.254` and `fd00:c1::a9fe:a9fe`, no allowed unit besides Afterburn's |
@@ -156,7 +156,7 @@ certificate approver needs them). Node IP: The node's only interface has the sub
 
 `spec.vendors.oci`: `regions`, `storage.root` (`sizeGb` 50 to 32768, default 64; `performance`
 `balanced` (default), `higher-performance` or `ultra-high-performance`, not `lower-cost`, which OCI
-offers for block volumes only; `vpusPerGb` 30 to 120 in steps of 10 for the last; `kmsKeyId`), `networking` (the generic block; `publicIPv4` defaults to true),
+offers for block volumes only; the level must be one Keeper lists as bootable for the shape (`bootable_storage_ids`: a shape that does not list it is not offered with it, and a launch with it is `Unsupported` (`NotBootable`)); `vpusPerGb` 30 to 120 in steps of 10 for the last; `kmsKeyId`), `networking` (the generic block; `publicIPv4` defaults to true),
 `metadata` (`user_data` and `ssh_authorized_keys` are reserved) and `resources`. Data volumes, local
 storage, profiles and a per-NodeClass compartment are not supported in v1 (the compartment is the
 controller's, `--oci-compartment`). `spec.tags` become freeform tags; a `scarpenter-` prefix is reserved.

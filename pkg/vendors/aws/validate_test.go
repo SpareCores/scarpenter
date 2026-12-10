@@ -68,7 +68,6 @@ func TestValidateNodeClass(t *testing.T) {
 		{"io2 iops ratio", block(awsapi.Settings{Storage: &awsapi.Storage{Root: &awsapi.RootVolume{VolumeType: "io2", VolumeSize: q("10Gi"), IOPS: new(int32(20000))}}}), "at most 1000 IOPS per GiB"},
 		{"iops on gp2", block(awsapi.Settings{Storage: &awsapi.Storage{Root: &awsapi.RootVolume{VolumeType: "gp2", IOPS: new(int32(3000))}}}), "iops is not valid for gp2"},
 		{"throughput on io2", block(awsapi.Settings{Storage: &awsapi.Storage{Root: &awsapi.RootVolume{VolumeType: "io2", VolumeSize: q("100Gi"), IOPS: new(int32(3000)), Throughput: new(int32(200))}}}), "throughput is only valid for gp3"},
-		{"st1 root", block(awsapi.Settings{Storage: &awsapi.Storage{Root: &awsapi.RootVolume{VolumeType: "st1", VolumeSize: q("500Gi")}}}), "cannot be boot volumes"},
 		{"st1 too small", block(awsapi.Settings{Storage: &awsapi.Storage{Data: []awsapi.DataVolume{data("st1", "100Gi", nil, nil)}}}), "st1 volumes are 125 to 16384 GiB"},
 		{"st1 data volume", block(awsapi.Settings{Storage: &awsapi.Storage{Data: []awsapi.DataVolume{data("st1", "500Gi", nil, nil)}}}), ""},
 		{"standard maximum", block(awsapi.Settings{Storage: &awsapi.Storage{Data: []awsapi.DataVolume{data("standard", "2Ti", nil, nil)}}}), "standard volumes are 1 to 1024 GiB"},

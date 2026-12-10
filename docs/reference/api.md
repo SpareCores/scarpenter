@@ -1044,7 +1044,7 @@ root configures the root disk, a clone of the Flatcar template.
 |---|---|---|---|
 | `encrypted` | boolean |  | encrypted encrypts the disk at rest (free). Built-in default true. |
 | `size` | integer or string |  | size of the root disk, for example 25Gi (UpCloud's GB are taken as GiB); 10 to 1024. Built-in default: the plan's included storage, at least 25. A disk larger than the plan's included storage is billed in full. Pattern `^(\+\|-)?(([0-9]+(\.[0-9]*)?)\|(\.[0-9]+))(([KMGTPE]i)\|[numkMGTPE]\|([eE](\+\|-)?(([0-9]+(\.[0-9]*)?)\|(\.[0-9]+))))?$`. |
-| `tier` | string |  | tier of the root disk. A clone keeps the tier of its template, so the tier must be one an image template of the zone was made with. Built-in default: the plan's included tier where a template of it exists, else the tier of the template. One of `maxiops`, `standard`. |
+| `tier` | string |  | tier of the root disk. A clone keeps the tier of its template, so the tier must be one an image template of the zone was made with, and one Keeper lists as bootable for the plan. Built-in default: the plan's included tier when the plan boots from it, else the first of maxiops, standard and hdd it boots from; without a template of that tier the launch fails and says which one to import. One of `maxiops`, `standard`, `hdd`. |
 
 ### `spec.selections.*`
 
@@ -5557,7 +5557,7 @@ root configures the root disk, a clone of the Flatcar template.
 |---|---|---|---|
 | `encrypted` | boolean |  | encrypted encrypts the disk at rest (free). Built-in default true. |
 | `size` | integer or string |  | size of the root disk, for example 25Gi (UpCloud's GB are taken as GiB); 10 to 1024. Built-in default: the plan's included storage, at least 25. A disk larger than the plan's included storage is billed in full. Pattern `^(\+\|-)?(([0-9]+(\.[0-9]*)?)\|(\.[0-9]+))(([KMGTPE]i)\|[numkMGTPE]\|([eE](\+\|-)?(([0-9]+(\.[0-9]*)?)\|(\.[0-9]+))))?$`. |
-| `tier` | string |  | tier of the root disk. A clone keeps the tier of its template, so the tier must be one an image template of the zone was made with. Built-in default: the plan's included tier where a template of it exists, else the tier of the template. One of `maxiops`, `standard`. |
+| `tier` | string |  | tier of the root disk. A clone keeps the tier of its template, so the tier must be one an image template of the zone was made with, and one Keeper lists as bootable for the plan. Built-in default: the plan's included tier when the plan boots from it, else the first of maxiops, standard and hdd it boots from; without a template of that tier the launch fails and says which one to import. One of `maxiops`, `standard`, `hdd`. |
 
 ### `spec.vendors.vultr`
 

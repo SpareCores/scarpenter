@@ -7,6 +7,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 package upcloud_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -241,5 +242,125 @@ func TestATemplateThatIsNotOnlineIsNotReady(t *testing.T) {
 	e.f.SetStorageState(e.template(testZone), upcloud.StorageStateError)
 	if _, err := e.d.ResolveImage(e.ctx(), imageReq(testZone)); !vendors.IsClass(err, vendors.NotFound) {
 		t.Errorf("a template in error: %v", err)
+	}
+}
+
+// The root tier comes from Keeper's bootable list: a pinned tier must be
+// bootable; without one it is the plan's included tier, then MaxIOPS, Standard
+// and HDD, among the tiers the plan boots from and a template of the release
+// exists for. A bootable tier without a template is TierMismatch (with the hint
+// to import one), a tier the plan cannot boot from is NotBootable.
+func TestRootTierFollowsKeepersBootableList(t *testing.T) {
+	e := newEnv(t, envOptions{})
+	e.f.AddTemplate(testZone, "flatcar-stable-"+testVersion+"-amd64-standard", upcloud.StorageTierStandard, 10,
+		flatcarLabels(upcloud.StorageTierStandard, testVersion))
+	img, err := e.d.ResolveImage(e.ctx(), imageReq(testZone))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const starter = "STARTER-1xCPU-1GB" // the included disk is Standard
+	all := []string{"hdd", "standard", "maxiops"}
+	n := 0
+	launch := func(plan string, bootable []string, raw string) (string, error) {
+		n++
+		req := e.request(fmt.Sprintf("n-%d", n), plan)
+		req.Image.Ref = img.Ref
+		req.Type.BootableStorage = bootable
+		if raw != "" {
+			req.Settings = settings(t, e.d, raw, defaultNet(), nil, options.Selection{})
+		}
+		inst, err := e.d.CreateInstance(e.ctx(), req)
+		if err != nil {
+			return "", err
+		}
+		srv, _ := e.f.Server(inst.Ref.ID())
+		return srv.StorageDevices[0].Tier, nil
+	}
+	for name, tc := range map[string]struct {
+		plan     string
+		bootable []string
+		raw      string
+		tier     string
+	}{
+		"the included MaxIOPS":             {testType, all, "", upcloud.StorageTierMaxIOPS},
+		"the included Standard, all tiers": {starter, all, "", upcloud.StorageTierStandard},
+		"standard and hdd":                 {testType, []string{"standard", "hdd"}, "", upcloud.StorageTierStandard},
+		"a pinned bootable tier":           {testType, []string{"maxiops", "standard"}, `{"storage":{"root":{"tier":"standard"}}}`, upcloud.StorageTierStandard},
+	} {
+		if got, err := launch(tc.plan, tc.bootable, tc.raw); err != nil || got != tc.tier {
+			t.Errorf("%s: tier %q, %v; want %s", name, got, err, tc.tier)
+		}
+	}
+	for name, tc := range map[string]struct {
+		bootable []string
+		raw      string
+		code     string
+	}{
+		"a pinned tier Keeper does not list": {[]string{"maxiops"}, `{"storage":{"root":{"tier":"standard"}}}`, vendors.CodeNotBootable},
+		"hdd only, no hdd template":          {[]string{"hdd"}, "", "TierMismatch"},
+		"a pinned hdd root, no template":     {all, `{"storage":{"root":{"tier":"hdd"}}}`, "TierMismatch"},
+		"no data":                            {nil, "", vendors.CodeNotBootable},
+		"nothing bootable":                   {[]string{}, "", vendors.CodeNotBootable},
+	} {
+		_, err := launch(testType, tc.bootable, tc.raw)
+		if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != tc.code {
+			t.Errorf("%s: %v, want Unsupported %s", name, err, tc.code)
+		}
+	}
+	// An HDD root is a valid NodeClass setting and boots when there is a template.
+	nc := class(testVersion, nil, nil)
+	nc.Spec.Vendors.UpCloud.Storage = &ucapi.Storage{Root: &ucapi.RootVolume{Tier: "hdd"}}
+	if err := e.d.ValidateNodeClass(e.ctx(), nc); err != nil {
+		t.Errorf("an hdd root is refused by validation: %v", err)
+	}
+	e.f.AddTemplate(testZone, "flatcar-stable-"+testVersion+"-amd64-hdd", upcloud.StorageTierHDD, 10,
+		flatcarLabels(upcloud.StorageTierHDD, testVersion))
+	if _, err := e.d.ResolveImage(e.ctx(), imageReq(testZone)); err != nil { // the driver reads the templates here
+		t.Fatal(err)
+	}
+	if got, err := launch(testType, all, `{"storage":{"root":{"tier":"hdd"}}}`); err != nil || got != upcloud.StorageTierHDD {
+		t.Errorf("an hdd root with a template: tier %q, %v", got, err)
+	}
+	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: testType}); ok || why == "" {
+		t.Errorf("null bootable data: %v %q", ok, why)
+	}
+	if ok, why := e.d.LaunchableType(vendors.CatalogType{APIReference: testType, BootableStorage: []string{}}); ok || why == "" {
+		t.Errorf("an empty bootable list: %v %q", ok, why)
+	}
+	hdd := settings(t, e.d, `{"storage":{"root":{"tier":"hdd"}}}`, defaultNet(), nil, options.Selection{})
+	it := vendors.CatalogType{APIReference: testType, BootableStorage: []string{"maxiops", "standard"}}
+	if e.d.UnsupportedSettings(hdd, it) == "" {
+		t.Error("a pinned hdd root on a plan that does not boot from hdd")
+	}
+}
+
+// The default tier has no fallback: without a template of it the launch is
+// TierMismatch, and the hint to use the resolved template's tier is only given
+// when the plan can boot from it.
+func TestDefaultTierNeedsItsTemplate(t *testing.T) {
+	e := newEnv(t, envOptions{}) // a MaxIOPS template only
+	img, err := e.d.ResolveImage(e.ctx(), imageReq(testZone))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		plan     string
+		bootable []string
+		hint     bool
+	}{
+		"Standard included, no Standard template": {"STARTER-1xCPU-1GB", []string{"maxiops", "standard", "hdd"}, true},
+		"MaxIOPS is no tier the plan boots from":  {testType, []string{"standard", "hdd"}, false},
+	} {
+		req := e.request("n-"+strings.ToLower(tc.plan[:4]), tc.plan)
+		req.Image.Ref = img.Ref
+		req.Type.BootableStorage = tc.bootable
+		_, err := e.d.CreateInstance(e.ctx(), req)
+		if !vendors.IsClass(err, vendors.Unsupported) || vendors.CodeOf(err) != "TierMismatch" {
+			t.Errorf("%s: %v, want Unsupported TierMismatch", name, err)
+			continue
+		}
+		if got := strings.Contains(err.Error(), "set storage.root.tier to maxiops"); got != tc.hint {
+			t.Errorf("%s: the hint to use maxiops is %v, want %v: %v", name, got, tc.hint, err)
+		}
 	}
 }

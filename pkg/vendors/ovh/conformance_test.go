@@ -288,9 +288,9 @@ func conformanceFixture0(t *testing.T, kind vendors.ResourceKind, region, zone s
 			},
 		},
 		ProfileTypes: []vendors.CatalogType{
-			{Vendor: Vendor, APIReference: "b3-8", Family: "b3", VCPUs: 2, LocalStorageGB: 50, LocalStorageCount: 1},
-			{Vendor: Vendor, APIReference: "i1-45", Family: "i1", VCPUs: 8, LocalStorageGB: 1950, LocalStorageCount: 3},
-			{Vendor: Vendor, APIReference: "d2-2", Family: "d2", VCPUs: 1, LocalStorageGB: 25, LocalStorageCount: 1},
+			{Vendor: Vendor, APIReference: "b3-8", Family: "b3", VCPUs: 2, LocalStorageGB: 50, LocalStorageCount: 1, BootableStorage: bootable},
+			{Vendor: Vendor, APIReference: "i1-45", Family: "i1", VCPUs: 8, LocalStorageGB: 1950, LocalStorageCount: 3, BootableStorage: bootable},
+			{Vendor: Vendor, APIReference: "d2-2", Family: "d2", VCPUs: 1, LocalStorageGB: 25, LocalStorageCount: 1, BootableStorage: bootable},
 		},
 		ResourceKind: kind,
 		SeedImage:    seedImage,

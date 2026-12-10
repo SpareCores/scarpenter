@@ -154,8 +154,8 @@ Decisions that differ from AWS (each an open question of the plan, decided by de
   by the NodeClass status through `ZoneGaps` and, per profile, by `Supported` (ADR-017: explicit, not
   silent).
 - **Bandwidth 100 Mbit/s pay by traffic**: sc-runner's 5 Mbit/s caps benchmarks.
-- **`Supported`** drops a storage profile for a type when `cloud_essd_entry` is asked for a family other than
-  `ecs.u1` and `ecs.e`, when the disks exceed the type's `DiskQuantity` (the system disk counts: the conservative
+- **`Supported`** drops a storage profile for a type when a data disk's category (and ESSD level) is not in
+  Keeper's compatible storage of the type (where Keeper has it), when the disks exceed the type's `DiskQuantity` (the system disk counts: the conservative
   reading, *unverified*), when an encrypted system disk meets a zone that refuses it, and when no system disk
   category fits the type in the zone (`localStorage` policies other than `ignore` never get that far: the CRD
   refuses them). Which deployment strategies each family takes is *unverified* and left to the launch errors
@@ -165,10 +165,16 @@ Decisions that differ from AWS (each an open question of the plan, decided by de
   `DescribeAvailableResource` with `SystemDiskCategory` set (the form of the official Terraform provider; a failed read keeps
   the previous answer and the launch error is the backstop), once per category of `cloud_essd`, `cloud_ssd`,
   `cloud_efficiency` and any category a profile pins, per region on the refresh of the offerings (no call per type or
-  zone). A NodeClass that sets `storage.root.category` pins it: a type that does not take it in the zone is not
-  offered. Without one the disk is `cloud_essd` where the type takes it, else `cloud_ssd`, else `cloud_efficiency`
-  (old generations such as `ecs.xn4` take the last two; the performance level is dropped with the category), and a
-  type that takes none is not offered. `PriceDelta` prices the chosen category. A zone not read yet, or listed without a type, is not refused. A `performanceLevel` without a category pins
+  zone). The candidates are the categories Keeper lists as bootable for the type (`bootable_storage_ids`; an
+  ESSD is listed by its performance level, `cloud_essd-pl1`, and the level of the settings, PL0 by default, must be listed), checked against the
+  zone. A type for which Keeper has no bootable data (null, or none) is dropped as `NotLaunchable`. The catalog also
+  drops a type (with the reason) when the settings' system disk category and level, pinned or by the driver's
+  order, are not listed as bootable, or a data disk's are not in Keeper's compatible storage. A NodeClass that sets
+  `storage.root.category` pins it: a type that does not list it as bootable, or does not take it in the zone, is not
+  offered. Without one the disk is `cloud_essd` where the type lists and takes it, else `cloud_ssd`, else
+  `cloud_efficiency` (that order is the driver's; Keeper's ids the driver has no category order for, such as
+  `cloud_auto` and `cloud_essd_entry`, are never chosen; old generations such as `ecs.xn4` take the last two; the
+  performance level is dropped with the category), and a type that takes none is not offered. `PriceDelta` prices the chosen category. A zone not read yet, or listed without a type, is not refused. A `performanceLevel` without a category pins
   `cloud_essd`. The capability read ignores stock. Under the fallback different types of one NodeClass can run on
   different system disk categories, which affects the comparability of benchmarks between them: pin the category when
   that matters.

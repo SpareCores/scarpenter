@@ -125,7 +125,7 @@ func conformanceFixture0(t *testing.T, kind vendors.ResourceKind, params func(*t
 	}
 	return conformance.Fixture{
 		New:    func(t *testing.T) vendors.Driver { return conformanceEnv(t).d },
-		Region: testRegion, Zone: testZoneA, InstanceType: testType, Arch: archARM64, MaxUserData: MaxUserData,
+		Region: testRegion, Zone: testZoneA, InstanceType: testType, BootableStorage: bootAll, Arch: archARM64, MaxUserData: MaxUserData,
 		InstanceTypes: all, UnknownQuotaTypes: unknown,
 		Inject: func(t *testing.T, d vendors.Driver, class vendors.Class, req vendors.CreateRequest) {
 			t.Helper()
@@ -168,10 +168,10 @@ func conformanceFixture0(t *testing.T, kind vendors.ResourceKind, params func(*t
 			},
 		},
 		ProfileTypes: []vendors.CatalogType{
-			{Vendor: Vendor, APIReference: "ecs.g8y.large", Family: "ecs.g8y", VCPUs: 2, Arch: "arm64"},
-			{Vendor: Vendor, APIReference: "ecs.g7.large", Family: "ecs.g7", VCPUs: 2},
-			{Vendor: Vendor, APIReference: "ecs.i4.xlarge", Family: "ecs.i4", VCPUs: 4, LocalStorageGB: 1788, LocalStorageCount: 1},
-			{Vendor: Vendor, APIReference: "ecs.e-c1m2.large", Family: "ecs.e-c1m2", VCPUs: 2},
+			{Vendor: Vendor, APIReference: "ecs.g8y.large", Family: "ecs.g8y", VCPUs: 2, Arch: "arm64", BootableStorage: bootAll},
+			{Vendor: Vendor, APIReference: "ecs.g7.large", Family: "ecs.g7", VCPUs: 2, BootableStorage: bootAll},
+			{Vendor: Vendor, APIReference: "ecs.i4.xlarge", Family: "ecs.i4", VCPUs: 4, LocalStorageGB: 1788, LocalStorageCount: 1, BootableStorage: bootAll},
+			{Vendor: Vendor, APIReference: "ecs.e-c1m2.large", Family: "ecs.e-c1m2", VCPUs: 2, BootableStorage: bootAll},
 		},
 		ResourceKind: kind, ResourceParams: params,
 		Seed: func(t *testing.T, d vendors.Driver, k vendors.ResourceKind, region string, spec conformance.SeedSpec) vendors.ResourceRef {
