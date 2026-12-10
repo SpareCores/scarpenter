@@ -494,12 +494,12 @@ func TestLaunchableTypesFollowTheGPUStock(t *testing.T) {
 	}
 }
 
-// checkStorages checks the devices of a launch (the plan's 50 GB MaxIOPS root and the data disk) and the cluster label of
+// checkStorages checks the devices of a launch (the plan's 54 GB MaxIOPS root and the data disk) and the cluster label of
 // every storage the call made.
 func checkStorages(t *testing.T, e *env, srv *upcloud.ServerDetails) {
 	t.Helper()
 	devs := srv.StorageDevices
-	if len(devs) != 2 || devs[0].Tier != upcloud.StorageTierMaxIOPS || devs[0].Size != 50 || devs[1].Size != 20 {
+	if len(devs) != 2 || devs[0].Tier != upcloud.StorageTierMaxIOPS || devs[0].Size != 54 || devs[1].Size != 20 {
 		t.Errorf("devices %+v", devs)
 	}
 	for _, st := range e.f.Storages() {

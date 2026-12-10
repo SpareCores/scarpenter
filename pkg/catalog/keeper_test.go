@@ -116,8 +116,8 @@ func TestUnusableServersAreDropped(t *testing.T) {
 // Retiring types stay in the catalog (overview 5.1). The snapshot may also hold
 // servers of any other status (inactive, retired); the loader drops them.
 func TestPlannedForRetirementServersAreKept(t *testing.T) {
-	rows := catalogtest.Rows[keeper.TableServer](t, "server/gcp")
-	data, err := catalogtest.Source(t).Load(t.Context(), catalog.Request{Scope: catalog.Scope{"gcp": {"europe-west3"}}})
+	rows := catalogtest.Rows[keeper.TableServer](t, "server/azure")
+	data, err := catalogtest.Source(t).Load(t.Context(), catalog.Request{Scope: catalog.Scope{"azure": {"westeurope"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestPlannedForRetirementServersAreKept(t *testing.T) {
 		}
 	}
 	if planned == 0 {
-		t.Fatal("the snapshot has no planned-for-retirement gcp server")
+		t.Fatal("the snapshot has no planned-for-retirement azure server")
 	}
 }
 
@@ -260,7 +260,7 @@ func TestServersCarryCompatibleStorageNames(t *testing.T) {
 		got[s.Vendor+"/"+s.APIReference] = s.CompatibleStorage
 	}
 	for key, want := range map[string][]string{
-		"gcp/m4-megamem-28":    {"hyperdisk-balanced"},
+		"gcp/m4-megamem-28":    {"hyperdisk-balanced", "hyperdisk-throughput"},
 		"gcp/c2-standard-4":    {"pd-standard", "pd-balanced", "pd-ssd"},
 		"azure/Standard_D2_v5": {"StandardSSD_LRS", "StandardSSD_ZRS", "Standard_LRS"},
 	} {

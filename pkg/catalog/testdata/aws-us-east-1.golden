@@ -103,7 +103,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az6]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1c]
-- price: 7800u
+- price: 7700u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -114,7 +114,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az1]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1d]
-- price: 6400u
+- price: 7200u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -125,7 +125,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az2]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1a]
-- price: 4500u
+- price: 5700u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -136,7 +136,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az4]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1b]
-- price: 8100u
+- price: 7300u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -147,7 +147,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az5]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1f]
-- price: 5300u
+- price: 5600u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -263,7 +263,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az6]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1c]
-- price: 36200u
+- price: 44100u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -274,7 +274,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az1]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1d]
-- price: 36600u
+- price: 41400u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -285,7 +285,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az2]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1a]
-- price: 37m
+- price: 39800u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -296,7 +296,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az4]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1b]
-- price: 39m
+- price: 35300u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -307,7 +307,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az5]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1f]
-- price: 43100u
+- price: 47200u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -423,7 +423,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az6]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1c]
-- price: 101600u
+- price: 81200u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -434,7 +434,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az1]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1d]
-- price: 107500u
+- price: 87900u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -445,7 +445,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az2]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1a]
-- price: 101100u
+- price: 76600u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -456,7 +456,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az4]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1b]
-- price: 81100u
+- price: 64m
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -467,7 +467,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az5]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1f]
-- price: 80800u
+- price: 60200u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -583,7 +583,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az6]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1c]
-- price: 5983700u
+- price: 5884900u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -594,7 +594,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az1]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1d]
-- price: 2956100u
+- price: 4099400u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -605,7 +605,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az2]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1a]
-- price: 3934700u
+- price: 5545600u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -616,7 +616,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az4]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1b]
-- price: 3670m
+- price: 2882600u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []
@@ -627,7 +627,7 @@ offerings: 10
     scarpenter.sparecores.com/zone-id In [use1-az5]
     topology.kubernetes.io/region In [us-east-1]
     topology.kubernetes.io/zone In [us-east-1f]
-- price: 3566500u
+- price: 3506200u
   available: true
     karpenter.sh/capacity-type In [spot]
     scarpenter.sparecores.com/city DoesNotExist []

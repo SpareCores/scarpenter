@@ -81,7 +81,7 @@ func TestPriceDeltaChargesWhatThePlanDoesNotInclude(t *testing.T) {
 		t.Errorf("a 100 GB root: %v, %v", p, ok)
 	}
 	// Another tier than the plan's is billed in full.
-	if p, ok := delta(`{"storage":{"root":{"tier":"standard"}}}`, testType, 50, defaultNet()); !ok || math.Abs(p-50*33.6/672) > 1e-9 {
+	if p, ok := delta(`{"storage":{"root":{"tier":"standard"}}}`, testType, 50, defaultNet()); !ok || math.Abs(p-54*33.6/672) > 1e-9 {
 		t.Errorf("a standard root on a maxiops plan: %v, %v", p, ok)
 	}
 	// A Cloud Native plan has no disk and no IPv4 address included.
