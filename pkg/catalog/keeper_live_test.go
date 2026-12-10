@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -37,7 +38,8 @@ func TestKeeperStorageDataOfIssue221(t *testing.T) {
 	// storage returns the two lists of a server; a null list is nil, [] is empty.
 	storage := func(t *testing.T, vendor, id string) (bootable, compatible []string) {
 		t.Helper()
-		resp, err := client.Get("https://keeper.sparecores.net/v2/server/" + url.PathEscape(vendor) + "/" + url.PathEscape(id))
+		// The unique query parameter bypasses CloudFront's one hour cache of the public API.
+		resp, err := client.Get("https://keeper.sparecores.net/v2/server/" + url.PathEscape(vendor) + "/" + url.PathEscape(id) + "?nocache=" + strconv.FormatInt(time.Now().UnixNano(), 10))
 		if err != nil {
 			t.Fatalf("%s/%s: %v", vendor, id, err)
 		}
