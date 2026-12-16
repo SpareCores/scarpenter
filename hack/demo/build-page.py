@@ -16,6 +16,6 @@ with open(os.path.join(out, "index.html"), "w") as f:
     f.write(
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        "<title>SCarpenter demo</title>\n</head>\n<body>\n" + page + "\n</body>\n</html>\n"
+        "<title>SCarpenter walkthrough</title>\n</head>\n<body>\n" + page + "\n</body>\n</html>\n"
     )
 print(f"wrote {out}/index.html")

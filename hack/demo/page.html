@@ -78,14 +78,14 @@ dialog::backdrop { background: rgba(0,0,0,.85); }
       k9s on top shows what the cluster does; the shell below shows what you type.</p>
   </header>
 
-  <button class="poster" type="button" id="open" aria-label="Play the demo full screen">
+  <button class="poster" type="button" id="open" aria-label="Play the walkthrough full screen">
     <img src="poster.svg" alt="">
-    <span class="play"><b>Play the demo</b></span>
+    <span class="play"><b>Play the walkthrough</b></span>
   </button>
 
   <ol class="chapters" id="chapters" aria-label="Chapters"></ol>
 
-  <p class="fine">A scripted re-enactment, not a recording: no cluster or cloud was used to make it. The commands,
+  <p class="fine">A scripted, illustrated walkthrough, not a recording: no cluster or cloud was used to make it. The commands,
     manifests and chart values are the real ones; the instance types and prices are those the Spare Cores data had for
     these selectors in December 2026; names, addresses and digests are made up. Steps outside SCarpenter (the cluster,
     the tailnet, cloud accounts, the Cloudflare tunnels, powering off a server to play an outage) are marked as done separately. In a terminal of at least
@@ -94,10 +94,10 @@ dialog::backdrop { background: rgba(0,0,0,.85); }
     <a href="https://github.com/SpareCores/scarpenter/blob/main/docs/how-to-guides/install.md">Install guide</a></p>
 </div>
 
-<dialog id="dlg" aria-label="SCarpenter demo player">
+<dialog id="dlg" aria-label="SCarpenter walkthrough player">
   <div class="shell">
     <div class="top">
-      <strong>SCarpenter demo</strong>
+      <strong>SCarpenter walkthrough</strong>
       <span class="keys"><kbd>Space</kbd> pause · <kbd>←</kbd><kbd>→</kbd> 5&nbsp;s · <kbd>[</kbd><kbd>]</kbd> chapters · <kbd>N</kbd> notes · <kbd>F</kbd> full screen · <kbd>Esc</kbd> close</span>
       <button class="close" type="button" id="close">Close</button>
     </div>

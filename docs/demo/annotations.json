@@ -1,5 +1,5 @@
 {
- "duration": 615.885,
+ "duration": 618.981,
  "chapters": [
   {
    "start": 1.0,
@@ -42,7 +42,7 @@
    "label": "10. Is my website fast everywhere?"
   },
   {
-   "start": 576.653,
+   "start": 578.053,
    "label": "11. Clean up"
   }
  ],
@@ -371,35 +371,35 @@
   },
   {
    "start": 564.553,
-   "end": 569.153,
+   "end": 570.553,
    "chapter": "10. Is my website fast everywhere?",
-   "text": "The site answers on every continent. Connect time is about one round trip; TLS adds one more and the first byte another plus the server's time. Sydney waits 0.8 s for the first byte, Frankfurt 33 ms: a case for a CDN or a copy of the site in Asia-Pacific.",
+   "text": "The response times are example figures. In this example the site answers on every continent. Connect time is about one round trip; TLS adds one more and the first byte another plus the server's time. Sydney waits 0.8 s for the first byte, Frankfurt 33 ms: that would be a case for a CDN or a copy of the site in Asia-Pacific.",
    "external": false
   },
   {
-   "start": 569.153,
-   "end": 577.253,
+   "start": 570.553,
+   "end": 578.653,
    "chapter": "10. Is my website fast everywhere?",
    "text": "The three extra nodes are empty again; Karpenter removes them (time-lapse).",
    "external": false
   },
   {
-   "start": 577.253,
-   "end": 605.405,
+   "start": 578.653,
+   "end": 608.501,
    "chapter": "11. Clean up",
    "text": "Delete the workloads; Karpenter removes the nodes that became empty, and SCarpenter deletes the servers.",
    "external": false
   },
   {
-   "start": 605.405,
-   "end": 608.645,
+   "start": 608.501,
+   "end": 611.741,
    "chapter": "11. Clean up",
    "text": "The Frankfurt node stays: hello and web still run on it.",
    "external": false
   },
   {
-   "start": 608.645,
-   "end": 615.885,
+   "start": 611.741,
+   "end": 618.981,
    "chapter": "11. Clean up",
    "text": "Docs, set-up guides for each cloud, and the API: github.com/SpareCores/scarpenter",
    "external": false
