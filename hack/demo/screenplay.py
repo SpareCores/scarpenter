@@ -1117,7 +1117,9 @@ kubectl delete pod -l app=probe --wait=false >/dev/null
         ("oceania", "sydney", "upcloud", 272, 545, 839),
         ("south-america", "santiago", "vultr", 226, 452, 702),
     ]
-    s.out("CONTINENT      CITY           VENDOR    CONNECT     TLS  1ST BYTE  HTTP")
+    s.write("CONTINENT      CITY           VENDOR    CONNECT     TLS  1ST BYTE  HTTP")
+    s.write("   # example figures\n", C_NOTE)
+    s.wait(0.03)
     for c, city, vendor, conn, tls, ttfb in results:
         s.out(f"{c:<14} {city:<14} {vendor:<8} {conn:5d} ms {tls:4d} ms {ttfb:6d} ms  200", 0.25)
     for p in probes.values():
@@ -1126,11 +1128,12 @@ kubectl delete pod -l app=probe --wait=false >/dev/null
     for p in probes.values():
         cl.remove(p)
     s.frame()
-    s.note("Reachable everywhere (HTTP 200). Sydney waits 0.8 s for the first byte: a case for a CDN or a copy "
-           "in Asia-Pacific.",
-           "The site answers on every continent. Connect time is about one round trip; TLS adds one more and "
-           "the first byte another plus the server's time. Sydney waits 0.8 s for the first byte, Frankfurt 33 ms: "
-           "a case for a CDN or a copy of the site in Asia-Pacific.")
+    s.note("In this example the site is reachable everywhere (HTTP 200), but Sydney waits 0.8 s for the first byte: "
+           "that would be a case for a CDN or a copy in Asia-Pacific.",
+           "The response times are example figures. In this example the site answers on every continent. Connect "
+           "time is about one round trip; TLS adds one more and the first byte another plus the server's time. Sydney "
+           "waits 0.8 s for the first byte, Frankfurt 33 ms: that would be a case for a CDN or a copy of the site in "
+           "Asia-Pacific.")
     s.note("The three extra nodes are empty again; Karpenter removes them (time-lapse).")
     for name in ("general-b7x3n", "general-r4k8s", "general-f9t2v"):
         for p in list(cl.pods.values()):
@@ -1235,7 +1238,7 @@ def poster_svg(rows: list[str], play_button: bool, minutes: int) -> str:
     cw, lh, fs, pad, bar = 8.4, 17, 14, 14, 30
     w, h = COLS * cw + 2 * pad, ROWS * lh + 2 * pad + bar
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" width="{w:.0f}" height="{h:.0f}" '
-           'role="img" aria-label="SCarpenter demo: k9s on top, the shell below">',
+           'role="img" aria-label="SCarpenter walkthrough: k9s on top, the shell below">',
            f'<rect width="{w:.0f}" height="{h:.0f}" rx="10" fill="#0a0b0e"/>',
            f'<rect width="{w:.0f}" height="{bar}" rx="10" fill="#1b1e24"/><rect y="{bar - 10}" width="{w:.0f}" height="10" fill="#1b1e24"/>',
            '<circle cx="20" cy="15" r="6" fill="#ff5f57"/><circle cx="40" cy="15" r="6" fill="#febc2e"/>'
@@ -1262,10 +1265,10 @@ def poster_svg(rows: list[str], play_button: bool, minutes: int) -> str:
     if play_button:
         cx, cy = w / 2, bar + pad + (BAR_ROW - 0.5) * lh
         out.append(f'<rect width="{w:.0f}" height="{h:.0f}" rx="10" fill="#000" opacity=".25"/>')
-        out.append(f'<g transform="translate({cx:.0f} {cy:.0f})"><rect x="-300" y="-52" width="600" height="104" rx="52" '
-                   'fill="#f5a524"/><path d="M-240 -24 L-198 0 L-240 24 Z" fill="#111"/>'
+        out.append(f'<g transform="translate({cx:.0f} {cy:.0f})"><rect x="-380" y="-52" width="760" height="104" rx="52" '
+                   'fill="#f5a524"/><path d="M-325 -24 L-283 0 L-325 24 Z" fill="#111"/>'
                    '<text x="28" y="12" fill="#111" font-family="system-ui, sans-serif" font-size="38" font-weight="600" '
-                   f'text-anchor="middle">Watch the demo · {minutes} min</text></g>')
+                   f'text-anchor="middle">Take the walkthrough · {minutes} min</text></g>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
