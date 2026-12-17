@@ -17,6 +17,8 @@ of them going dark, and time a website from the cheapest node of every continent
 This is an illustrated walkthrough, scripted ([`hack/demo/`](hack/demo/screenplay.py)), not a
 recording: the instance types and prices are real (as of 2026-12); the names,
 addresses and output are examples. Click to play it full screen, with chapters and notes.
+Prefer it narrated? [Watch it on YouTube](https://www.youtube.com/watch?v=F-mUI0AEHWo):
+the Spare Cores team introduces SCarpenter and talks you through it (11 min).
 
 - **No extra infrastructure.** One Deployment in your cluster. It needs the
   Spare Cores Keeper API (the public one takes an API key) and statically
