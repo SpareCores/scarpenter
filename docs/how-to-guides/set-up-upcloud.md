@@ -28,9 +28,9 @@ The full lane has not run.
 UpCloud has no public Flatcar template and templates cannot be shared between accounts, so every node is
 a clone of a **template in your account**: one per zone you use and per storage tier you boot from.
 SCarpenter never imports; it finds the templates by their labels and reports them. A clone keeps its
-template's tier: import MaxIOPS everywhere, and Standard too where you use Starter plans (their included
-disk is Standard) or set `storage.root.tier: standard`. With a Standard template, a Starter node clones it (the
-disk the plan's price includes), which takes minutes; without one it clones the MaxIOPS template.
+template's tier: import MaxIOPS everywhere, Standard too where you use Starter plans (their included disk is
+Standard), and any other tier you set in `storage.root.tier`. A Starter node clones the Standard template (the
+disk the plan's price includes), which takes minutes; in a zone without one its launch fails with `TierMismatch`.
 
 The image is the Spare Cores images repository's release asset
 `flatcar-upcloud-<channel>-<version>-amd64.img.gz` of the release you pin in `spec.flatcar.version`
@@ -44,11 +44,11 @@ For every zone and tier, in the control panel, the API or `upctl` (check its fla
 3. Make a template of the storage ("templatize"); title it `flatcar-<channel>-<version>-amd64-<tier>`.
 4. Label the template `scarpenter-image=flatcar`, `flatcar-channel=<channel>`,
    `flatcar-version=<version>` (for example `4757.2.3`), `flatcar-arch=amd64`, and
-   `flatcar-tier=maxiops|standard` (informational: the storage's own tier counts).
+   `flatcar-tier=maxiops|standard|hdd` (informational: the storage's own tier counts).
 5. Delete the source storage; it is billed until you do. The template is billed as storage of its tier.
 
 The driver boots the `online` template whose labels match the pinned channel and version. To name
-templates instead, set `vendors.upcloud.resources.images.use` (both tiers may go in one list, see
+templates instead, set `vendors.upcloud.resources.images.use` (one template per tier may go in one list, see
 [the bring-your-own example](../examples/upcloud-bring-your-own.yaml)); the chosen template's labels must
 still say the pinned release.
 

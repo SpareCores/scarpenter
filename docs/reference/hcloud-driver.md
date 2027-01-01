@@ -403,8 +403,8 @@ Hetzner only).
 
 ## What is not verified against Hetzner yet
 
-Nothing here has run against Hetzner: every behaviour above is from the API documentation and the in-memory fake. The
-L5 lane settles each of these (plan 15, "Unverified facts"):
+The full L5 lane passed on Hetzner (2026-11-22). This list is from before that run and has not been reviewed
+against it: its facts are from the API documentation and the in-memory fake (plan 15, "Unverified facts"):
 
 - the responses of `resource_unavailable`, `placement_error` and the `invalid_input` field names for an unsupported
   location or architecture; the `details.limits[].name` values; `no_subnet_available`;

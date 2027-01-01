@@ -171,7 +171,7 @@ log. The instance has the NodeClaim's name; a node that never joins shows why on
 | Controller exits: "the GCP project is not known" | Set `vendors.gcp.project`. |
 | `VendorReady` false: "not the project of the controller" | Make the NodeClass's `vendors.gcp.project` equal `vendors.gcp.project` of the chart, or drop it. |
 | `ImagesReady` false for amd64 | Check the Flatcar version exists in `kinvolk-public`, and `constraints/compute.trustedImageProjects`. |
-| `ImagesReady` false for arm64 | Expected: set `imageProjects.arm64`, `imageProject` or an `images` selector, or restrict the NodePool to amd64. |
+| arm64 types unavailable with `NoImage` | Expected without an arm64 image source: set `imageProjects.arm64`, `imageProject` or an `images` selector, or restrict the NodePool to amd64. |
 | `403` on `regions.get`, or permission denied | Bind the roles in the project; enable the Compute Engine API. |
 | `ResourcesReady` false, firewall or network create denied | Bind the `scarpenterManaged` role, or `use` your own subnetworks and firewall tag. |
 | Launch `OrganizationPolicyViolation` | An organization policy forbids the request; the message names the constraint. |

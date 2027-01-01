@@ -272,7 +272,7 @@ run under one more:
 | Check | What it calls | What it catches |
 |---|---|---|
 | regions and zones | the driver facts (`regions.list`, `zones.list`): the zone names and numeric IDs | the lane's region down or unreadable, zones gone |
-| Flatcar image, amd64 (and arm64 when `E2E_ARM64=true`) | `Driver.ResolveImage` (`images.get` by the pinned name from `kinvolk-public`, or the Spare Cores project for arm64) | the pinned version unpublished |
+| Flatcar image, amd64 (and arm64 when `E2E_ARM64=true`) | `Driver.ResolveImage` (`images.get` by the pinned name from `kinvolk-public`, or for arm64 from the project in `E2E_ARM64_IMAGE_PROJECT`) | the pinned version unpublished |
 | the image's guest OS features | `images.get` of the resolved image: ready, architecture, and `GVNIC` when the lane's types (c3 and later series) need it | an image the lane's db type cannot boot from |
 | vCPU quotas | `Driver.Quotas` (`regions.get`) and `GlobalQuotas` (`projects.get`): `CPUS` against `E2E_MIN_VCPU_OD`, `PREEMPTIBLE_CPUS` against `E2E_MIN_VCPU_SPOT` (when the region has none, Spot runs on `CPUS`, so the two add up), and `CPUS_ALL_REGIONS` when the project has it | a quota lowered below what the suite needs |
 | machine types | `Driver.LaunchableTypes` (`machine-types.list` per zone) for every type the lane uses, and, where the driver maps a type's quota consumption, that the buckets exist and fit one instance (an unmapped series is said, not failed: it takes the reactive path) | a type no longer offered in any zone of the region |
@@ -353,7 +353,7 @@ stamps the binary, the chart is packaged with the tag as `version` and `appVersi
 
 A vendor lane is not added to `test/e2e-vendors.txt` before every item is true for it
 (the AWS lane's are in the second column, the Alibaba Cloud lane's in the third; that
-lane has not run yet, so its column says what the files do, not what a run showed, and it is
+lane has not passed yet, so its column says what the files do, not what a run showed, and it is
 **not yet a line of `test/e2e-vendors.txt`**: whether RAM applies `ecs:InstanceType` to `ecs:RunInstances` is
 unverified, so the operator checks the type deny bites and the budget alert fires first):
 
@@ -388,7 +388,7 @@ infrastructure provides](#what-the-ci-accounts-infrastructure-provides)).
 | Read-only canary | a read-only token, a transport guard that refuses every method but GET, with a test |
 | Approval | the environment `e2e`'s required reviewers |
 
-**The OVH lane's guards** (plan 18; statically validated, not yet run live; **not yet a line of `test/e2e-vendors.txt`**: no flavor deny is possible and the project budget alert is unverified, see [What the CI account's infrastructure provides](#what-the-ci-accounts-infrastructure-provides)): the flavors are the lane's own (`defaults.sh`: `d2-2`, `d2-4`, `b3-8`; no
+**The OVH lane's guards** (plan 18; its smoke has passed, the full lane has not run; **not yet a line of `test/e2e-vendors.txt`**: no flavor deny is possible and the project budget alert is unverified, see [What the CI account's infrastructure provides](#what-the-ci-accounts-infrastructure-provides)): the flavors are the lane's own (`defaults.sh`: `d2-2`, `d2-4`, `b3-8`; no
 IAM condition limits flavors), the region is the only one activated in the lane's dedicated project, the run tag is the server
 tag `scarpenter-cluster=scarpenter-ci-<run id>` with the managed groups' marker, `e2e-ovh-sweeper.yml` is the sweeper, the teardown fails
 the job when a server, security group, server group or available volume remains, the project's core and instance quota is the ceiling,
@@ -406,7 +406,7 @@ is the sweeper (environment `e2e-sweeper`; never the templates), the run time li
 and the failing teardown are AWS's, the canary's read-only guard is `test/canary/upcloud_guard.go` (an UpCloud
 token cannot be read-only), and the environment `e2e`'s required reviewers approve every run.
 
-**The Azure lane's guards** (plan 17; statically validated, not yet run live; **not yet a line of
+**The Azure lane's guards** (plan 17; its smoke has passed, the full lane has not run; **not yet a line of
 `test/e2e-vendors.txt`**: none of them has been shown on a live account, see [Azure](#azure)): the Azure Policy
 "Allowed virtual machine size SKUs" (deny) on the lane's resource group, from the sizes of
 `test/e2e-azure/defaults.sh` (`ci-policy.sh` prints it), is the type deny; "Allowed locations" and the CI
@@ -425,7 +425,7 @@ The GCP lane's, which are **not all true yet**: `gcp` is not in `test/e2e-vendor
 |---|---|
 | A budget alert on the project that hosts the lane, to a person | project-level, in the CI account's infrastructure (**to provision**) |
 | The CI identity cannot create instances of types the lane does not use | **not expressible**: an IAM condition tests the resource name, not the machine type; the pools name the types, the vCPU quotas are the ceiling |
-| The CI identity cannot act outside the lane's region | the regional role is bound with a condition on `projects/<project>/zones/<region>-*` and `projects/<project>/regions/<region>/*` (`ci-policy.sh`; that every method honours it is unverified until the first live run) |
+| The CI identity cannot act outside the lane's region | the regional role is bound with a condition on `projects/<project>/zones/<region>-*` and `projects/<project>/regions/<region>/*` (`ci-policy.sh`; that every method honours it is unverified until the first full run) |
 | The project holds nothing but the lane's resources (no IAM condition can protect instances by label) | a dedicated project; the driver refuses to delete an instance without its cluster's label |
 | Every resource carries a run marker, so cost and leftovers are attributable | the label `scarpenter-cluster=scarpenter-ci-<run id>` and `ci-created-at` on instances and disks; the name prefix `scarpenter-<cluster>-` plus the description marker on networks, subnetworks, firewall rules and resource policies |
 | A sweeper that deletes what a dead run left behind, by label, marker and age | `e2e-gcp-sweeper.yml`, every three hours, environment `e2e-sweeper` |
@@ -455,8 +455,7 @@ The OCI lane's (`oci` is a line of `test/e2e-vendors.txt`; the workflows' creden
 
 ## Adding a vendor lane
 
-Eight or more vendors will follow AWS (OCI is next); the mechanics are one directory, one
-line and a few credentials. In this repository:
+A lane is one directory, one line and a few credentials. In this repository:
 
 1. **The lane's scripts**: `test/e2e-<vendor>/` with `bootstrap.sh`, `mint-authkey.sh`,
    `install.sh`, `scenarios.sh`, `diagnostics.sh`, `teardown.sh` (the reusable workflow calls
@@ -649,7 +648,7 @@ provides:
   three secrets, delete the old one.
 - **The persistent Flatcar templates** of the pinned release in the lane's zone, labelled
   `scarpenter-lane=ci` (not `scarpenter-use`: the sub-account is shared, see `docs/how-to-guides/testing.md`), built by the images repository; the lane's
-  `ensure-template.sh` imports the MaxIOPS one when it is missing, a Standard one is the operator's.
+  `ensure-template.sh` imports the MaxIOPS and the Standard one when they are missing.
 - **The tailnet** items above (tags, grants, the federated identity for `e2e`); the canary does not join it.
 - **Before `upcloud` is added to `test/e2e-vendors.txt`**, the operator checks: the sub-account's
   limits are set and no higher than the lane needs (`E2E_MIN_CORES` and `E2E_MIN_MEMORY_MB` of
@@ -690,8 +689,8 @@ open question 7) are met by the account's own limits, which the operator sets fi
 
 ## Alibaba Cloud provisioning
 
-The Alibaba Cloud lane (`test/e2e-alicloud/`) is written and validated statically; **it has not run**,
-and everything below that says "unverified" is settled by the first run. The control plane,
+The Alibaba Cloud lane (`test/e2e-alicloud/`) **has not passed yet** (its smoke runs of November 2026 failed),
+and everything below that says "unverified" is settled by the first green run. The control plane,
 the tailnet and the environments are the AWS lane's; what differs is the account and the images.
 
 - **Environments.** `e2e`, `e2e-canary` and `e2e-sweeper` as above, each with the secrets

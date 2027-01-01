@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+- Docs: outdated statements corrected (AWS spot interruptions and bare metal, UpCloud template tiers, GCP arm64 images, the status of the e2e lanes), and the index pages list the user pages first.
+
 ## 1.1.0 - 2027-01-02
 
 - UpCloud: node root disks are deleted with their node again. A disk inherits its template's `scarpenter-use` label, which made SCarpenter keep it, so every removed node left a billed disk behind. After the upgrade, the garbage collector deletes the leftover disks of this cluster (unattached, with their NodeClaim gone) in the zones in use; check other zones by hand. `scarpenter-use` no longer protects a disk that carries SCarpenter's node labels: remove those labels from a disk you want to keep.
