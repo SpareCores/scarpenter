@@ -309,16 +309,16 @@ func (f *Fake) checkCreateLimits(plan PlanSpec, devs []deviceSpec, ipv4 int) err
 
 // deviceLabels are the labels of a new disk: as on UpCloud, a clone starts with
 // its template's labels, and the request's labels replace those with the same key.
-func deviceLabels(template *storage, request []upcloud.Label) []upcloud.Label {
+func deviceLabels(template *storage, requested []upcloud.Label) []upcloud.Label {
 	var out []upcloud.Label
 	if template != nil {
 		for _, l := range template.d.Labels {
-			if !slices.ContainsFunc(request, func(r upcloud.Label) bool { return r.Key == l.Key }) {
+			if !slices.ContainsFunc(requested, func(r upcloud.Label) bool { return r.Key == l.Key }) {
 				out = append(out, l)
 			}
 		}
 	}
-	return append(out, request...)
+	return append(out, requested...)
 }
 
 func cmpOr(a, b string) string {
