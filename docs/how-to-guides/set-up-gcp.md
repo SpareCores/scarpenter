@@ -29,7 +29,8 @@ Nothing to do for amd64: the driver boots `kinvolk-public`'s image of the pinned
 (`flatcar-stable-4757-2-3` for `4757.2.3`), and refuses an image of another release. Flatcar publishes no
 GCE arm64 image, so arm64 offerings stay unavailable unless you set `vendors.gcp.imageProjects.arm64` (arm64
 only) or `vendors.gcp.imageProject` (both architectures) to a project with your own images of the same name
-pattern (`...-arm64`), or an `images` selector ([images](../reference/gcp-driver.md#images)).
+pattern (`...-arm64`), or an `images` selector ([images](../reference/gcp-driver.md#images)). Where to get such an
+image is in [Flatcar images](../explanation/flatcar-images.md#gcp-arm64).
 
 ## 2. Credentials
 

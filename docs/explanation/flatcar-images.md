@@ -43,7 +43,8 @@ read back from the image.
    SCarpenter, or name them by the documented convention. The source is Flatcar's
    official image for the platform. Where Flatcar ships none, it is the image the
    images repository builds: the generic Flatcar image with the OEM id set
-   (`vultr`, `upcloud`, `aliyun`).
+   (`vultr`, `upcloud`, `aliyun`), or a build with another kernel
+   ([GCP arm64](#gcp-arm64)).
 4. **SCarpenter imports or builds the image itself.** Only the Hetzner driver does
    ([ADR-030](DECISIONS.md#adr-030-the-hcloud-driver-builds-its-flatcar-snapshot-accepted-2026-11-21)).
    A general way (`SCImage`, `ImageImporter`) is reserved, not built in v1.

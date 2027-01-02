@@ -14,7 +14,7 @@ the [driver contract](driver-contract.md); the settings it reads are in
 
 It is enabled with `--vendors=hcloud` (the chart: `vendors.hcloud.enabled`). Tests run
 against the in-memory API of `pkg/vendors/hcloud/fake` and the shared conformance suite;
-nothing in the repository's tests calls Hetzner (the first live run is the L5 lane).
+only the L5 lane calls Hetzner (its full set passed on 2026-11-22).
 
 ## Table of Contents
 
@@ -403,8 +403,8 @@ Hetzner only).
 
 ## What is not verified against Hetzner yet
 
-The full L5 lane passed on Hetzner (2026-11-22). This list is from before that run and has not been reviewed
-against it: its facts are from the API documentation and the in-memory fake (plan 15, "Unverified facts"):
+The full L5 lane passed on Hetzner (2026-11-22). The list below is older than that run, which may have settled some
+of it. It comes from the API documentation and the in-memory fake (plan 15, "Unverified facts"):
 
 - the responses of `resource_unavailable`, `placement_error` and the `invalid_input` field names for an unsupported
   location or architecture; the `details.limits[].name` values; `no_subnet_available`;
