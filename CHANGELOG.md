@@ -4,6 +4,8 @@ All notable user-visible changes to SCarpenter are listed here. Earlier releases
 
 ## Unreleased
 
+## 1.1.0 - 2027-01-02
+
 - UpCloud: node root disks are deleted with their node again. A disk inherits its template's `scarpenter-use` label, which made SCarpenter keep it, so every removed node left a billed disk behind. After the upgrade, the garbage collector deletes the leftover disks of this cluster (unattached, with their NodeClaim gone) in the zones in use; check other zones by hand. `scarpenter-use` no longer protects a disk that carries SCarpenter's node labels: remove those labels from a disk you want to keep.
 - UpCloud: a plan that boots from MaxIOPS in a zone that only has a standard template now fails with `TierMismatch` instead of falling back to standard.
 - The boot volume type of AWS, GCP, Azure, Alibaba Cloud, UpCloud, OCI and OVH (`bootFromVolume`) now comes from Keeper's `bootable_storage_ids` instead of static tables. A type is offered only with a boot volume type Keeper lists for it; a pinned one that is not listed makes the type unavailable (reason in the drop detail, `Unsupported` at launch), and a type with no bootable data is dropped as `NotLaunchable`. GCP never uses `hyperdisk-balanced-high-availability`. UpCloud accepts `hdd` as a root tier and defaults to the plan's included tier when bootable.
