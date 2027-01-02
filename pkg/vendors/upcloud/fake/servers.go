@@ -307,6 +307,20 @@ func (f *Fake) checkCreateLimits(plan PlanSpec, devs []deviceSpec, ipv4 int) err
 	return nil
 }
 
+// deviceLabels are the labels of a new disk: as on UpCloud, a clone starts with
+// its template's labels, and the request's labels replace those with the same key.
+func deviceLabels(template *storage, requested []upcloud.Label) []upcloud.Label {
+	var out []upcloud.Label
+	if template != nil {
+		for _, l := range template.d.Labels {
+			if !slices.ContainsFunc(requested, func(r upcloud.Label) bool { return r.Key == l.Key }) {
+				out = append(out, l)
+			}
+		}
+	}
+	return append(out, requested...)
+}
+
 func cmpOr(a, b string) string {
 	if a != "" {
 		return a
@@ -347,11 +361,11 @@ func (f *Fake) commitServer(
 	s.d.BootOrder = r.BootOrder
 	for i, d := range devs {
 		st := f.newStorage(d, r.Zone, plan, i == 0, id)
-		st.d.Labels = slices.Clone(storageLabels)
+		st.d.Labels = deviceLabels(d.template, storageLabels)
 		s.d.StorageDevices = append(s.d.StorageDevices, upcloud.ServerStorageDevice{
 			Address: fmt.Sprintf("virtio:%d", i), UUID: st.d.UUID, Size: st.d.Size, Tier: st.d.Tier, Title: st.d.Title,
 			Type: upcloud.StorageTypeDisk, Encrypted: st.d.Encrypted, PartOfPlan: st.d.PartOfPlan,
-			BootDisk: map[bool]int{true: 1}[i == 0], Labels: slices.Clone(storageLabels),
+			BootDisk: map[bool]int{true: 1}[i == 0], Labels: slices.Clone(st.d.Labels),
 		})
 	}
 	f.attachInterfaces(s, ifaces)

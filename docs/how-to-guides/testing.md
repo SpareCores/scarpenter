@@ -803,7 +803,7 @@ Differences that matter:
   `scarpenter-created` label is at least two hours old are stopped and deleted with their disks; then the
   server groups, SDN rulesets and networks of such clusters, and unattached disks, when no young or
   age-less server of the cluster is alive. Resources labelled `scarpenter-use`, templates (they carry no cluster label) and
-  anything without the prefix are never touched; the engine is `pkg/vendors/upcloud/sweep`, tested
+  anything without the prefix are never touched (a node's disk, which inherits that label from its template, is); the engine is `pkg/vendors/upcloud/sweep`, tested
   against the driver's in-memory UpCloud. `-cluster <name> -max-age 0` is what the teardown uses.
 - **Cost per run.** A few `STARTER-1xCPU-1GB` servers (a full run has up to about nine cores at
   once, for about an hour) at an hourly price: cents (price unverified, plan 19 S4). The persistent

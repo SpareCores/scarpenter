@@ -124,11 +124,14 @@ func TestSweepsOldClusterResourcesOnly(t *testing.T) {
 	netID, rsID := a.network("n", old), a.ruleset("r", old)
 	grpID := a.group("g", old)
 	orphan := a.f.AddStorage("fi-hel1", "orphan", "maxiops", 25, nodeStorage(old))
+	// A node's disk carries its template's scarpenter-use.
+	cloned := a.f.AddStorage("fi-hel1", "cloned", "maxiops", 25,
+		nodeStorage(labels("scarpenter-ci-1", 9*time.Hour, "scarpenter-use", "true")))
 	tmpl := a.f.AddTemplate("fi-hel1", "flatcar", "maxiops", 10, labels("scarpenter-ci-1", 9*time.Hour, "scarpenter-use", "true"))
 	useNet := a.network("use", labels("scarpenter-ci-1", 9*time.Hour, "scarpenter-use", "true"))
 
 	rep := a.run(sweep.Options{MaxAge: 2 * time.Hour})
-	for _, id := range []string{oldSrv, netID, rsID, grpID, orphan} {
+	for _, id := range []string{oldSrv, netID, rsID, grpID, orphan, cloned} {
 		if outcome(rep, id) != sweep.Deleted {
 			t.Errorf("%s: %q, want deleted", id, outcome(rep, id))
 		}
@@ -146,7 +149,7 @@ func TestSweepsOldClusterResourcesOnly(t *testing.T) {
 	if _, ok := a.f.Server(oldSrv); ok {
 		t.Error("the old server is still there")
 	}
-	if rep.Count(sweep.Failed) != 0 || rep.Count(sweep.Deleted) != 5 {
+	if rep.Count(sweep.Failed) != 0 || rep.Count(sweep.Deleted) != 6 {
 		t.Errorf("report: %+v", rep.Items)
 	}
 }

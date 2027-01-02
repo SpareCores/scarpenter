@@ -13,6 +13,7 @@ import (
 
 	"github.com/UpCloudLtd/upcloud-go-api/v8/upcloud"
 	"github.com/UpCloudLtd/upcloud-go-api/v8/upcloud/request"
+	"github.com/go-logr/logr"
 
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 )
@@ -21,7 +22,7 @@ import (
 // cluster in the zone that a node's delete left behind, because the storage
 // delete failed after the server was gone. A storage qualifies when it carries the
 // labels of a node's storage (StorageLabels: this cluster, the managed-by marker
-// and a NodeClaim), no scarpenter-use, is online and attached to no server, and its
+// and a NodeClaim), is online and attached to no server, and its
 // NodeClaim does not exist. Nothing else is touched, whatever it is attached to or
 // called: a volume of someone else carries none of these labels.
 func (d *Driver) CollectLeftovers(
@@ -77,6 +78,8 @@ func (d *Driver) CollectLeftovers(
 		}
 		if gone { // not one that was attached or gone in the meantime
 			deleted++
+			logr.FromContextOrDiscard(ctx).Info("deleted a leftover node disk",
+				"storage", st.UUID, "zone", region, "nodeclaim", claim)
 		}
 	}
 	if len(errs) > 0 {

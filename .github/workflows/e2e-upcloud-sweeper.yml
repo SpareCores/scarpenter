@@ -10,7 +10,7 @@ name: L5 sweeper (UpCloud e2e)
 # limited to main and without reviewers, so that a scheduled sweep never waits for an
 # approval, and a manual run from another branch (whose code would hold the token without a
 # review) is refused. Resources labelled scarpenter-use (the Flatcar templates) are never
-# touched.
+# touched, except node disks, which inherit that label from their template.
 on:
   schedule:
     - cron: "17 */3 * * *"

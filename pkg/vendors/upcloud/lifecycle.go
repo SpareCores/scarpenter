@@ -157,7 +157,7 @@ func Terminate(ctx context.Context, a api.API, uuid string) error {
 
 // ownStorages are the UUIDs of the server's storages that SCarpenter made for it:
 // the labels of the node's storages (StorageLabels) with the server's cluster, the
-// managed-by marker and the server's own NodeClaim, and no scarpenter-use. The
+// managed-by marker and the server's own NodeClaim. The
 // labels come from the server's storage devices; a device without any is read from
 // the storage itself. CD-ROMs and templates are never listed. A read that fails
 // fails the call before anything is deleted.
@@ -189,16 +189,12 @@ func ownStorages(ctx context.Context, a api.API, d *upcloud.ServerDetails) ([]st
 }
 
 // IsNodeStorage says whether the labels are those of a node's storage of the
-// cluster and NodeClaim: all three of StorageLabels, none empty, and not
-// scarpenter-use (what an operator offers to SCarpenter).
+// cluster and NodeClaim: all three of StorageLabels, none empty. Other labels do
+// not matter: UpCloud copies a template's labels, scarpenter-use among them, to
+// the disks cloned from it.
 func IsNodeStorage(labels []upcloud.Label, cluster, nodeClaim string) bool {
 	if cluster == "" || nodeClaim == "" {
 		return false
-	}
-	for _, l := range labels {
-		if l.Key == LabelUse {
-			return false
-		}
 	}
 	tags := TagsOf(labels)
 	return tags[vendors.TagManagedBy] == vendors.ManagedByValue &&
