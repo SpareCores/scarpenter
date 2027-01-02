@@ -394,10 +394,6 @@ func TestTerminateKeepsForeignStorages(t *testing.T) {
 		"another nodeclaim": {
 			"scarpenter-cluster": "c1", "scarpenter-managed-by": vendors.ManagedByValue, "scarpenter-nodeclaim": "other",
 		},
-		"offered to SCarpenter": {
-			"scarpenter-cluster": "c1", "scarpenter-managed-by": vendors.ManagedByValue, "scarpenter-nodeclaim": "nc-a",
-			LabelUse: "true",
-		},
 	}
 	states := map[string]func(e *env, uuid string){
 		"running": func(*env, string) {},

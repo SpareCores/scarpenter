@@ -172,8 +172,9 @@ registration timeout for the boot and the join.
   are `terminating` (the stopped-node rule: a stopped server is not coming back and may be billed, the garbage collector
   deletes it).
 - **Delete**: UpCloud deletes only a stopped server. The driver reads the server and picks the storages SCarpenter made for
-  it: those labelled with the server's `scarpenter-cluster` and `scarpenter-nodeclaim`, and `scarpenter-managed-by`, and
-  without `scarpenter-use` (the labels come from the server's storage devices; a device without labels is read from the
+  it: those labelled with the server's `scarpenter-cluster` and `scarpenter-nodeclaim`, and `scarpenter-managed-by` (a
+  disk also inherits its template's labels, `scarpenter-use` among them, which do not matter here; the labels come from
+  the server's storage devices; a device without labels is read from the
   storage; CD-ROMs and templates are skipped). It hard stops the server, waits for `stopped`, deletes the server without
   its storages, then deletes each of those storages with its backups. A storage attached by anyone else (a CSI volume,
   one made by an IaC tool or by hand) is released with the server and kept, with its backups. A storage of ours that
@@ -183,10 +184,10 @@ registration timeout for the boot and the join.
   delete, the create rollback, the removal of a partial server and the sweeper.
 - **Leftover storages**: a storage delete that fails after the server is gone leaves a labelled, unattached storage.
   `CollectLeftovers` (garbage collection, once per zone) deletes the cluster's private storages in the zone that carry the
-  labels of a node's storage and a NodeClaim label, no `scarpenter-use`, are `online` and attached to no server, and whose
+  labels of a node's storage and a NodeClaim label, are `online` and attached to no server, and whose
   NodeClaim no longer exists (asked per storage after the list). Storages without those labels are never touched. It runs
   for each zone in use; a leftover in a zone no longer in use is removed only by the operator. A node disk that an operator
-  wants to keep after the node is gone must get `scarpenter-use` or lose its SCarpenter labels, or the collector (and the
+  wants to keep after the node is gone must lose its SCarpenter labels, or the collector (and the
   sweeper) deletes it once it is unattached and the NodeClaim is gone.
 - **Addresses**: public IPv4 and IPv6 first, then the utility and any SDN address, for the serving-certificate approver.
 - **Get, list**: `GetInstance` is `NotFound` for a deleted server (there is no terminated state) and for a reference that is

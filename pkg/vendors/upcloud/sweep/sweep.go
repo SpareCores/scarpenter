@@ -20,7 +20,8 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/.
 // Selection is conservative on purpose. Only a resource whose cluster label
 // matches (exactly, or by prefix) is touched; a resource labelled
 // scarpenter-use (what an operator offers to SCarpenter, such as the Flatcar
-// templates) never is, whatever else it carries. A server's age is its
+// templates) never is, except a node's disk, which inherits that label from the
+// template it was cloned from. A server's age is its
 // scarpenter-created label; a server without it has no known age and is left
 // alone when an age limit is set. The other resources have no creation stamp the
 // API reports reliably, so with an age limit they are swept only when no server
@@ -376,8 +377,9 @@ func (s *sweeper) storages(ctx context.Context) error {
 		if st.Type == upcloud.StorageTypeTemplate {
 			continue // a template is never a node's disk
 		}
-		cluster, ok := s.ours(st.Labels)
-		if !ok {
+		// Not s.ours: a node's disk inherits scarpenter-use from its template.
+		cluster, ok := labelOf(st.Labels, ClusterLabel)
+		if !ok || !s.selected(cluster) {
 			continue
 		}
 		// Only what SCarpenter made for a node: a volume with the cluster label alone is not.

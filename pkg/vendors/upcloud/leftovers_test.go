@@ -8,6 +8,7 @@ package upcloud_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/UpCloudLtd/upcloud-go-api/v8/upcloud"
@@ -41,6 +42,10 @@ func TestACollectorRemovesAFailedStorageDeleteOnceTheNodeClaimIsGone(t *testing.
 	_, uuid, _ := uc.ParseRef(inst.Ref)
 	srv, _ := e.f.Server(uuid)
 	own := srv.StorageDevices[0].UUID
+	// The disk inherits the template's scarpenter-use, and is still the node's.
+	if !slices.ContainsFunc(srv.StorageDevices[0].Labels, func(l upcloud.Label) bool { return l.Key == uc.LabelUse }) {
+		t.Fatalf("the disk has no %s label: %v", uc.LabelUse, srv.StorageDevices[0].Labels)
+	}
 
 	// The server delete works, the storage delete fails: the storage is left behind.
 	e.f.InjectCode("DeleteStorage", "INTERNAL_ERROR", 500, 1)
@@ -61,14 +66,11 @@ func TestACollectorRemovesAFailedStorageDeleteOnceTheNodeClaimIsGone(t *testing.
 	if err := e.f.AttachStorage(other, attached); err != nil {
 		t.Fatal(err)
 	}
-	offered := nodeLabels(testCluster, "nc-gone")
-	offered[uc.LabelUse] = "true"
 	keep := []string{
 		attached,
 		e.f.AddStorage(testZone, "unlabelled", "maxiops", 10, nil),
 		e.f.AddStorage(testZone, "other cluster", "maxiops", 10, nodeLabels("another-cluster", "nc-gone")),
 		e.f.AddStorage(testZone, "cluster only", "maxiops", 10, map[string]string{"scarpenter-cluster": testCluster}),
-		e.f.AddStorage(testZone, "offered", "maxiops", 10, offered),
 		e.f.AddStorage("de-fra1", "other zone", "maxiops", 10, nodeLabels(testCluster, "nc-gone")),
 	}
 

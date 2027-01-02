@@ -21,7 +21,7 @@ import (
 // cluster in the zone that a node's delete left behind, because the storage
 // delete failed after the server was gone. A storage qualifies when it carries the
 // labels of a node's storage (StorageLabels: this cluster, the managed-by marker
-// and a NodeClaim), no scarpenter-use, is online and attached to no server, and its
+// and a NodeClaim), is online and attached to no server, and its
 // NodeClaim does not exist. Nothing else is touched, whatever it is attached to or
 // called: a volume of someone else carries none of these labels.
 func (d *Driver) CollectLeftovers(

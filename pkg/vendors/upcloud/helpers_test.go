@@ -41,7 +41,7 @@ func newEnv(t *testing.T, o fake.Options) *env {
 	return &env{
 		t: t, f: f, ctx: context.Background(), plans: PlansOf(ps),
 		template: f.AddTemplate("fi-hel1", "flatcar-stable-4757.2.3-amd64-maxiops", upcloud.StorageTierMaxIOPS, 10,
-			map[string]string{"scarpenter-image": "flatcar"}),
+			map[string]string{"scarpenter-image": "flatcar", LabelUse: "true"}),
 	}
 }
 
