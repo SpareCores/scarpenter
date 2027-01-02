@@ -1,12 +1,8 @@
 # Tutorials
 
-Learning-oriented walkthroughs.
+There are no tutorials yet. To get started:
 
-Planned for v1 (plan 11):
-
-- **Quickstart: k3s + Tailscale + AWS** — run a k3s server on your laptop,
-  join it to a tailnet, install SCarpenter with an AWS credential, create an
-  `SCNodeClass` and a NodePool, schedule a Pod with an exact instance type and
-  watch a Flatcar VM boot, join and go away again.
-- **Local quickstart without a cloud account** — the same flow against the
-  `qemu` development driver (Flatcar VMs on your machine).
+- [Install SCarpenter](../how-to-guides/install.md), then set up a
+  [cloud provider](../how-to-guides/README.md#cloud-providers).
+- Watch the [illustrated walkthrough](https://sparecores.github.io/scarpenter/demo/#play):
+  from an empty k3s cluster to nodes of several clouds in about ten minutes.

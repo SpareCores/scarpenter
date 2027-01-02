@@ -1,61 +1,48 @@
 # How-to guides
 
-Goal-oriented procedures.
+Steps for one goal each. Start with [Install SCarpenter](install.md), then set up
+one or more [cloud providers](#cloud-providers).
 
-Available:
+## Install and use
 
-- [**Test and develop**](testing.md) (plan 02, extended by every plan) — dev
-  container, gates, the L1–L5 test lanes, generated files, CI.
-- [**Testing and releasing**](testing-and-releasing.md) — when the real-cloud
-  tests run and what they cost, the manual L5 workflow and its inputs, who can
-  start real instances, the nightly canary, the release process and its gate, adding a vendor lane.
-- [**Choose a node network template**](choose-a-network-template.md) (plan 05) —
-  `tailscale`, `direct`, or a custom Butane template.
+- [Install SCarpenter](install.md) — what the cluster needs, the Helm install, the
+  values that matter, upgrade and uninstall.
+- [Choose a node network template](choose-a-network-template.md) — how nodes reach the
+  cluster: `tailscale`, `direct`, or a custom Butane template.
+- [Which types does a class offer](which-types-does-a-class-offer.md) — see the offered
+  instance types of a NodeClass, and why the others are not.
+- [Write node profiles](write-profiles.md) — storage, network and placement settings that
+  workloads opt into with a label.
+- [Bring your own vendor resources](bring-your-own-resources.md) — use your networks,
+  subnets, security groups or placement groups, or let SCarpenter create them.
+- [Run GPU workloads](run-gpu-workloads.md) — the NVIDIA device plugin and RuntimeClass
+  of the chart, taints, and the Pod spec.
+- [Handle spot interruptions](handle-spot-interruptions.md) — what a workload sees when a
+  vendor reclaims a node, the grace period per vendor, and how to count interruptions.
+- [Reuse nodes within the billing period](reuse-nodes-within-billing-period.md) — keep
+  hourly billed nodes until the period already paid for is about to end.
+- [Copy images on demand](copy-images-on-demand.md) — let the controller copy the Flatcar
+  image into regions that have none.
 
-- [**Write node profiles**](write-profiles.md) (plan 06) — storage, network and
-  placement profiles in each vendor's own terms; what a workload gets without
-  one.
-- [**Bring your own vendor resources**](bring-your-own-resources.md) (plan 06) —
-  reference pre-created networks, subnets, security groups or placement groups by
-  ID, name pattern or tags per region; or let SCarpenter create them, and choose
-  their lifecycle.
+## Cloud providers
 
-- [**Reuse nodes within the billing period**](reuse-nodes-within-billing-period.md)
-  (plan 23, ADR-024) — keep hourly-billed nodes until the period they paid for is
-  about to end, and when that helps and where it stops.
-- [**Handle spot interruptions**](handle-spot-interruptions.md) (plan 26, ADR-027) —
-  what a workload sees when a vendor reclaims a spot or preemptible node, how to count
-  interruptions per instance type, and `terminationGracePeriodSeconds` against each vendor's notice.
-- [**Which types does a class offer**](which-types-does-a-class-offer.md) (plan 28) — read the
-  offered instance types and why the others are not from the status, an opt-in ConfigMap listing
-  and the logs; `jq` recipes and the ready-made pin.
-- [**Copy images on demand**](copy-images-on-demand.md) (plan 29, ADR-032) — let the
-  controller copy the Flatcar image into the regions that have none, when a launch wants
-  them: enabling it per vendor, the permissions, seeing a copy, the cost, cleanup and migration.
-- [**Run GPU workloads**](run-gpu-workloads.md) (plan 12) — the RuntimeClass and device
-  plugin the chart ships, how to turn them off, taints and the Pod spec of a GPU workload.
-- [**Install SCarpenter**](install.md) (plan 09) — prerequisites (bootstrap-token
-  auth, CNI and kube-proxy that work on remote nodes), the Helm install, the values
-  that matter, the k3s kubelet client CA, upgrade, uninstall and what it leaves
-  behind.
+Each guide takes an account to instances joining your cluster: the Flatcar image, the
+credentials, the chart values, a first NodeClass and NodePool, checks and limits. The
+status of each provider is in the [README](../../README.md#cloud-providers).
 
-Providers: each guide takes an account to instances joining your cluster (the
-Flatcar image, credentials, the chart values, a first NodeClass and NodePool, checks
-and limits). Their status is in the [README](../../README.md#cloud-providers).
+- [Set up AWS](set-up-aws.md)
+- [Set up Oracle Cloud Infrastructure (OCI)](set-up-oci.md)
+- [Set up OVHcloud Public Cloud](set-up-ovh.md)
+- [Set up Google Cloud](set-up-gcp.md)
+- [Set up Microsoft Azure](set-up-azure.md)
+- [Set up Alibaba Cloud](set-up-alicloud.md)
+- [Set up Hetzner Cloud](set-up-hcloud.md)
+- [Set up UpCloud](set-up-upcloud.md)
+- [Set up Vultr](set-up-vultr.md)
 
-- [**Set up AWS**](set-up-aws.md)
-- [**Set up Oracle Cloud Infrastructure (OCI)**](set-up-oci.md)
-- [**Set up OVHcloud Public Cloud**](set-up-ovh.md)
-- [**Set up Google Cloud**](set-up-gcp.md)
-- [**Set up Microsoft Azure**](set-up-azure.md)
-- [**Set up Alibaba Cloud**](set-up-alicloud.md)
-- [**Set up Hetzner Cloud**](set-up-hcloud.md)
-- [**Set up UpCloud**](set-up-upcloud.md)
-- [**Set up Vultr**](set-up-vultr.md)
+## For contributors
 
-Planned for v1:
-
-- **Select instances** (plan 11) — exact choices, attribute ranges, benchmark
-  thresholds and percentiles, selection profiles and objectives.
-- **Add a vendor driver** (plan 11) — the driver contract, the conformance
-  test suite, what to put in the catalog mapping.
+- [Test and develop](testing.md) — the dev container, the test lanes, generated files
+  and CI.
+- [Testing and releasing](testing-and-releasing.md) — when the real-cloud tests run and
+  what they cost, the nightly canary, the release process, and adding a vendor lane.

@@ -183,7 +183,12 @@ not join: read the instance's serial console (EC2 console, "Get system log").
 
 - No launch templates, no EFA, no multiple network interfaces, no Dedicated Hosts or
   Capacity Blocks, no capacity reservations as a launch target.
-- Spot interruption notices are not handled (no EventBridge or SQS queue).
+- Spot interruption notices are read on the node, from the instance metadata
+  ([handle spot interruptions](handle-spot-interruptions.md)): no EventBridge or SQS queue is
+  used, and rebalance recommendations are ignored.
+- Bare metal (`*.metal`) types are offered only when Karpenter's registration timeout
+  (`--registration-timeout`) is at least 25 minutes: set the chart value
+  `karpenter.registrationTimeout` to `25m` or more to enable them.
 - `mac*` instance types are not offered; local zones and Wavelength zones are not used.
 - User-data is limited to 16 KiB.
 

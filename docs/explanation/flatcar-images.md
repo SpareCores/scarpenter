@@ -34,17 +34,20 @@ read back from the image.
    anything to create.
 2. **The vendor lets anyone publish public images.** Spare Cores publishes
    Flatcar images there, built and released from a separate GitHub repository
-   (proposed name `SpareCores/flatcar-images`, [plan 22](../plans/v1/wip/22-flatcar-images.md)).
-   Nobody has anything to create.
+   ([`SpareCores/flatcar-images`](https://github.com/SpareCores/flatcar-images),
+   [plan 22](../plans/v1/wip/22-flatcar-images.md)). Nobody has anything to create.
+   No driver uses this rung by default yet; [GCP arm64](#gcp-arm64) is the first candidate.
 3. **Images can be created in your own account.** You pre-create them, per region
    where the vendor's images are regional, with infrastructure as code (any
    tool) and pass their IDs to
    SCarpenter, or name them by the documented convention. The source is Flatcar's
    official image for the platform. Where Flatcar ships none, it is the image the
    images repository builds: the generic Flatcar image with the OEM id set
-   (`vultr`, `upcloud`, `aliyun`).
-4. **SCarpenter imports or builds the image itself** (`SCImage`,
-   `ImageImporter`). Reserved, not built in v1: no vendor needs it.
+   (`vultr`, `upcloud`, `aliyun`), or a build with another kernel
+   ([GCP arm64](#gcp-arm64)).
+4. **SCarpenter imports or builds the image itself.** Only the Hetzner driver does
+   ([ADR-030](DECISIONS.md#adr-030-the-hcloud-driver-builds-its-flatcar-snapshot-accepted-2026-11-21)).
+   A general way (`SCImage`, `ImageImporter`) is reserved, not built in v1.
 
 Beside the ladder, with a per-vendor flag
 ([ADR-032](DECISIONS.md#adr-032-scarpenter-copies-boot-images-it-can-already-read-into-regions-of-the-account-opt-in-accepted-2026-11-23)),
@@ -113,7 +116,7 @@ hash; the pinned version is.
 | aws | 1 | Flatcar's AMIs | regional | Flatcar |
 | azure | 1 | Marketplace offers of publisher `kinvolk` | global offer, per-region versions | Flatcar |
 | gcp, amd64 | 1 | public project `kinvolk-public` | global | Flatcar |
-| gcp, arm64 | 2 | Spare Cores GCP project, shared with `allAuthenticatedUsers` | global | images repository |
+| gcp, arm64 | 3 | images repository, built from a kernel fork | global | your IaC |
 | hcloud | 4 | Flatcar's `hetzner` image as a snapshot | global in the project | the hcloud driver (or you, with building off) |
 | ovh | 3 | Flatcar's `openstack` image in Glance | regional | your IaC |
 | oci | 3 | Flatcar's `oraclecloud` image, imported as a custom image | regional | your IaC |
@@ -165,14 +168,14 @@ hash; the pinned version is.
 
 | | |
 |---|---|
-| Rung | 2 |
-| Source | the generic arm64 image with the OEM id set for GCE, built by the images repository and published as a GCP image in a Spare Cores project, shared with `allAuthenticatedUsers` |
+| Rung | 3 now, rung 2 later |
+| Source | the images repository's `flatcar-gce-<channel>-<version>-arm64.tar.gz`, imported into a GCP project of yours that you name in `imageProjects.arm64` or `imageProject`. It is built from a kernel fork (Flatcar's arm64 kernel has no gVNIC driver), so far only for stable 4757.2.3 and beta 4865.1.0 (2027-01); the file of lts 4081.3.12 is the generic image with the OEM id set, which cannot boot on GCE. Without an image source the arm64 offerings are unavailable (`NoImage`) |
 | Scope | global |
-| Created by | the images repository (GitHub Actions, keyless identity into the project) |
-| Pinned version | name `flatcar-<channel>-<major>-<minor>-<patch>-arm64` and the labels `flatcar-channel`, `flatcar-version` (dots as dashes: the label charset), `built-by` |
+| Created by | your IaC |
+| Pinned version | name `flatcar-<channel>-<major>-<minor>-<patch>-arm64`; an image of another name that an `images` selector finds needs the labels `flatcar-channel` and `flatcar-version` (dots as dashes: the label charset) |
 | Architectures | arm64 |
 | Notes | Flatcar has no GCE arm64 image and no `oem-gce` sysext for arm64 (no guest agent, no OS Login); the build is unproven until the spike of [plan 16](../plans/v1/done/16-gcp.md) |
-| Later | when Flatcar ships a GCE arm64 image it appears in `kinvolk-public` and arm64 moves to rung 1 |
+| Later | Spare Cores already publishes these images from a GCP project of its own, shared with `allAuthenticatedUsers`; arm64 moves to rung 2 when the driver looks there by default. When Flatcar ships a GCE arm64 image it appears in `kinvolk-public` and arm64 moves to rung 1 |
 
 ### hcloud
 
@@ -276,7 +279,7 @@ maintains their own copy.
 
 What this means for the ladder:
 
-- **GCP arm64** (rung 2) stays the cheapest public image: one global copy per release.
+- **GCP arm64** is the cheapest public image (rung 2): one global copy per release.
 - **OCI and Alibaba Cloud** could move to rung 2 at no extra running cost. OCI needs a
   community application per region; Alibaba Cloud needs a verified enterprise account and an
   import per region, because its community images cannot be copied.

@@ -4,9 +4,9 @@ The driver in `pkg/vendors/gcp`, registered as `gcp` (`--vendors=gcp`, Helm `ven
 It launches instances with `instances.insert`, finds Flatcar's public GCE images by name, creates and
 garbage-collects the networks, firewall rules and placement policies it owns, and reads quotas from
 `regions.get`. Everything below is tested against the in-memory Compute API (`pkg/vendors/gcp/fake`)
-and the shared conformance suite; nothing has called Google yet. What is **unverified** (error codes,
-quota metrics, guest behaviour, the arm64 image) is listed at the end and is what the live L5 run
-confirms ([plan 16](../plans/v1/done/16-gcp.md)).
+and the shared conformance suite; the e2e smoke passed on Google Cloud (2026-11-16), the full lane has
+not run. What is **unverified** (error codes, quota metrics, guest behaviour, the arm64 image) is listed
+at the end and is what the full L5 run confirms ([plan 16](../plans/v1/done/16-gcp.md)).
 
 ## Table of Contents
 
@@ -92,16 +92,16 @@ as on AWS. A region the credentials cannot read is `RegionUnavailable`.
 
 ## Images
 
-Rung 1 for amd64, rung 2 for arm64 ([ADR-021](../explanation/DECISIONS.md)).
+Rung 1 for amd64, rung 3 for arm64 until the driver uses the Spare Cores project (rung 2) by default ([ADR-021](../explanation/DECISIONS.md)).
 
 - **amd64**: Flatcar's public project `kinvolk-public`, the image of the pinned release by name,
   `flatcar-<channel>-<major>-<minor>-<patch>` (dashes for dots, for example
   `flatcar-stable-4757-2-3`), read with `images.get`. Publicly shared images cannot be listed
   (`images.list` fails with a missing permission), so the lookup is one `get` per release, never a
   filter. The name shape of `lts`, `beta` and `alpha` is unverified.
-- **arm64**: Flatcar publishes no GCE arm64 image. Spare Cores publishes them from its own project
-  (plan 22), named `flatcar-<channel>-<major>-<minor>-<patch>-arm64`. That project does not exist
-  yet (`SpareCoresImageProject` is empty): until it does, arm64 resolves only from
+- **arm64**: Flatcar publishes no GCE arm64 image. Spare Cores publishes some releases from its own
+  project (plan 22), named `flatcar-<channel>-<major>-<minor>-<patch>-arm64`, but the driver does not
+  look there by default yet (`SpareCoresImageProject` is empty): arm64 resolves only from
   `vendors.gcp.imageProjects.arm64`, `vendors.gcp.imageProject` or an `images` selector. Without any,
   `status.vendors.gcp.images` has an arm64 entry per region that is not ready with the reason `NoImage`;
   it does not make `ImagesReady` false, so a NodeClass that names its regions can still be ready, and the
@@ -449,8 +449,8 @@ field); the disk size and IOPS limits outside `pd-balanced` and `hyperdisk-balan
 address price; that every method the lane's CI role uses supports IAM name conditions; the pricing page's
 billing rule; that a failed instance insert leaves no disk (hence no `LeftoverCollector`); whether a range
 conflict between two concurrent subnetwork inserts is refused in the call or in the operation (both are
-retried). The L5 lane (`test/e2e-gcp`) is written and statically validated, and it is not in `test/e2e-vendors.txt` until its
+retried). Only the smoke of the L5 lane (`test/e2e-gcp`) has passed, and the lane is not in `test/e2e-vendors.txt` until its
 cost guards (the regional role's name conditions, the quotas and a budget alert of the dedicated project, the
 sweeper with the real identity, the read-only canary role) are verified on a live project:
-[Per-vendor cost guards](../how-to-guides/testing-and-releasing.md#gcp). Its first live run is the
-coordinator's and reports each of these.
+[Per-vendor cost guards](../how-to-guides/testing-and-releasing.md#gcp). Its first full run
+reports each of these.

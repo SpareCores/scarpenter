@@ -222,8 +222,9 @@ stated failure.
 
 ## gcp
 
-Images: rung 1 for amd64 (`kinvolk-public`), rung 2 for arm64 (a Spare Cores project):
-nothing to provide. Credentials: `project` (must equal the controller's `--gcp-project`);
+Images: rung 1 for amd64 (`kinvolk-public`), nothing to provide; rung 3 for arm64: your own
+image, in the project you name in `imageProjects.arm64` or `imageProject`, or by an `images`
+selector ([images](gcp-driver.md#images)). Credentials: `project` (must equal the controller's `--gcp-project`);
 workload identity federation (recommended), service-account key, or the metadata server.
 
 | Kind | Provide | `use` fields |

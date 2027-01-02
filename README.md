@@ -80,9 +80,9 @@ table has passed, or, where none is named, the e2e lane has not passed yet. Expe
 rough edges and please report them. Each guide ends with what the
 provider does not support; the details are in its driver reference under
 [docs/reference/](docs/reference/README.md). Interruptions are handled on every vendor
-with spot (OCI has no graceful drain window yet). Vultr bare metal (`vbm`) plans are offered only
-when `karpenter.registrationTimeout` is raised to 25 minutes or more
-([Vultr set-up](docs/how-to-guides/set-up-vultr.md)).
+with spot (OCI has no graceful drain window yet). Bare metal types of AWS, OCI and Vultr are offered
+only when `karpenter.registrationTimeout` is raised to 25 minutes or more
+([registration timeout](docs/reference/controller.md#other-environment-variables)).
 
 ## Getting started
 

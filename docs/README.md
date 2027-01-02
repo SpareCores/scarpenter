@@ -1,18 +1,24 @@
 # SCarpenter documentation
 
-Docs follow the [Diátaxis](https://diataxis.fr/) method. Pick the quadrant
-that matches what you need:
+To get started, [install SCarpenter](how-to-guides/install.md), then set up a
+[cloud provider](how-to-guides/README.md#cloud-providers).
 
-| Quadrant | Purpose | Start here |
-|---|---|---|
-| [Tutorials](tutorials/) | Learning-oriented walkthroughs | [tutorials/README.md](tutorials/README.md) |
-| [How-to guides](how-to-guides/) | Goal-oriented procedures | [how-to-guides/README.md](how-to-guides/README.md) |
-| [Reference](reference/) | Technical descriptions | [reference/README.md](reference/README.md) |
-| [Explanation](explanation/) | Understanding-oriented background | [explanation/README.md](explanation/README.md) |
+| Section | What it has |
+|---|---|
+| [How-to guides](how-to-guides/README.md) | Steps for one goal: install, set up a provider, choose a network, handle spot interruptions |
+| [Reference](reference/README.md) | The `SCNodeClass` API, the controller's flags and Helm values, labels, and each driver |
+| [Explanation](explanation/README.md) | Background: where the boot images come from, and why things work as they do |
+| [Tutorials](tutorials/README.md) | None yet; see the [illustrated walkthrough](https://sparecores.github.io/scarpenter/demo/#play) |
+| [Examples](examples/) | `SCNodeClass` manifests for every provider |
 
-Meta: [Documentation guide](documentation-guide/) — where new docs go and
-templates to use.
+## For contributors
 
-Plans: [plans/v1/](plans/v1/) — sequenced implementation plans
-([done](plans/v1/done/), [wip](plans/v1/wip/)). Start with
-[`plans/v1/wip/00-overview.md`](plans/v1/wip/00-overview.md).
+- [Test and develop](how-to-guides/testing.md) — the dev container and the test lanes.
+- [Testing and releasing](how-to-guides/testing-and-releasing.md) — the real-cloud
+  tests and the release process.
+- [Decisions (ADRs)](explanation/DECISIONS.md) — what was chosen, what was rejected, and why.
+- [Driver contract](reference/driver-contract.md) — what a vendor driver implements.
+- [Documentation guide](documentation-guide/README.md) — where new docs go and the
+  templates to use. The sections above follow [Diátaxis](https://diataxis.fr/).
+- [Implementation plans](plans/v1/) — the work orders of v1 ([done](plans/v1/done/),
+  [in progress](plans/v1/wip/)); start with the [overview](plans/v1/wip/00-overview.md).

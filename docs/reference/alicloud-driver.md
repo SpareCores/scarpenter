@@ -9,10 +9,10 @@ the stock of each zone. Every API call goes through the narrow `ECSAPI` and `VPC
 interfaces, which the in-memory fake in `pkg/vendors/alicloud/fake` implements for the
 tests and the conformance suite.
 
-**Nothing here has run against Alibaba Cloud**: no cloud call was made to write it, and
-step 0 of plan 21 (the spike) is not done. Every fact that could not be verified is marked
+**Nodes of this driver have run workloads on Alibaba Cloud, but the e2e lane has not passed
+yet**, and step 0 of plan 21 (the spike) is not done. Every fact that could not be verified is marked
 *unverified*, and the [not verified](#not-verified-against-alibaba-cloud-yet) list says
-what the live L5 run must settle. Enable the driver with `--vendors alicloud` (or the chart's
+what a green L5 run must settle. Enable the driver with `--vendors alicloud` (or the chart's
 `vendors.alicloud.enabled`).
 
 ## Table of Contents

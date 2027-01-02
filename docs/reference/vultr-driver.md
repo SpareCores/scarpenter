@@ -9,8 +9,9 @@ the settings are in [node settings](node-settings.md); the resource engine aroun
 
 It is enabled with `--vendors=vultr` (chart: `vendors.vultr.enabled`) and needs the API key of the account
 ([set up Vultr](../how-to-guides/set-up-vultr.md#2-credentials)). Tests run against the in-memory API of
-`pkg/vendors/vultr/fake` and the shared conformance suite; nothing in the repository's tests calls Vultr
-(the first live run is the opt-in L5 lane, [testing](../how-to-guides/testing.md#the-l5-lane)). Everything
+`pkg/vendors/vultr/fake` and the shared conformance suite; only the opt-in L5 lane calls Vultr
+([testing](../how-to-guides/testing.md#the-l5-lane)). Nodes of this driver have run workloads, but the lane has not run
+green yet. Everything
 marked **unverified** is a hypothesis from the public API documentation and the `govultr` source that a
 live spike (plan 20, section 11) has to confirm.
 

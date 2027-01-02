@@ -38,7 +38,7 @@ managed by SCarpenter. Its API server must
 DaemonSets, and no cloud-controller-manager (there is none for the nodes
 SCarpenter creates). The DaemonSets must reach the API server by its address
 (`KUBERNETES_SERVICE_HOST` set to the endpoint), because the Service ClusterIP
-needs the proxy that is not running yet. The L4 lane runs this setup with k3s,
+needs the proxy that is not running yet. SCarpenter's CI runs this setup with k3s,
 flannel and kube-proxy; the flags of a k3s server are in
 [node bootstrap](../reference/node-bootstrap.md#cluster-prerequisites).
 
@@ -146,7 +146,7 @@ refuses to start on any problem of its command line and logs all of them.
 | `rbac.authKeySecrets` | The tailscale auth key Secrets of other namespaces: the chart creates a Role that reads just that Secret and a RoleBinding there. The key Secret in the release namespace needs nothing. |
 | `nvidia.runtimeClass.create`, `nvidia.devicePlugin.*` | The NVIDIA device plugin DaemonSet for GPU nodes (on by default) and the RuntimeClass `nvidia` (off by default: k3s and the NVIDIA GPU operator already provide one; set `nvidia.runtimeClass.create=true` where the cluster has none) ([run GPU workloads](run-gpu-workloads.md)). Turn the device plugin off if the NVIDIA GPU operator runs in the cluster. |
 | `managedResources.*`, `gc.*`, `quota.*`, `unavailable.*`, `catalog.*` | The tuning of the controller; the defaults suit most clusters. |
-| `resources` | The defaults (request 640Mi, limit 2Gi) are sized from the L3 scale and catalog refresh measurements: AWS with three regions peaks at about 310 MiB, with every region at about 430 MiB, and every region of every vendor at about 1.1 GiB of heap. Scope the NodeClasses to the regions you use, or raise the limit ([memory sizing](../reference/controller.md#memory-sizing)). |
+| `resources` | The defaults (request 640Mi, limit 2Gi) are sized from measurements of a scale test and of the catalog refresh: AWS with three regions peaks at about 310 MiB, with every region at about 430 MiB, and every region of every vendor at about 1.1 GiB of heap. Scope the NodeClasses to the regions you use, or raise the limit ([memory sizing](../reference/controller.md#memory-sizing)). |
 | `extraArgs`, `extraEnv` | Core's other flags and anything else. |
 
 Everything is in `values.yaml` with comments, and `values.schema.json` rejects
@@ -161,7 +161,7 @@ whose `nodeClassRef` names a node class of its own provider. What you must do:
   `NodeClaim` are the same CRDs for every provider. `helm install` skips them
   because they exist (and prints a notice), so SCarpenter's chart never changes
   them. They must be **at least the version of Karpenter core that SCarpenter
-  links** (v1.15.1 for the 0.1 releases, see the release notes): an older schema
+  links** (v1.15.1 for releases 1.0 and 1.1, see the release notes): an older schema
   prunes fields that SCarpenter's core writes. Upgrade them through the other
   Karpenter's own chart (`karpenter-crd`), install `scarpenter-crd` with
   `--set karpenterCore=false` (only the SCNodeClass CRD), and **never apply this chart's

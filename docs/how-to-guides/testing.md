@@ -81,7 +81,7 @@ pushes `linux/amd64,linux/arm64`). `make help` lists every target.
 | Chart | `make test-chart` | The Helm chart without a cluster: lint, golden `helm template` output, the values schema and the template checks against bad values, every controller flag settable and accepted by the controller's own parser, the RBAC and CRDs equal to `config/` and Karpenter core's, the `scarpenter-crd` chart equal to them, and an envtest upgrade of the SCNodeClass CRD that must keep the fields of newer releases. | Plan 09: [The chart tests](#the-chart-tests). The install into a cluster is the L3 lane. |
 | L3 | `make test-kwok` | Real Karpenter core, SCarpenter (installed from the Helm chart) and the fake driver (KWOK nodes) in kind. | Plans 04 and 05: eleven scenarios, extended to seventeen by plan 06 and to nineteen by plan 14; the chart since plan 09. [The L3 lane](#the-l3-lane). |
 | L4 | `make test-qemu` | The qemu driver: real Flatcar VMs, a k3s control plane. Needs `--privileged` and `/dev/kvm`. | Plan 07: [The L4 lane](#the-l4-lane). |
-| L5 | `.github/workflows/e2e.yml` (manual only), `e2e-cloud.yml` (the lane), `release.yml` (only when the repository variable `RELEASE_E2E_MODE` is `smoke` or `full`; unset is `none`) | Real cloud over Tailscale, AWS today. Never run from the dev container, never by a contributor's tooling; never automatically ([when it runs](testing-and-releasing.md)). | Plan 10: [The L5 lane](#the-l5-lane). Has run green live (first green run 2026-11-10, all scenarios pass). |
+| L5 | `.github/workflows/e2e.yml` (manual only), `e2e-cloud.yml` (the lane), `release.yml` (only when the repository variable `RELEASE_E2E_MODE` is `smoke` or `full`; unset is `none`) | Real cloud over Tailscale, one lane per vendor. Never run from the dev container, never by a contributor's tooling; never automatically ([when it runs](testing-and-releasing.md)). | Plan 10: [The L5 lane](#the-l5-lane). The AWS lane has run green live (first green run 2026-11-10, all scenarios pass); Hetzner's full set has passed too; GCP, Azure, OVH and UpCloud have only passed their smoke; Alibaba and Vultr have not passed yet. |
 
 The design of the layers is in
 [the overview](../plans/v1/wip/00-overview.md#13-testing) and ADR-010.
@@ -349,7 +349,7 @@ L5 proves SCarpenter end to end on a real cloud: a k3s control plane on a GitHub
 runner, nodes on AWS that join over a Tailscale tailnet, both architectures, spot,
 the whole Karpenter path. It is the only lane that costs money and needs credentials,
 so it exists only as a workflow, the reusable `.github/workflows/e2e-cloud.yml` (one
-vendor, AWS today; `mode` is `full` or `smoke`), called by `e2e.yml` and, only when the repository variable `RELEASE_E2E_MODE` is `smoke` or `full`, by `release.yml`,
+vendor per call; `mode` is `full` or `smoke`), called by `e2e.yml` and, only when the repository variable `RELEASE_E2E_MODE` is `smoke` or `full`, by `release.yml`,
 in the GitHub environment `e2e` whose required reviewers approve every run. **No automatic trigger starts it**: a maintainer
 runs it by hand (`e2e.yml`, on any branch, pull request or commit), and a free nightly canary watches the outside world.
 How to run it, the inputs and the security reasoning are in
@@ -359,7 +359,7 @@ limit of 55 minutes, so that at least 20 minutes stay for the diagnostics and th
 teardown, which always run) and costs well
 under $0.20: a handful of small instances for minutes, a few GiB of EBS, no NAT
 gateway. Alibaba Cloud has a lane of the same shape, described [below](#the-alibaba-cloud-lane);
-it has not run yet.
+it has not passed yet.
 
 ```bash
 gh workflow run e2e.yml -f vendors=aws -f mode=full                    # everything
@@ -645,9 +645,9 @@ listed explicitly that cannot be reached is a failure (exit status 1).
 a copy of the AWS lane's shape with Alibaba Cloud's calls: the control plane on the runner, the tailnet, the
 chart install and the scenarios' structure are the same; the cloud calls go through the Alibaba Cloud
 CLI `aliyun` (the byo scenario's VPC, vSwitch and security group, the instance, disk and network checks, the
-diagnostics, the no-leftover check). **It was written and validated statically and has not run against an
-account**: the pins, the cloud facts and the assertions marked "unverified" in the scripts are settled by the
-first run, which the coordinator triggers. The pins are in `test/e2e-alicloud/defaults.sh`: the region
+diagnostics, the no-leftover check). **It has not passed yet** (the smoke runs of November 2026 failed): the
+pins, the cloud facts and the assertions marked "unverified" in the scripts are settled by the first green
+run. The pins are in `test/e2e-alicloud/defaults.sh`: the region
 `ALICLOUD_REGION` (`ap-southeast-1`; the zone IDs equal the zone names, `ap-southeast-1a`), the types
 `ecs.u1-c1m2.large` (amd64, on-demand), `ecs.c8y.large` (arm64, spot) and `ecs.u1-c1m4.large` (the deployment-set
 scenario, and with `ecs.u1-c1m2.large` the described scenario), the Flatcar release, and `E2E_SMOKE_SCENARIOS`
@@ -751,7 +751,7 @@ Differences that matter:
   main account) are the cost guard, together with the sweeper. Tokens expire (up to a year):
   the canary reads `GET /account` every night and says so, the rotation is manual.
 - **Prerequisite.** In the lane's zone, persistent Flatcar **templates** of the pinned release, one per
-  storage tier (MaxIOPS is required, Standard where the account can make one), labelled
+  storage tier (MaxIOPS and Standard, both required), labelled
   `scarpenter-lane=ci`, `scarpenter-image=flatcar`, `flatcar-channel`, `flatcar-version`,
   `flatcar-arch=amd64` and `flatcar-tier`. They are built by the images repository (plan 22). The
   workflow step `test/e2e-upcloud/ensure-template.sh` imports the MaxIOPS and the Standard one when missing (the
@@ -923,8 +923,8 @@ driver; `test/canary` runs the Hetzner canary against it too and checks both rea
 
 ### The L5 lane of OVHcloud
 
-`test/e2e-ovh/` is the OVH lane (`vendor: ovh` of the same reusable workflow; plan 18), statically
-validated only until its first live run, and **not in `test/e2e-vendors.txt`** until the guards of [Per-vendor cost guards](testing-and-releasing.md#per-vendor-cost-guards) are in place (below), so the release gate and the canary do not run it (a manual run of `e2e.yml` can): nodes on OVHcloud Public Cloud (Nova servers on the
+`test/e2e-ovh/` is the OVH lane (`vendor: ovh` of the same reusable workflow; plan 18). Its smoke
+has passed, the full lane has not run. It is **not in `test/e2e-vendors.txt`** until the guards of [Per-vendor cost guards](testing-and-releasing.md#per-vendor-cost-guards) are in place (below), so the release gate and the canary do not run it (a manual run of `e2e.yml` can): nodes on OVHcloud Public Cloud (Nova servers on the
 public `Ext-Net` network) that join over Tailscale, in one region (`OVH_REGION`, a Keystone catalog
 name, default `GRA11`). The scenarios are `amd64` (an exact flavor, on-demand: node labels, server
 metadata and tags, the managed security group and its marker, config drive, `kubectl logs` and `exec`,
@@ -991,7 +991,7 @@ the smoke set is `amd64,scalezero`. `cvm` is manual-only: run it with `gh workfl
 | `cvm` | One confidential VM (`E2E_TYPE_CVM`, default `azure.Standard_DC2as_v6`, AMD SEV-SNP; a size is confidential when its SKU's `ConfidentialComputingType` capability is set) from the `e2e-cvm` NodePool: the node is Ready and the Pod runs; `az vm show` says security type `ConfidentialVM`, secure boot and vTPM on, OS disk encryption `VMGuestStateOnly`; the image is the Azure Container Linux community gallery image (`aclgen2CVM`), not the Flatcar marketplace one; `dmesg` in the guest reports SEV-SNP. The Flatcar checks of `amd64` do not apply. The preflight checks the size's quota family when `cvm` is selected, and `ci-policy.sh` lists the size in the Allowed-SKU policy (the lane is pinned to `centralus`, where the size is offered). |
 | `interruption` | **manual only** (never in `all`, the smoke set, a gate or a schedule; run it by name, without `arm64`, whose Spot Pod would sit on the evicted node): one Spot node (`E2E_TYPE_SPOT`, pool `e2e-spot`) with a Pod that prints a line with the time at SIGTERM (`grace 20 s`). The scenario waits until the VM answers Scheduled Events from the agent's slice (`E2E_OPTIN_TIMEOUT`, 400 s), runs `az vm simulate-eviction`, and checks: the Node gets `interruption=SpotInterrupted`, `interruption-source=instance-metadata` and a deadline in the future (the lead time is a note), the NodeClaim has `Interrupted`/`SpotInterrupted`, the Pod logs SIGTERM before the deadline (read from `kubectl logs -f` started before the eviction), the NodeClaim goes, `scarpenter_interruptions_total` counts it for `azure`, and the replacement Pod runs on another node and is not Spot in the interrupted zone. The preflight checks the Spot vCPU quota; `ci-policy.sh` gives the lane's role `Microsoft.Compute/virtualMachines/simulateEviction/action`. Costs a few minutes of one small Spot VM, plus its replacement. **Never run; spike S4 is the owner's first run.** |
 
-Nothing in the lane has run against Azure.
+The lane's smoke has passed on Azure (2026-11-16); its full set has not run.
 
 ### The L5 lane on Google Cloud
 
@@ -1021,12 +1021,12 @@ hack/dev.sh make test-e2e-gcp-dryrun                      # everything that need
   equivalent. The wall is the driver's own ownership check plus a project that holds nothing else, the CI
   identity's write permissions limited to the lane's region and to names that start with `scarpenter-`, and the CPU
   quotas of the project as the ceiling. That every Compute method honours such a name condition is **unverified**; the
-  first live run reads the denials in the audit log.
+  first full run reads the denials in the audit log.
 - **Credentials.** The CI identity is a GitHub OIDC token exchanged through workload identity federation
   (`google-github-actions/auth`, the provider and the service account in environment secrets; no key file).
   `install.sh` puts the external-account credential file the action wrote into the Secret `gcp-credentials`
   (`vendors.gcp.credentials.mode: secret`); the cluster's own ServiceAccount issuer is not public, so the chart's
-  workload identity mode is a manual walk, as AWS web identity is. The file asks GitHub for a fresh OIDC token whenever it needs one (the runner's token endpoint, reachable from the cluster that runs on the same runner), so there is no hour-long credential to expire; that this holds for the whole run is **unverified** until the first live run.
+  workload identity mode is a manual walk, as AWS web identity is. The file asks GitHub for a fresh OIDC token whenever it needs one (the runner's token endpoint, reachable from the cluster that runs on the same runner), so there is no hour-long credential to expire; that this holds for the whole run is **unverified** until the first full run.
 - **Images.** The pinned Flatcar release is read **by name** from `kinvolk-public` (`flatcar-<channel>-<version with dashes>`);
   the images cannot be listed. There is no official arm64 image on GCE: the `arm64` scenario and the canary's
   arm64 check run only with `E2E_ARM64=true` and `E2E_ARM64_IMAGE_PROJECT` (the project that holds the Spare Cores image).
@@ -1058,7 +1058,7 @@ hack/dev.sh make test-e2e-gcp-dryrun                      # everything that need
 | `byo` | a custom network, a subnet and a firewall rule that the workflow creates with `gcloud` are `use`d by a second NodeClass (the subnet by its resource ID, the rule by its network tag): the node launches into them, carries the tag, and after the workload, the pool and the NodeClass are gone SCarpenter has not touched them (the rule is unchanged); the teardown (the sweeper) deletes them |
 | `create` | no `use`: SCarpenter creates a custom-mode network `scarpenter-<cluster>-...`, a subnet of the region from the pool `10.240.0.0/12` and firewall rules for the NodeClass's network tag, all described with the ownership marker; the node uses them; once the NodeClass is deleted its rules go by their lifecycle |
 | `default` | only when the project has a `default` network: a NodeClass without a resources block launches into the `default` network and its subnet of the region, and leaves the network alone |
-| `negative` | a NodeClass with another project than the controller's is refused (`VendorReady=False`, the message names the project); what `publicIPv4: false` does is recorded as a note for the first live run; no instance is launched for either |
+| `negative` | a NodeClass with another project than the controller's is refused (`VendorReady=False`, the message names the project); what `publicIPv4: false` does is recorded as a note for the first full run; no instance is launched for either |
 | `quota` | the buckets the controller reports (`scarpenter_quota_limit`, `scarpenter_quota_used` for `CPUS`, `PREEMPTIBLE_CPUS`, the per-series metrics and `INSTANCES`) equal `regions.get`; `CPUS` usage covers the running e2 instances; the in-flight reservations are released; the launched types are in `machine-types` of their zones |
 | `drift` | as on AWS with the root disk size (`vendors.gcp.storage.root.sizeGb`): a change to a profile no node uses drifts nothing, a change to the block replaces the node (new root size, old instance deleted, NodeClaim and Node gone, the Pod moves), the controller Pod is killed hard while the replacement's `Create` is in flight (opportunistic replay assertion). Always asserted: no orphan, and **at most one successful `instances.insert` operation for the replacement claim** (deleted instances vanish from the API, but the project's operations are listed) |
 | `scalezero` | the exit criterion: after the workloads are deleted every instance of the cluster is gone within 2 minutes; no node, NodeClaim, bootstrap token or **disk** is left; the quota usage equals `regions.get` again |

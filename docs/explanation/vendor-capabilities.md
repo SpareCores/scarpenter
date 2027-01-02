@@ -1,5 +1,9 @@
 # Vendor capabilities: storage, networking, placement, tenancy, location
 
+**This is a research snapshot of 2026-11-05.** It predates the drivers (only its notes on Keeper's
+storage data were updated since), does not cover OCI, and does not say what SCarpenter supports
+today. For that, see the [driver references](../reference/README.md#drivers).
+
 What the eight target vendors can do at instance-create time, and what the
 Spare Cores data already knows about it. This is the factual basis for the
 node-options design ([`../plans/v1/done/00a-node-options.md`](../plans/v1/done/00a-node-options.md)).

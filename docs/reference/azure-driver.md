@@ -3,7 +3,7 @@
 `pkg/vendors/azure` launches, lists and deletes Flatcar VMs in one Azure subscription. It is a
 complete `vendors.Driver` (registered as `azure`, enabled with `--vendors=azure`) with node options,
 managed resources, quotas and a NodeClass validator, and it passes the shared conformance suite
-against an in-memory ARM. **Nothing in it has run against Azure**: no test makes a cloud call. The
+against an in-memory ARM. The e2e smoke passed on Azure (2026-11-16); the full lane has not run. The
 design is [plan 17](../plans/v1/done/17-azure.md); the contract it implements is the
 [driver contract](driver-contract.md). The NodeClass block is `spec.vendors.azure` ([API](api.md)).
 
@@ -229,8 +229,8 @@ one-minute rule with no minimum (the NodeClass status says `PerSecondBilling`) a
 values; `TestConformance` runs the shared suite over every active Azure type of the Keeper snapshot, once per resource
 kind. The suite's resolution-order cases assume a vendor default resource; Azure has none, so `resolution_test.go` runs
 ADR-022's order through the engine instead. The L5 lane is `test/e2e-azure/`, the sweeper `pkg/vendors/azure/sweep`
-and the canary `test/canary/azure.go`; see [Test and develop](../how-to-guides/testing.md#the-l5-lane). They are validated
-statically only, and the lane is not in `test/e2e-vendors.txt` until its cost guards (the size and location policies on
+and the canary `test/canary/azure.go`; see [Test and develop](../how-to-guides/testing.md#the-l5-lane). The lane's smoke
+has passed, its full set has not run, and it is not in `test/e2e-vendors.txt` until its cost guards (the size and location policies on
 the lane's resource group, the quotas and a budget alert, the sweeper with the real role, the read-only canary role) are
 verified on a live account: [Per-vendor cost guards](../how-to-guides/testing-and-releasing.md#per-vendor-cost-guards).
 
