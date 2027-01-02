@@ -14,7 +14,7 @@ the [driver contract](driver-contract.md); the settings it reads are in
 
 It is enabled with `--vendors=hcloud` (the chart: `vendors.hcloud.enabled`). Tests run
 against the in-memory API of `pkg/vendors/hcloud/fake` and the shared conformance suite;
-only the L5 lane calls Hetzner (its full set passed on 2026-11-22).
+only the L5 lane, whose full set passed on 2026-11-22, and the canary call Hetzner.
 
 ## Table of Contents
 

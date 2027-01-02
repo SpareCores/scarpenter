@@ -81,7 +81,7 @@ pushes `linux/amd64,linux/arm64`). `make help` lists every target.
 | Chart | `make test-chart` | The Helm chart without a cluster: lint, golden `helm template` output, the values schema and the template checks against bad values, every controller flag settable and accepted by the controller's own parser, the RBAC and CRDs equal to `config/` and Karpenter core's, the `scarpenter-crd` chart equal to them, and an envtest upgrade of the SCNodeClass CRD that must keep the fields of newer releases. | Plan 09: [The chart tests](#the-chart-tests). The install into a cluster is the L3 lane. |
 | L3 | `make test-kwok` | Real Karpenter core, SCarpenter (installed from the Helm chart) and the fake driver (KWOK nodes) in kind. | Plans 04 and 05: eleven scenarios, extended to seventeen by plan 06 and to nineteen by plan 14; the chart since plan 09. [The L3 lane](#the-l3-lane). |
 | L4 | `make test-qemu` | The qemu driver: real Flatcar VMs, a k3s control plane. Needs `--privileged` and `/dev/kvm`. | Plan 07: [The L4 lane](#the-l4-lane). |
-| L5 | `.github/workflows/e2e.yml` (manual only), `e2e-cloud.yml` (the lane), `release.yml` (only when the repository variable `RELEASE_E2E_MODE` is `smoke` or `full`; unset is `none`) | Real cloud over Tailscale, one lane per vendor. Never run from the dev container, never by a contributor's tooling; never automatically ([when it runs](testing-and-releasing.md)). | Plan 10: [The L5 lane](#the-l5-lane). The AWS lane has run green live (first green run 2026-11-10, all scenarios pass); the status of the others is in their sections below. |
+| L5 | `.github/workflows/e2e.yml` (manual only), `e2e-cloud.yml` (the lane), `release.yml` (only when the repository variable `RELEASE_E2E_MODE` is `smoke` or `full`; unset is `none`) | Real cloud over Tailscale, one lane per vendor. Never run from the dev container, never by a contributor's tooling; never automatically ([when it runs](testing-and-releasing.md)). | Plan 10: [The L5 lane](#the-l5-lane). The AWS lane has run green live (first green run 2026-11-10, all scenarios pass); Hetzner's full set has passed too; GCP, Azure, OVH and UpCloud have only passed their smoke; Alibaba and Vultr have not passed yet. |
 
 The design of the layers is in
 [the overview](../plans/v1/wip/00-overview.md#13-testing) and ADR-010.
@@ -751,7 +751,7 @@ Differences that matter:
   main account) are the cost guard, together with the sweeper. Tokens expire (up to a year):
   the canary reads `GET /account` every night and says so, the rotation is manual.
 - **Prerequisite.** In the lane's zone, persistent Flatcar **templates** of the pinned release, one per
-  storage tier (MaxIOPS is required, Standard where the account can make one), labelled
+  storage tier (MaxIOPS and Standard, both required), labelled
   `scarpenter-lane=ci`, `scarpenter-image=flatcar`, `flatcar-channel`, `flatcar-version`,
   `flatcar-arch=amd64` and `flatcar-tier`. They are built by the images repository (plan 22). The
   workflow step `test/e2e-upcloud/ensure-template.sh` imports the MaxIOPS and the Standard one when missing (the
