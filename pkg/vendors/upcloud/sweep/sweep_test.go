@@ -149,7 +149,7 @@ func TestSweepsOldClusterResourcesOnly(t *testing.T) {
 	if _, ok := a.f.Server(oldSrv); ok {
 		t.Error("the old server is still there")
 	}
-	if rep.Count(sweep.Failed) != 0 || rep.Count(sweep.Deleted) != 5 {
+	if rep.Count(sweep.Failed) != 0 || rep.Count(sweep.Deleted) != 6 {
 		t.Errorf("report: %+v", rep.Items)
 	}
 }

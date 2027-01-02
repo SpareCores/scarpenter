@@ -280,7 +280,7 @@ func TestPostCreate(t *testing.T) {
 	// still runs, when the API refuses to modify them.
 	for _, dev := range d.StorageDevices {
 		st, _ := e.f.GetStorageDetails(e.ctx, &request.GetStorageDetailsRequest{UUID: dev.UUID})
-		if st.State != upcloud.StorageStateMaintenance || len(st.Labels) != 3 {
+		if st.State != upcloud.StorageStateMaintenance || !IsNodeStorage(st.Labels, "c1", "nc-a") {
 			t.Errorf("storage %s right after create: state %s labels %v", dev.UUID, st.State, st.Labels)
 		}
 		_, err := e.f.ModifyStorage(e.ctx, &request.ModifyStorageRequest{UUID: dev.UUID, Title: "x"})
