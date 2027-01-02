@@ -44,7 +44,7 @@ const (
 	// read as well), written in the create call: BillingStart reads it back.
 	LabelCreated = "scarpenter-created"
 	// LabelUse marks resources an operator made for SCarpenter to use; never
-	// touched by the sweeper.
+	// touched by the sweeper, except on a node's disk, which inherits it from its template.
 	LabelUse = "scarpenter-use"
 	// LabelResourceKind marks the kind of a managed resource.
 	LabelResourceKind = "scarpenter-resource-kind"

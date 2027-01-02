@@ -13,6 +13,7 @@ import (
 
 	"github.com/UpCloudLtd/upcloud-go-api/v8/upcloud"
 	"github.com/UpCloudLtd/upcloud-go-api/v8/upcloud/request"
+	"github.com/go-logr/logr"
 
 	"github.com/SpareCores/scarpenter/pkg/vendors"
 )
@@ -77,6 +78,8 @@ func (d *Driver) CollectLeftovers(
 		}
 		if gone { // not one that was attached or gone in the meantime
 			deleted++
+			logr.FromContextOrDiscard(ctx).Info("deleted a leftover node disk",
+				"storage", st.UUID, "zone", region, "nodeclaim", claim)
 		}
 	}
 	if len(errs) > 0 {

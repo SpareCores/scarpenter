@@ -374,8 +374,9 @@ func (s *sweeper) storages(ctx context.Context) error {
 		return fmt.Errorf("listing the storages: %w", driver.Classify(err))
 	}
 	for _, st := range list.Storages {
-		if st.Type == upcloud.StorageTypeTemplate {
-			continue // a template is never a node's disk
+		if st.Type == upcloud.StorageTypeTemplate || st.Type == upcloud.StorageTypeCDROM ||
+			st.Type == upcloud.StorageTypeBackup {
+			continue // never a node's disk
 		}
 		// Not s.ours: a node's disk inherits scarpenter-use from its template.
 		cluster, ok := labelOf(st.Labels, ClusterLabel)

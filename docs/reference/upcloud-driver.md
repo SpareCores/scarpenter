@@ -187,7 +187,7 @@ registration timeout for the boot and the join.
   labels of a node's storage and a NodeClaim label, are `online` and attached to no server, and whose
   NodeClaim no longer exists (asked per storage after the list). Storages without those labels are never touched. It runs
   for each zone in use; a leftover in a zone no longer in use is removed only by the operator. A node disk that an operator
-  wants to keep after the node is gone must lose its SCarpenter labels, or the collector (and the
+  wants to keep after the node is gone (or a disk copied from one) must lose its SCarpenter labels, or the collector (and the
   sweeper) deletes it once it is unattached and the NodeClaim is gone.
 - **Addresses**: public IPv4 and IPv6 first, then the utility and any SDN address, for the serving-certificate approver.
 - **Get, list**: `GetInstance` is `NotFound` for a deleted server (there is no terminated state) and for a reference that is
